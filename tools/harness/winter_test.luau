@@ -167,6 +167,22 @@ local ok, err = pcall(function()
 	local stock = 0
 	for _, d in w:GetChildren() do if d.Name == "Stocking" then stock += 1 end end
 	assert(stock == 5, "four stockings, and a fifth")
+	-- his footprints cross open snow: not through the lawn's tree, not under the bushes (they did, until 22 Dec)
+	local steps, solid = {}, {}
+	for _, d in root:GetDescendants() do
+		if d.Name == "SnowPrint" then
+			table.insert(steps, d.CFrame.Position)
+		elseif d:IsA("BasePart") and (d.Name == "Trunk" or d.Name == "Root" or (d.Parent and d.Parent.Name == "Shrub") or d.Name == "Shrub") then
+			table.insert(solid, { d.CFrame.Position, math.max(d.Size.X, d.Size.Z) / 2, d.CFrame.Position.Y - math.max(d.Size.Y, 0) / 2 })
+		end
+	end
+	assert(#steps > 40 and #solid > 0, "prints: " .. #steps)
+	for _, q in steps do
+		for _, o in solid do
+			local flat = V3(q.X - o[1].X, 0, q.Z - o[1].Z).Magnitude
+			assert(o[3] > 3 or flat > o[2], "a footprint inside something at " .. tostring(q))
+		end
+	end
 	local tree = w:FindFirstChild("ChristmasTree")
 	assert(tree and tree:GetAttribute("PropKey") == "ChristmasTree", "the tree")
 	-- the tree's box is the store model's shape (5.5 x 10.6 x 6.4): the swap fills it instead of shrinking

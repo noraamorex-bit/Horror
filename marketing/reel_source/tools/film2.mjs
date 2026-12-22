@@ -11,6 +11,7 @@ const world = JSON.parse(fs.readFileSync(worldPath, 'utf8'));
 const cr = JSON.parse(fs.readFileSync(crPath, 'utf8'));
 const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
 fs.mkdirSync(outDir, { recursive: true });
+world.neon = spec.neon; // (reel 80) how bright Neon parts glow (default 1.6; lower keeps coloured bulbs coloured)
 const W = spec.W, H = spec.H;
 // Creator Store furniture (spec.props = { cache }): the world file is then a stage.json from
 // tools/harness/stage_dump.luau, and its placeholders get their props exactly as the game places them
@@ -108,7 +109,7 @@ await page.evaluate(([world, cr, W, H]) => {
     if (mats[key]) return mats[key];
     const color = new T.Color(`rgb(${p.col[0]},${p.col[1]},${p.col[2]})`);
     const o = { color, roughness: 0.8, metalness: 0 };
-    if (p.mat === 'Neon') { o.emissive = color; o.emissiveIntensity = 1.6; }
+    if (p.mat === 'Neon') { o.emissive = color; o.emissiveIntensity = world.neon ?? 1.6; }
     if (p.mat === 'Metal' || p.mat === 'DiamondPlate' || p.mat === 'CorrodedMetal') { o.metalness = 0.5; o.roughness = 0.45; }
     if (p.mat === 'Glass') { o.transparent = true; o.opacity = Math.min(0.5, 1 - p.tr); o.roughness = 0.1; }
     else if (p.tr > 0.02) { o.transparent = true; o.opacity = 1 - p.tr; }
@@ -506,6 +507,32 @@ for (const fr of spec.frames) {
       if (crFrame) crFrame.forEach((c, i) => window.place(window.CR[i].mesh, c, window.CR[i].gi));
       if (crFrame && window.GLOW_I >= 0) { const g = crFrame[window.GLOW_I]; window.GLOW.position.set(g[0], g[1], g[2]); window.GLOW.intensity = fr.glow ?? 6; }
       else window.GLOW.intensity = 0;
+    }
+    // (reel 80) falling snow (fr.snow: { n, b }): flakes in a box round the camera, fixed in the world, never inside the house,
+    // the garage or under the porch roof
+    if (fr.snow && !window.SNOW) {
+      const N = 5000, c = document.createElement('canvas'); c.width = c.height = 32;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(N * 3), 3));
+      const h = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      window.SNOW = new T.Points(geo, new T.PointsMaterial({ map: new T.CanvasTexture(c), size: 0.17, transparent: true, depthWrite: false, color: 0xc4d0e8 }));
+      window.SNOW.frustumCulled = false; window.SNOWR = Array.from({ length: N }, (_, i) => [h(i), h(i + 0.31), h(i + 0.67), 0.7 + 0.6 * h(i + 0.9)]);
+      scene.add(window.SNOW);
+    }
+    if (window.SNOW) {
+      window.SNOW.visible = !!fr.snow;
+      if (fr.snow) {
+        const B = [64, 34, 64], cp = fr.cam.pos, t = fr.f / 30, a = window.SNOW.geometry.attributes.position, n = Math.min(window.SNOWR.length, fr.snow.n || 3000);
+        const wrap = (v, c, b) => c - b / 2 + ((((v - c + b / 2) % b) + b) % b);
+        window.SNOWR.forEach((r, i) => {
+          const x = wrap(r[0] * B[0] + 1.6 * t + 0.5 * Math.sin(t * 1.3 + i), cp[0], B[0]), y = wrap(r[1] * B[1] - 5.2 * r[3] * t, cp[1] + 4, B[1]), z = wrap(r[2] * B[2] + 0.4 * Math.sin(t + i * 2), cp[2], B[2]);
+          const inside = (Math.abs(x) < 43 && Math.abs(z) < 31.4) || (x > 39 && x < 67.5 && z > -31.4 && z < 7.4 && y < 17) || (x > -6.4 && x < 10.4 && z > -39.4 && z < -30 && y < 13.5);
+          a.setXYZ(i, x, (i >= n || inside || y < 0.5) ? -999 : y, z);
+        });
+        a.needsUpdate = true; window.SNOW.material.opacity = fr.snow.b ?? 0.8;
+      }
     }
     const cam = new T.PerspectiveCamera(fr.cam.fov || 60, window.W / window.H, 0.05, 3000);
     cam.position.set(...fr.cam.pos); cam.lookAt(new T.Vector3(...fr.cam.look));

@@ -171,7 +171,8 @@ function Winter.build(root: Instance): { BasePart }
 	local prints = Instance.new("Folder")
 	prints.Name = "LawnPrints"
 	prints.Parent = f
-	Frost.prints(prints, V(24, 0.5, -61), V(35.5, 0.5, -32.6))
+	-- (between the lawn's tree and the walk, up to the gap in the bushes under the office window; it used to go through the tree)
+	Frost.prints(prints, V(18, 0.5, -61), V(26, 0.5, -34.4))
 	-- inside
 	tree = Frost.tree(f, TREE_AT, 8.7)
 	ctx.Builder.part(f, { Name = "TreeCollider", Size = V(2.6, 6, 2.6), CFrame = TREE_AT * CFrame.new(0, 3, 0.35), Transparency = 1, CastShadow = false })
@@ -361,7 +362,8 @@ function Winter.lobby(c, root: Instance, at: Vector3)
 	Frost.icicles(f, at + V(-10.6, 13.2, -32.1), at + V(10.6, 13.2, -32.1), 9)
 	Frost.dress(Frost.wreath(f, CFrame.lookAt(at + V(0, 7.4, -39.3), at + V(0, 7.4, 0)), 2.2))
 	Frost.dress(Frost.snowman(f, CFrame.lookAt(at + V(20, 0.5, -30), at + V(4, 0.5, -10))))
-	Frost.prints(f, at + V(-33, 0.5, 17), at + V(-17, 0.5, -38.6))
+	-- (out of the dark behind the signs, to the corner of the house; clear of the tree, the circles and the hedge)
+	Frost.prints(f, at + V(-50, 0.5, -5), at + V(-27.6, 0.5, -38.4))
 end
 
 function Winter.open(c, player: Player): any

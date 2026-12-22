@@ -125,8 +125,8 @@ window.setFrame = (f, fr, cuts) => {
   let filt = 'contrast(1.15) saturate(.95) brightness(' + (fr.bright || 1.45) + ')';   // (reel 42: fr.bright lifts a dark clip)
   let zoom = 1 + 0.06 * fr.k;
   if (sec === 'hook') filt = 'contrast(1.15) saturate(.7) brightness(.85)';
-  if (sec === 'card') { filt = 'contrast(1.1) saturate(.55) brightness(.5)'; zoom = 1.02 + 0.04 * fr.k; }
-  if (sec === 'end') { filt = 'contrast(1.1) saturate(.6) brightness(.4) blur(4px)'; zoom = 1.08; }
+  if (sec === 'card') { filt = 'contrast(1.1) saturate(.55) brightness(' + (fr.bright || .5) + ')'; zoom = 1.02 + 0.04 * fr.k; }
+  if (sec === 'end') { filt = 'contrast(1.1) saturate(' + (fr.bright ? .9 : .6) + ') brightness(' + (fr.bright || .4) + ') blur(4px)'; zoom = 1.08; }
   // (reel 53) the doorbell camera: grey night vision through a round lens, its label and clock
   const cam = fr.cam;
   $('camui').style.opacity = cam ? 1 : 0;

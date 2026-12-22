@@ -220,8 +220,10 @@ function Frost.stocking(parent: Instance, cf: CFrame, color: Color3, cuff: Color
 	local m = Kit.model(parent, "Stocking")
 	local o = { CanCollide = false, CastShadow = false }
 	Kit.soft(m, "StockingLeg", cf * CF(0, -0.62 * s, 0), V(0.5, 0.95, 0.2) * s, 0.09 * s, color, Enum.Material.SmoothPlastic, o)
-	Kit.soft(m, "StockingFoot", cf * CF(0.17 * s, -1.2 * s, 0) * ANG(0, 0, -0.18), V(0.84, 0.46, 0.21) * s, 0.09 * s, color, Enum.Material.SmoothPlastic, o)
-	Kit.ellipsoid(m, "StockingToe", cf * CF(0.56 * s, -1.27 * s, 0), V(0.44, 0.46, 0.22) * s, cuff, Enum.Material.SmoothPlastic, o)
+	-- (rounded: the leg runs into the heel, the foot tapers to the toe)
+	Kit.ellipsoid(m, "StockingFoot", cf * CF(0.2 * s, -1.2 * s, 0) * ANG(0, 0, -0.16), V(1.0, 0.52, 0.25) * s, color, Enum.Material.SmoothPlastic, o)
+	Kit.ellipsoid(m, "StockingHeel", cf * CF(-0.05 * s, -1.14 * s, 0), V(0.46, 0.5, 0.27) * s, cuff, Enum.Material.SmoothPlastic, o)
+	Kit.ellipsoid(m, "StockingToe", cf * CF(0.55 * s, -1.26 * s, 0), V(0.4, 0.42, 0.28) * s, cuff, Enum.Material.SmoothPlastic, o)
 	Kit.soft(m, "StockingCuff", cf * CF(0, -0.14 * s, 0), V(0.6, 0.32, 0.28) * s, 0.1 * s, cuff, Enum.Material.SmoothPlastic, o)
 	return m
 end
