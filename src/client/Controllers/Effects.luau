@@ -298,7 +298,7 @@ function Effects.jumpscare(head: BasePart?)
 	lamp.Transparency = 1
 	lamp.Size = Vector3.one * 0.2
 	local spot = Instance.new("SpotLight")
-	spot.Brightness = 6
+	spot.Brightness = 2.6 -- (v174: white porcelain; 6 burnt it out)
 	spot.Range = 16
 	spot.Angle = 70
 	spot.Color = Color3.fromRGB(215, 228, 255)

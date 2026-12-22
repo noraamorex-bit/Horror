@@ -168,7 +168,7 @@ Doors earns its scares with long quiet stretches: the house's own sounds, then o
 
 After the blackout (act III and the hunt) everything is as before. `quiet_test` walks a player through a whole act I and act II and checks that only those two reach them.
 
-### A man, not a creature (v156)
+### A man, not a creature (v156; replaced by the Lodger in v174, see the end)
 The owner: "I already said i don't like this model for monster why did you bring it back. Not so gory and regular humanoid looking but
 also really scary." Curtis is a gaunt, starved man now: bald, sunken eyes that catch the light, veins under grey skin, ragged trousers,
 barefoot, a little too long in the arm and the neck, ~9.8 studs tall. Everything he does stays (the lurching walk, the all-fours scuttle,
@@ -1265,3 +1265,22 @@ frame and arch. Everything of his but the root box is now in the `IntruderGhost`
 - The snowman stands nearer the house each act, only while nobody's outside. No sound, no pointer: acts I-II stay quiet. In the hunt the
   dead tree lights up once for ~2.6 s, with a few notes of the music box, when someone's in the room.
 - Client: flakes in a box that follows the camera outdoors, and in four bands past the windows; no rain sound, more wind.
+
+## The Lodger (v174; replaces "A man, not a creature")
+- **Who you see:** a gentleman, about 9.4 studs with his hat. Long black mourning coat, waistcoat, dark red tie, white gloves, hard leather
+  shoes, a top hat. A calm porcelain face, broken once and mended with gold; two black hollows with an ember far inside. A candle lantern.
+- **How he behaves:** unhurried, upright, one hand behind his back; now and then the head ticks a few degrees over, or turns right round.
+  He **bows** before he runs at someone who can see him (`Glare` state, gait `Bow`, `Intruder.GlareFor`). Running: long even strides, the coat
+  behind him, the free arm out. Stunned he goes down on one knee. Only the scream breaks the calm: the porcelain opens into a long black mouth.
+- **How it's built:** `assets/Creature.rbxm` from `tools/creature/make_lodger.luau`: an invisible `Body` MeshPart with 60 bones, 4 skinned pieces
+  (coat, trousers, hands...), and rigid props held by Motor6Ds off the body. `shared/SkinPose` poses bones and props together
+  (`bindProps`, `propFrames`, `placeProps`), so the server figure, the client, the jumpscares and the reels all move the same way.
+  The client waits for every prop (`Props` attribute) before it takes over; the lantern's PointLight casts shadows, its own frame doesn't.
+- **Sounds:** hard heels, `LanternRattle` under his runs, glass (BoneCrack) and ice (BoneRun) cracking, `ManWhisper`. No growls.
+
+## The grand house (v174)
+- One row per room in `World/Finish` `PALETTE`: paper, panels, trim, curtains, `Gilt` (brass bead on the rail, valance and fringe). Art deco fans on
+  emerald in both halls, ivory damask downstairs, sage kitchen, pale tiled baths, walnut kept to the den and Dad's office.
+- Marble checker (`Textures.Checker`) in the ground hall and bathroom; darker parquet upstairs.
+- `Kit.candelabra(parent, cf, h)`: three candles, one flickering shadow-casting light, off the house's power: islands of light in the blackout.
+- The mirrors hang on the taller tiles (Interior: MasterBath, HallBath), so the steamed writing stays in the open.

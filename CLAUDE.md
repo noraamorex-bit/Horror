@@ -233,6 +233,16 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   **v133** (the owner: "he's still so dumb sometimes just walks past me. Make him constantly run after players"): sharper senses
   (SightDark 18 / Hard 21 / NM 24, was 13/15/14; PeripheralRange 10, was 7; HearWalk 15 / Hard 17), he chases anyone he sees within
   16 studs on his way to a hiding spot (was 9), and running to a spot shows as running (it showed as a walk).
+- **v174 — THE LODGER (the owner: "my games monster is just a typical zombie I want some sophistication"; this is his look now, it replaces
+  v156's man and everything below about bodies and masks)**: a ~9.4-stud gentleman in a long black mourning coat, waistcoat, dark red tie,
+  white gloves and a top hat; a serene **porcelain face mended with gold** (kintsugi cracks), black hollows with an ember in each; a **candle
+  lantern** in his right hand that really lights the walls (you see his light before you see him). Unhurried and polite, upright, his left hand
+  behind his back; **when he's seen you he bows (gait `Bow`, the Glare state, `GlareFor` 1.5 s), then he runs**: huge even strides, coat flying,
+  the arm out. The only time the face changes is the scream: the porcelain opens into one long black mouth (`SkinPose.maw`; no teeth, no gore).
+  Built by `tools/creature/make_lodger.luau` (+ `kintsugi.py`) into assets/Creature.rbxm: 4 skinned pieces on 60 bones and rigid props (head,
+  hat, maw, collar, lantern) on Motor6Ds that SkinPose moves (`bindProps` / `propFrames` / `placeProps`; attributes `Prop`, `PropPart`). His
+  sounds went with it: hard leather heels, the lantern's rattle under his runs, glass and ice cracking, a man's whisper; no growls, skitters or
+  bones. Preview: `skin_frames.luau` + film2. Tests skin_test, creature_skin_test, client_test. **Keep him elegant: no zombie skin, no claws.**
 - **v156 — HIS BODY IS A MAN NOW (the owner: "I already said i don't like this model for monster why did you bring it back. Not so gory
   and regular humanoid looking but also really scary")**: the v112 store creature (the skinless body, the maw splitting his face and
   chest, its bloody colour map that v149 brought back) is gone. He's a gaunt, starved man: Creator Store 9324817907 (14 skinned mesh
@@ -400,6 +410,13 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   stands nearer the house every act and is never seen moving, the dead tree lighting up once in the hunt. **Five presents hidden in the
   house every night** (+2 for surviving; 3 / 10 / 20 unlock Northern Lights, First Snow, Naughty List) and **one a day under the lobby's
   big tree** (75 coins; more on 24-26 Dec and 1 Jan). `WinterService`, client `Winter`, test `winter_test`. Next holiday: copy this pattern.
+- **v174 — THE GRAND HOUSE (the owner, about a hotel horror trailer: "I like this map design much better and the graphics look really good")**:
+  halls in gold fans on deep emerald over ivory panels, a **black and ivory marble checker floor** in the front hall and the downstairs bathroom,
+  brass beads on the rails, valances over the windows; ivory damask + emerald curtains in the living room, a sage kitchen, blue-grey damask in the
+  master bedroom, dusty rose in the guest room, long pale tiled bathrooms upstairs; walnut only in the den and office. **Candelabras** (Kit.
+  `candelabra`: front hall, upstairs hall, dining table) aren't on the house's power: they keep burning after the blackout. Warmer grade and
+  ambient, softer bloom, chandeliers with real candles. Textures in World/Textures (Fans, Ivory, Checker, TileGreen), rows in Finish `PALETTE`
+  (`Gilt`). Look at it: stage_dump + film2 with `spec.fx` (shadows) and `shotCfg.mirror` (polished floors).
 - **v146 (the owner, a screenshot of him as a dark statue: "Now the map is too brown. Tone it down. Also many models still
   floating/pushed into ground. Check each one and improve. Also the models are still blocky/squares. Make them proper models.")**:
   walnut only in the den, Dad's office and on the doors; the halls sage-grey damask over slate-green panels with cream trim, cream
@@ -820,6 +837,15 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
   stooped right behind you) → RUN. Caption: `he's not in the attic anymore 👀 game in comments`. film2 gained `fr.extrasOver` (move an
   extra per frame). The compositors find Chromium at /opt/pw-browsers/chromium (PW_CHROME overrides).
+- **Fifth format: the trailer (reel 81, `trailer_1.mp4`, 22 Dec**; the owner sent a hotel horror game's trailer: "Try making a reel based on this
+  flow. The audio used is some liminal dreamy audio"): 23.4 s of slow, near-still, beautifully lit shots, one letter-spaced serif line each (EB
+  Garamond, cream), a film print look, one sudden rush, an end card. The house in the snow "a new roblox horror game" → the marble hall "you're
+  home alone for the night" → the long pale bathroom "your only task: survive the night" → him over the open hatch "don't go up to the attic" →
+  his lantern crossing the upstairs hall "don't follow the light" → he bows "and if he bows to you..." → the lights go, he's running, the face
+  opens (386-394) → his back "run" → at the head of our table "he thinks you're family" → the face, the name → in the snow, the upstairs light
+  goes out "free on roblox, play it with friends" → PLAY NOW / ON ROBLOX. **Its own track** (`reel81/audio.py`, "Guest Room": warm detuned pads,
+  felt piano, a music box, tape wow; one bar = 77 frames = one cut; everything drops out as he bows). Tools: `reel81/scene.py`, `render.sh`,
+  `probe.sh`, **`comp.py`** (the grade, bloom, captions, end card; Python, reusable). Caption: `if he bows to you, run 👀 game in comments`.
 - **Winning format: "ROBLOX HORROR GAMES YOU CAN'T PLAY ALONE #N"** — orange, plain outlined captions,
   case-file card (FEAR LEVEL 10/10), escalating captions ("night 1… night 19… tonight he's coming down"),
   RUN. + flash, end card "SEARCH IT ON ROBLOX". #2 got **115k** views, #5 61k, #7 did well. #8: the secret
@@ -1065,6 +1091,14 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **22 Dec (v174 = place version 174, reel 81 = the trailer)**, published; the owner, with another game's trailer: "Try making a reel based on this
+  flow... I like this map design much better and the graphics look really good. And my games monster is just a typical zombie I want some
+  sophistication. So improve the map and the monster, and then make the reel." Done: the Lodger (The intruder, v174), the grand house (World,
+  v174), the trailer (Marketing, fifth format); the TV report now says "a very tall man, last seen in a long black coat". Can't see or hear the
+  real client: check on a phone that all of him loads (head, hat and lantern on the body, not left behind), his lantern's light doesn't cost frame
+  rate, the coat doesn't tear when he runs, the bow reads before a run, the marble floor isn't too shiny, the halls aren't too dark after the
+  blackout. Next: `--since=174`: Perf.Skin (ok / reset / fallback), phone fps with him on screen, rating; the trailer's views against #3-#7.
 
 - **22 Dec (v173 = place version 173, reel 80 = #7 of the new run, Christmas)**: the reel (see Marketing) showed that the winter footprints ran
   through the lawn's tree and under a bush, and in the lobby through a circle and the big tree: both lines moved onto open snow
@@ -1927,7 +1961,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 173; the notes' "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 174; the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680

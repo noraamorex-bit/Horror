@@ -505,10 +505,10 @@ local function runSounds(target: Player?)
 	end
 	local hr = rootOf(target)
 	local dd = hr and (hr.Position - pos()).Magnitude or math.huge
-	-- (v143) a big spider's legs and hiss under the run, every couple of seconds while you're within earshot
-	if dd < 50 and now() >= (S.NextSkitter or 0) then
-		S.NextSkitter = now() + 1.6 + soundDice:NextNumber() * 1.4
-		ctx.Audio.playAt("Skitter" .. soundDice:NextInteger(1, 3), pos() - V(0, 2.5, 0), { Pitch = 0.72 + soundDice:NextNumber() * 0.16, Caption = false })
+	-- (v174) the lantern, jolting on its handle under the run, every couple of seconds while you're within earshot
+	if dd < 50 and now() >= (S.NextRattle or 0) then
+		S.NextRattle = now() + 1.6 + soundDice:NextNumber() * 1.4
+		ctx.Audio.playAt("LanternRattle", pos() - V(0, 1.5, 0), { Pitch = 0.95 + soundDice:NextNumber() * 0.2, Caption = false })
 	end
 	if dd < 45 and now() >= (S.NextCrack or 0) then
 		S.NextCrack = now() + 2.2 + soundDice:NextNumber() * 2.5
@@ -866,7 +866,7 @@ local function glare(target: Player, every: number?): boolean
 	setState("Glare", { Target = target, Until = now() + I.GlareFor })
 	S.Nav:stop()
 	faceToward(r.Position)
-	ctx.Audio.playAt("DeepGrowl", S.Head.Position, { Caption = false })
+	ctx.Audio.playAt("BoneRun", S.Head.Position, { Range = 60, Caption = false })
 	if ctx.Journey then
 		ctx.Journey.count(target, "Glared")
 	end
@@ -2826,7 +2826,9 @@ local function gaitFor(speed: number): string
 	elseif st == "Patrol" or st == "Investigate" or st == "Inspect" or st == "Charge" then
 		-- stopped mid-sweep, or at your hiding spot: head turning, swaying, listening
 		return "Search"
-	elseif st == "Lurk" or st == "Withdraw" or st == "Ambush" or st == "Glare" then
+	elseif st == "Glare" then
+		return "Bow" -- (v174: he bows to you, then he comes)
+	elseif st == "Lurk" or st == "Withdraw" or st == "Ambush" then
 		return "Stare"
 	end
 	return "Idle"
@@ -2872,16 +2874,16 @@ local function animate(dt: number)
 			CaptionText = running and "[Heavy footsteps, running]" or "[Heavy footsteps]",
 			CaptionRange = running and 70 or 28,
 		})
-		-- (on all fours: his long hands slap down too, a beat after the feet)
+		-- (v174: the heel after the sole: hard leather on boards)
 		if running and not below then
 			task.delay(interval * 0.45, function()
 				if S.Model and S.InHouse then
-					ctx.Audio.playAt("ClawStep", pos() - V(0, 3, 0), { Pitch = 0.65 + math.random() * 0.1, Min = 8, Range = 70, Caption = false })
+					ctx.Audio.playAt("Footstep", pos() - V(0, 3, 0), { Volume = 0.8, Pitch = 1.2 + math.random() * 0.1, Min = 8, Range = 70, Caption = false })
 				end
 			end)
 		end
 	end
-	-- standing still, close to you, his joints crack now and then (v99)
+	-- standing still, close to you, the porcelain ticks and creaks now and then (v99: his joints)
 	S.CrackClock = (S.CrackClock or 8) - dt
 	if S.CrackClock <= 0 then
 		S.CrackClock = 6 + math.random() * 8
@@ -3238,9 +3240,9 @@ local function pursueTick(): boolean
 	-- (v135) a quiet run, but never a silent one: a growl where he is, if they're close enough to hear it
 	if S.Head and (r.Position - pos()).Magnitude < 55 and now() - (S.LastPursueGrowl or -1e9) > 7 then
 		S.LastPursueGrowl = now()
-		-- (v143: the growl, a big spider's attack hiss and steps, or the deep throaty growl, by turns)
+		-- (v174: no beast's growl: a long breath drawn in behind the porcelain, or the porcelain itself cracking, by turns)
 		S.GrowlTurn = ((S.GrowlTurn or 0) % 3) + 1
-		ctx.Audio.playAt(({ "Growl", "RunAttack" .. soundDice:NextInteger(1, 2), "DeepGrowl" })[S.GrowlTurn], S.Head.Position, { Caption = true })
+		ctx.Audio.playAt(({ "ManWhisper", "BoneRun", "Breath2" })[S.GrowlTurn], S.Head.Position, { Range = 60, Caption = true })
 	end
 	if S.State == "Charge" then
 		S.Data.Speed = I.PursueSpeed or I.SenseSpeed

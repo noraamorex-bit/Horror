@@ -64,7 +64,7 @@ local function restOf(name)
 	return posed(name, {})
 end
 -- (v156) the face light: in front of his eyes, as Rig places it (1.6 studs out, 0.1 up)
-local eyeMid = (restOf("Base HumanLEye").Position + restOf("Base HumanHeadREye").Position) / 2
+local eyeMid = (restOf(SkinPose.Eyes[1]).Position + restOf(SkinPose.Eyes[2]).Position) / 2
 local faceRest = restOf(HEAD):Inverse() * CFrame.new(eyeMid + Vector3.new(0, 0.1 / SCALE, -1.6 / SCALE))
 
 local function scaled(c)
@@ -79,6 +79,38 @@ local relHead
 if mask then
 	-- the Head part relative to the head bone, at rest (in studs, model space)
 	relHead = (bodyOffset * scaled(restOf(HEAD))):Inverse() * cfOf(mask.head)
+end
+
+-- (v174) his rigid props (the porcelain head and hat, the collar, the lantern, the maw): film2 "parts", placed per frame
+local plist, pgroups = {}, {}
+if not mask then
+	SkinPose.bindProps(rig, model)
+	local function num(c)
+		return math.floor(c * 255 + 0.5)
+	end
+	-- (each part belongs to the root its WeldConstraint names)
+	for _, e in rig.Props do
+		pgroups[e.Name] = { E = e, Items = {} }
+	end
+	for _, p in model:GetChildren() do
+		local rootOf = p:GetAttribute("Prop") and p or nil
+		if p:GetAttribute("PropPart") then
+			local w = p:FindFirstChildOfClass("WeldConstraint")
+			rootOf = w and w.Part0
+		end
+		if rootOf then
+			local sm = p:FindFirstChildOfClass("SpecialMesh")
+			local mesh = p:IsA("MeshPart") and { t = "FileMesh", id = string.match(tostring(p.MeshContent.Uri), "%d+"), o = { 0, 0, 0 } } or (sm and { t = "Sphere", s = { 1, 1, 1 }, o = { 0, 0, 0 } })
+			if mesh and mesh.t == "FileMesh" then
+				-- (native size: the head 194.79 x 297.09 x 244.58, the hat 1.94 x 1.06 x 2.12)
+				local n = p.Name == "Hat" and Vector3.new(1.94043, 1.06149, 2.11801) or Vector3.new(194.7907, 297.0854, 244.585)
+				mesh.s = { p.Size.X * SCALE / n.X, p.Size.Y * SCALE / n.Y, p.Size.Z * SCALE / n.Z }
+			end
+			table.insert(plist, { n = p.Name, sh = p:IsA("Part") and p.Shape.Name or "Block", s = { p.Size.X * SCALE, p.Size.Y * SCALE, p.Size.Z * SCALE },
+				col = { num(p.Color.R), num(p.Color.G), num(p.Color.B) }, mat = p.Material.Name, tr = p.Transparency, m = mesh, cr = true })
+			table.insert(pgroups[rootOf:GetAttribute("Prop")].Items, { I = #plist, Rel = rootOf.CFrame:ToObjectSpace(p.CFrame), Name = p.Name })
+		end
+	end
 end
 
 local frames = serde.decode("json", fs.readFile(process.args[1]))
@@ -131,26 +163,61 @@ for _, f in frames do
 			fr.parts[i] = c
 		end
 	end
+	if not mask then
+		fr.parts = {}
+		local trB = SkinPose.transforms(rig, pose)
+		local cfs = SkinPose.propFrames(rig, trB, pose)
+		for _, g in pgroups do
+			local at = place * bodyOffset * scaled(cfs[g.E])
+			-- (reels) "head": { pos, look, roll? }: his face exactly there, whatever the body does (with "noSkin": nothing else)
+			if f.head then
+				local hp, hl = f.head.pos, f.head.look
+				local p0, l0 = Vector3.new(hp[1], hp[2], hp[3]), Vector3.new(hl[1], hl[2], hl[3])
+				if g.E.Name == "Head" then
+					-- (lune's CFrame.lookAt comes out transposed)
+					local z = (p0 - l0).Unit
+					local x = Vector3.new(0, 1, 0):Cross(z).Unit
+					at = CFrame.fromMatrix(p0, x, z:Cross(x), z) * CFrame.Angles(0, 0, f.head.roll or 0)
+					fr.glow = { hp[1], hp[2], hp[3] }
+				elseif f.noSkin then
+					at = CFrame.new(0, -500, 0)
+				end
+			end
+			local size, down = Vector3.new(1, 1, 1), 0
+			if g.E.Name == "Maw" then
+				size, down = SkinPose.maw(math.max(pose.Maw or 0, f.maw or 0))
+			end
+			for _, it in g.Items do
+				local cf = at * scaled(it.Rel)
+				if g.E.Name == "Maw" then
+					cf = cf * CFrame.new(0, down * g.E.Part.Size.Y * SCALE, 0)
+				end
+				local c = { cf:GetComponents() }
+				for j = 0, 2 do
+					c[4 + j * 3] *= size.X
+					c[5 + j * 3] *= size.Y
+					c[6 + j * 3] *= size.Z
+				end
+				fr.parts[it.I] = c
+				if it.Name == "LFlame" then
+					fr.lan = { c[1], c[2], c[3] }
+				end
+			end
+		end
+	end
 	out[tostring(f.f)] = fr
 end
--- (v149+) unmasked, he wears the store colour map under Rig.SkinTint (film2: skin.tint); read from Rig.luau so reels follow the game
-local tint = nil
-if not mask then
-	local r, g, b = fs.readFile("src/server/Intruder/Rig.luau"):match("Rig%.SkinTint%s*=%s*Color3%.fromRGB%((%d+),%s*(%d+),%s*(%d+)%)")
-	if r then
-		tint = { tonumber(r), tonumber(g), tonumber(b) }
-	end
-end
--- (v156) his 14 skinned pieces: mesh, colour map, and where each sits on the body (its mesh space -> the body's)
+-- his skinned pieces: mesh, colour map or colour, and where each sits on the body (its mesh space -> the body's)
 local pieces = {}
 for _, p in model:GetChildren() do
-	if p:IsA("MeshPart") and p ~= body then
+	if p:IsA("MeshPart") and p:GetAttribute("SkinPiece") then
 		local sa = p:FindFirstChildOfClass("SurfaceAppearance")
 		table.insert(pieces, { name = p.Name, mesh = string.match(tostring(p.MeshContent.Uri), "%d+"),
 			tex = sa and string.match(tostring(sa.ColorMapContent.Uri), "%d+") or string.match(tostring(p.TextureContent.Uri), "%d+"),
+			col = { math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
 			rel = cf12(body.CFrame:ToObjectSpace(p.CFrame)) })
 	end
 end
-fs.writeFile(process.args[2], serde.encode("json", { skin = { scale = SCALE, half = half, bones = bones, color = mask and mask.color or nil, tint = tint, pieces = pieces },
-	parts = mask and mask.parts or nil, frames = out }))
+fs.writeFile(process.args[2], serde.encode("json", { skin = { scale = SCALE, half = half, bones = bones, color = mask and mask.color or nil, pieces = pieces },
+	parts = mask and mask.parts or plist, frames = out }))
 print("skin_frames:", #frames, "frames")

@@ -90,7 +90,7 @@ function Furnish.build(ctx, root: Instance): { BasePart }
 	do
 		local _, h = Kit.consoleTable(hall, F(4.4, G, 10, NX), 5, 1.4, WOOD_DARK)
 		lamp(hall, "Hallway", F(4.4, G + h, 8.2, NX), "table", Color3.fromRGB(180, 150, 110), Color3.fromRGB(236, 222, 196))
-		Kit.vaseFlowers(hall, F(4.4, G + h, 11.6, NX), 1.0, Color3.fromRGB(60, 70, 90), Color3.fromRGB(220, 200, 150), 17)
+		Kit.candelabra(hall, F(4.4, G + h, 11.6, NX))
 		Kit.bookStack(hall, F(4.45, G + h, 10.2, NX), 2, 41)
 		sconce(hall, F(5.58, G + 7.8, 6.65, NX))
 		sconce(hall, F(5.58, G + 7.8, 14.55, NX))
@@ -122,7 +122,7 @@ function Furnish.build(ctx, root: Instance): { BasePart }
 		local _, h = Kit.consoleTable(uhall, F(-6.55, U, -20, PX), 5, 1.4, WOOD_DARK)
 		lamp(uhall, "UpperHall", F(-6.55, U + h, -21.8, PX), "table", Color3.fromRGB(196, 186, 168), Color3.fromRGB(236, 224, 200))
 		Kit.photoFrame(uhall, F(-6.7, U + h, -19.6, PX), 0.8, 1.0, BRASS, 77)
-		Kit.photoFrame(uhall, F(-6.5, U + h, -18.4, PX), 0.9, 0.7, WOOD_DARK, 78)
+		Kit.candelabra(uhall, F(-6.55, U + h, -18.4, PX))
 		painting(uhall, F(-7.6, U + 7.2, -25.6, PX), 3.0, 2.1)
 		painting(uhall, F(-7.6, U + 7.4, -20, PX), 2.2, 3.0, BRASS)
 		painting(uhall, F(-7.6, U + 7.0, -14.9, PX) * ANG(0, 0, rad(6)), 2.0, 1.6)

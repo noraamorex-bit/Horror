@@ -19,25 +19,30 @@ local WHITE = Color3.fromRGB(238, 234, 226)
 -- den and Dad's office (and on the doors); the halls get a sage-grey damask over slate-green panelling with cream trim, the
 -- living room a lighter gold over cream panels, the bedrooms cream panelling.
 local WALNUT = Color3.fromRGB(74, 48, 33)
-local CREAM = Color3.fromRGB(230, 224, 210)
-local SLATE = Color3.fromRGB(78, 90, 86)
+local IVORY = Color3.fromRGB(234, 226, 206)
+local BRASS = Color3.fromRGB(186, 148, 82)
+-- (v174, the owner on "The Meridian"'s halls: "I like this map design much better and the graphics look really good"): a
+-- grand old house. The halls: gold fans on emerald over ivory panels, a brass bead on the rail, bottle-green velvet at the
+-- windows with a gold hem (the floor under them is black and ivory marble: Layout). Ivory damask in the living room and the
+-- bedrooms, tinted per room. The upstairs bathrooms tiled almost to the ceiling, pale and too quiet; the small one
+-- downstairs in green glazed brick. The den and the office keep their walnut.
 Finish.Walnut = WALNUT
 local PALETTE = {
-	Living = { Wall = Color3.fromRGB(182, 162, 124), Paper = "Damask", Mat = "Fabric", Wainscot = CREAM, Panels = true, Trim = CREAM, Curtain = Color3.fromRGB(120, 50, 45), Art = 2 },
-	Kitchen = { Wall = Color3.fromRGB(222, 206, 166), Mat = "Plaster", Curtain = Color3.fromRGB(215, 205, 170), Art = 1 },
-	Hallway = { Wall = Color3.fromRGB(150, 160, 146), Paper = "Damask", Mat = "Plaster", Wainscot = SLATE, Panels = true, Trim = CREAM, Curtain = Color3.fromRGB(70, 82, 78), Art = 3 },
+	Living = { Wall = Color3.fromRGB(206, 188, 150), Paper = "Ivory", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Gilt = true, Curtain = Color3.fromRGB(26, 70, 56), Art = 2 },
+	Kitchen = { Wall = Color3.fromRGB(140, 154, 130), Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Curtain = Color3.fromRGB(222, 212, 184), Art = 1 },
+	Hallway = { Wall = Color3.fromRGB(18, 58, 48), Paper = "Fans", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Gilt = true, Curtain = Color3.fromRGB(26, 70, 56), Art = 3 },
 	Office = { Wall = Color3.fromRGB(52, 64, 88), Paper = "Damask", Mat = "Plaster", Wainscot = WALNUT, WainscotMat = "Wood", Panels = true, Trim = WALNUT, Curtain = Color3.fromRGB(150, 120, 80), Art = 2 },
-	Bathroom = { Wall = Color3.fromRGB(214, 196, 170), Mat = "Plaster", Wainscot = Color3.fromRGB(236, 236, 232), WainscotMat = "Tile", WainscotH = 5, Art = 0 },
+	Bathroom = { Wall = Color3.fromRGB(222, 218, 200), Mat = "Plaster", Wainscot = Color3.fromRGB(236, 236, 232), WainscotMat = "Tile", WainscotH = 6, Tile = "TileGreen", Gilt = true, Art = 0 },
 	MudHall = { Wall = Color3.fromRGB(176, 170, 150), Mat = "Plaster", Wainscot = Color3.fromRGB(238, 234, 226), Art = 1 },
 	Mudroom = { Wall = Color3.fromRGB(176, 170, 150), Mat = "Plaster", Wainscot = WHITE, Art = 0 },
 	Den = { Wall = Color3.fromRGB(68, 92, 72), Paper = "Damask", Mat = "Fabric", Wainscot = WALNUT, WainscotMat = "Wood", Panels = true, Trim = WALNUT, Curtain = Color3.fromRGB(200, 180, 140), Art = 2 },
-	Master = { Wall = Color3.fromRGB(110, 132, 140), Paper = "Damask", Mat = "Fabric", Wainscot = CREAM, Panels = true, Trim = CREAM, Curtain = Color3.fromRGB(230, 225, 215), Art = 2 },
-	MasterBath = { Wall = Color3.fromRGB(222, 208, 186), Mat = "Plaster", Wainscot = Color3.fromRGB(236, 236, 232), WainscotMat = "Tile", WainscotH = 6, Art = 0 },
+	Master = { Wall = Color3.fromRGB(146, 166, 176), Paper = "Ivory", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Gilt = true, Curtain = Color3.fromRGB(58, 78, 98), Art = 2 },
+	MasterBath = { Wall = Color3.fromRGB(226, 222, 206), Mat = "Plaster", Wainscot = Color3.fromRGB(238, 234, 220), WainscotMat = "Tile", WainscotH = 9.5, Art = 0 },
 	Jamie = { Wall = Color3.fromRGB(70, 96, 112), Mat = "Plaster", Curtain = Color3.fromRGB(40, 50, 70), Art = 3 },
-	Guest = { Wall = Color3.fromRGB(206, 182, 160), Paper = "Roses", Mat = "Fabric", Wainscot = CREAM, Panels = true, Trim = CREAM, Curtain = Color3.fromRGB(160, 140, 110), Art = 1 },
-	HallBath = { Wall = Color3.fromRGB(206, 214, 188), Mat = "Plaster", Wainscot = Color3.fromRGB(236, 236, 232), WainscotMat = "Tile", WainscotH = 6, Art = 0 },
+	Guest = { Wall = Color3.fromRGB(196, 164, 150), Paper = "Ivory", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Curtain = Color3.fromRGB(122, 74, 66), Art = 1 },
+	HallBath = { Wall = Color3.fromRGB(206, 220, 208), Mat = "Plaster", Wainscot = Color3.fromRGB(206, 226, 214), WainscotMat = "Tile", WainscotH = 9.5, Art = 0 },
 	Lily = { Wall = Color3.fromRGB(226, 182, 196), Paper = "Floral", Mat = "Fabric", Wainscot = WHITE, Panels = true, Curtain = Color3.fromRGB(250, 235, 240), Art = 2 },
-	UpperHall = { Wall = Color3.fromRGB(150, 160, 146), Paper = "Damask", Mat = "Plaster", Wainscot = SLATE, Panels = true, Trim = CREAM, Curtain = Color3.fromRGB(70, 82, 78), Art = 3 },
+	UpperHall = { Wall = Color3.fromRGB(18, 58, 48), Paper = "Fans", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Gilt = true, Curtain = Color3.fromRGB(26, 70, 56), Art = 3 },
 }
 Finish.Palette = PALETTE
 
@@ -274,14 +279,19 @@ function Finish.build(ctx, root: Instance)
 			local wainH = pal.WainscotH or 3.4
 			-- paint / wallpaper
 			-- paint, or wallpaper tinted to the room's colour
-			local paper = pal.Paper and { Key = pal.Paper, Color = pal.Wall:Lerp(Color3.new(1, 1, 1), 0.45), Transparency = 0.1 } or nil
+			-- (the fans carry their own emerald and gold; the ivory damask takes the room's colour whole)
+			local tone = pal.Paper == "Fans" and Color3.fromRGB(235, 235, 235) or pal.Wall:Lerp(Color3.new(1, 1, 1), pal.Paper == "Ivory" and 0.2 or 0.45)
+			local paper = pal.Paper and { Key = pal.Paper, Color = tone, Transparency = pal.Paper == "Damask" and 0.1 or 0 } or nil
 			band(side, y0, y0 + 13, 0.06, 0, pal.Wall, MATS[pal.Mat] or MATS.Plaster, "Paint", nil, paper)
 			-- wainscoting + chair rail (tiled in the bathrooms)
 			local trim = pal.Trim or WHITE
 			if pal.Wainscot then
-				local tile = pal.WainscotMat == "Tile" and { Key = "TileWhite", Color = pal.Wainscot } or nil
+				local tile = pal.WainscotMat == "Tile" and { Key = pal.Tile or "TileWhite", Color = pal.Wainscot } or nil
 				band(side, y0, y0 + wainH, 0.12, 0.06, pal.Wainscot, MATS[pal.WainscotMat or "Wood"], "Wainscot", nil, tile)
 				band(side, y0 + wainH, y0 + wainH + 0.3, 0.14, 0.12, trim, Enum.Material.Wood, "ChairRail")
+				if pal.Gilt then
+					band(side, y0 + wainH + 0.3, y0 + wainH + 0.38, 0.1, 0.12, BRASS, Enum.Material.Metal, "GiltBead")
+				end
 				if pal.Panels then
 					panels(side, y0 + 1.1, y0 + wainH - 0.35, pal.Wainscot)
 				end
@@ -388,6 +398,11 @@ function Finish.build(ctx, root: Instance)
 							return B.box(folder, nm, a, b, color, mat, { CanCollide = false, CanQuery = false })
 						end
 						piece("CurtainRod", op.at - op.w / 2 - 1.6, op.at + op.w / 2 + 1.6, top, top + 0.18, 0.18, Color3.fromRGB(60, 50, 40), Enum.Material.Metal)
+						-- (v174) a velvet valance over the rod with a gold fringe
+						if pal.Gilt then
+							piece("Valance", op.at - op.w / 2 - 1.5, op.at + op.w / 2 + 1.5, top - 1.15, top + 0.3, 0.3, pal.Curtain, Enum.Material.Fabric)
+							piece("ValanceFringe", op.at - op.w / 2 - 1.5, op.at + op.w / 2 + 1.5, top - 1.3, top - 1.13, 0.32, BRASS, Enum.Material.Fabric)
+						end
 						local sway = op.open == true
 						for sgn = -1, 1, 2 do
 							-- each panel covers the window's edge and hangs past the frame

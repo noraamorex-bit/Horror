@@ -228,7 +228,7 @@ function Interior.build(ctx, root: Instance, refs)
 	Kit.plant(living, F(-37.6, G, -27.8, PX), 1.6, "tree")
 	Kit.plant(living, F(-10.6, G, -0.6, NX), 1.3, "leafy")
 	Kit.bookcase(living, F(-9.3, G, -6.5, NX), 6, 1.2, 8.5, 4)
-	Kit.ceilingFan(living, V(-24, G + 13, -14))
+	-- (v174: no ceiling fan any more: it hung in front of the chandeliers)
 
 	do
 		-- cozy: knitted throws, extra cushions, two mugs of cocoa still steaming, a basket of blankets
@@ -710,10 +710,8 @@ function Interior.build(ctx, root: Instance, refs)
 		end
 	end
 	Kit.box(kitchen, "TableRunner", CF(-15, G + tableH + 0.005, 17.5), V(1.6, 0.02, 8), Color3.fromRGB(130, 50, 44), KM.Fabric)
-	Kit.vaseFlowers(kitchen, F(-15, G + tableH, 17.5, NZ), 1.3, Color3.fromRGB(70, 110, 140), Color3.fromRGB(220, 80, 110), 7)
-	for _, z in { 15.6, 19.4 } do
-		Kit.candle(kitchen, F(-15, G + tableH + 0.02, z, NZ), 0.9, 0.32)
-	end
+	-- (v174: a candelabra where the flowers and the two stubs were)
+	Kit.candelabra(kitchen, F(-15, G + tableH + 0.02, 17.5, PX), 1.6)
 	pendant(kitchen, "Kitchen", V(-15, G + 13, 17.5), 3.2, Color3.fromRGB(150, 110, 60))
 
 	-- phone counter against the hall wall: landline, microwave, drawers
@@ -1271,13 +1269,12 @@ function Interior.build(ctx, root: Instance, refs)
 	furn.MasterChair = Kit.armchair(master, F(-36.9, U, -27.2, PZ), Color3.fromRGB(200, 190, 170))
 	Kit.throwBlanket(furn.MasterChair, F(-36.9, U, -27.2, PZ), 3.8, 0, 2.2, Color3.fromRGB(120, 130, 150), Color3.fromRGB(230, 226, 214))
 	Kit.candle(master, F(-9.4, U + dresserH, -24.6, NX), 0.8, 0.4)
-	Kit.ceilingFan(master, V(-24, U + 13, -12))
 	Kit.plant(master, F(-10.6, U, -2.6, NX), 1.3, "leafy")
 
 	local mbath = folder("MasterBath")
 	Kit.bathtub(mbath, F(-35.15, U, 9.3, NZ), 8, 3.6)
 	Kit.vanity(mbath, F(-16, U, 10.2, NZ), 8, 2, WOOD_DARK, Color3.fromRGB(235, 235, 232), 2)
-	Kit.mirror(mbath, F(-16, U + 8.4, 11.6, NZ), 7, 3.4, WOOD_DARK)
+	Kit.mirror(mbath, F(-16, U + 7.4, 11.42, NZ), 7, 3.4, WOOD_DARK)
 	Kit.toilet(mbath, F(-10.3, U, 2.3, PZ))
 	Kit.towel(mbath, F(-24, U + 5.6, 11.55, NZ), 2.6, Color3.fromRGB(230, 226, 214))
 	Kit.rug(mbath, F(-21, U, 6, PX), 4, 6, Color3.fromRGB(200, 200, 196))
@@ -1398,7 +1395,7 @@ function Interior.build(ctx, root: Instance, refs)
 		end
 	end)
 	end
-	Kit.mirror(hbath, F(17.5, U + 8.4, -5.62, PZ), 4, 3.4, Color3.fromRGB(200, 200, 196)) -- (v153: the owner's screenshot: the steamed writing half behind the tiles)
+	Kit.mirror(hbath, F(17.5, U + 7.4, -5.42, PZ), 4, 3.4, Color3.fromRGB(200, 200, 196)) -- (v174: tiled up to 9.5 now, the glass hangs on the tiles; v153: the owner's screenshot: the steamed writing half behind the tiles)
 	Kit.toilet(hbath, F(24, U, -3.75, PZ))
 	Kit.box(hbath, "ShowerBase", CF(36.3, U + 0.2, 5.35), V(5.7, 0.4, 4.7), Color3.fromRGB(230, 230, 228), KM.Tile, { CanCollide = true, CanQuery = true })
 	Kit.box(hbath, "ShowerWall", CF(36.3, U + 5.5, 7.6), V(5.8, 11, 0.2), Color3.fromRGB(230, 230, 228), KM.Tile, { CanCollide = true })

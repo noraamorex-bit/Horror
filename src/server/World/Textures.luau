@@ -17,12 +17,19 @@ Textures.Id = {
 	TileWhite = "rbxassetid://748527930",
 	Marble = "rbxassetid://958260983",
 	Carpet = "rbxassetid://854737488",
+	-- (v174) the grand old house: gold ginkgo fans on emerald, ivory damask, a black and ivory marble checker laid on
+	-- the diagonal, green glazed brick tile
+	Fans = "rbxassetid://124437509434024",
+	Ivory = "rbxassetid://5994600585",
+	Checker = "rbxassetid://95024256852981",
+	TileGreen = "rbxassetid://13814334346",
 }
 
 -- how many studs one repeat of each image covers
 Textures.Scale = {
 	Damask = 5, Stripes = 4, Floral = 6, Roses = 5,
 	WoodDark = 9, Parquet = 8, TileWhite = 3, Marble = 7, Carpet = 6,
+	Fans = 4.6, Ivory = 5, Checker = 6, TileGreen = 5,
 }
 
 --[[ Put `key` on the given faces of `part`, tinted by `color`. ]]

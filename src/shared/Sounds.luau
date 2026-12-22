@@ -110,9 +110,11 @@ Sounds.Library = {
 	Roar = { Id = "rbxassetid://9125478014", Volume = 1, Pitch = 0.85, Range = 140, Caption = "[A SCREECH, and running]" },
 	-- the same screech up close, for the jumpscare (client)
 	Screech = { Id = "rbxassetid://9125474518", Volume = 1, Pitch = 0.95 },
-	-- his joints, cracking (ProSoundEffects "Squishy Bone Cracks 4", "Bone Cracks 22")
-	BoneCrack1 = { Id = "rbxassetid://9119559515", Volume = 0.8, Range = 34, Caption = "[Something cracks, like knuckles]", Gain = 2 },
-	BoneCrack2 = { Id = "rbxassetid://9113546114", Volume = 0.75, Range = 34, Caption = "[Joints cracking]", Gain = 1.8 },
+	-- (v174) his porcelain, ticking and creaking under strain (ProSoundEffects "Glass Stress 2 / 5"; v99-173: knuckles and joints)
+	BoneCrack1 = { Id = "rbxassetid://9114617437", Volume = 0.8, Pitch = 0.9, Range = 34, Caption = "[Porcelain, cracking]", Gain = 0.7 },
+	BoneCrack2 = { Id = "rbxassetid://9114617650", Volume = 0.7, Pitch = 0.9, Range = 34, Length = 2, Caption = "[Porcelain creaking]", Gain = 0.8 },
+	-- the lantern jolting on its handle ("Metal Handling 1")
+	LanternRattle = { Id = "rbxassetid://9116641879", Volume = 0.7, Range = 55, Length = 1.4, Caption = "[A lantern rattling, fast]", Gain = 7 },
 	-- his long hands slapping down on the boards when he runs on all fours ("Creature Footsteps Clacky Claw")
 	ClawStep = { Id = "rbxassetid://9125467664", Volume = 0.8, Pitch = 0.7, Range = 60 },
 	-- a deep, wordless whisper (ProSoundEffects "Whisper Bursts Eerie Unintelligible Phrases")
@@ -141,20 +143,12 @@ Sounds.Library = {
 	ManWhisper = { Id = "rbxassetid://9113984056", Volume = 0.7, Pitch = 0.85, Range = 22, Caption = "[Wet, rasping breathing, very close]", Gain = 3.5 },
 	-- (v143, the owner: "much better sounds") more of him, all ProSoundEffects (licensed): two more takes of the deep
 	-- monster breathing ("Creature Mix Weird Deep Monster Breathing 1 / 2"), so it isn't the same breath every time;
-	-- a big spider's legs and hiss as he scuttles ("Creature Mix Spiders Hiss Snarl Movement 10 / 12 / 13"); a big
-	-- spider's attack, vocal and footsteps, as a run starts ("Creature Mix Big Spider Attack Vocal Footsteps"); a
-	-- pained, wheezing demon screech up close ("Demon Scream By Pained Screeches Wheezing 4", its first seconds); a
-	-- long run of wet bone cracks as he unfolds ("Squishy Bone Cracks 1"); a constant deep throaty growl
+	-- a pained, wheezing demon screech up close ("Demon Scream By Pained Screeches Wheezing 4", its first seconds); (v174) a long
+	-- run of porcelain cracking ("Ice Freeze Large Piece Crackles")
 	Breath2 = { Id = "rbxassetid://9113983944", Volume = 0.7, Pitch = 0.85, Range = 22, Caption = "[Wet, rasping breathing, very close]", Gain = 3.5 },
 	Breath3 = { Id = "rbxassetid://9113984054", Volume = 0.7, Pitch = 0.8, Range = 22, Caption = "[Wet, rasping breathing, very close]", Gain = 3.5 },
-	Skitter1 = { Id = "rbxassetid://9113983544", Volume = 0.8, Pitch = 0.8, Range = 55, Caption = "[Something skittering, fast]" },
-	Skitter2 = { Id = "rbxassetid://9113983657", Volume = 0.8, Pitch = 0.8, Range = 55, Caption = "[Something skittering, fast]" },
-	Skitter3 = { Id = "rbxassetid://9113983665", Volume = 0.8, Pitch = 0.8, Range = 55, Caption = "[Something skittering, fast]" },
-	RunAttack1 = { Id = "rbxassetid://9125471800", Volume = 0.95, Pitch = 0.75, Range = 80, Caption = "[A hiss, and something coming fast]" },
-	RunAttack2 = { Id = "rbxassetid://9125472062", Volume = 0.95, Pitch = 0.75, Range = 80, Caption = "[A hiss, and something coming fast]" },
 	DemonScreech = { Id = "rbxassetid://9114038247", Volume = 1, Pitch = 0.9, Range = 40, Length = 2.4, Caption = "[A shriek, right behind you]" },
-	BoneRun = { Id = "rbxassetid://9119560554", Volume = 0.8, Pitch = 0.9, Range = 30, Length = 3.5, Caption = "[Bones cracking, one after another]", Gain = 2.2 },
-	DeepGrowl = { Id = "rbxassetid://9113985445", Volume = 0.9, Pitch = 0.7, Range = 60, Caption = "[A deep, wet growl]", Gain = 1.3 },
+	BoneRun = { Id = "rbxassetid://9125611312", Volume = 0.8, Pitch = 0.9, Range = 34, Length = 3, Caption = "[Porcelain cracking, on and on]", Gain = 0.8 },
 	-- his breathing, always with him: you hear it only when he's a few steps away
 	IntruderBreath = { Id = "rbxassetid://9113971010", Volume = 0.4, Pitch = 0.8, Range = 26, Looped = true, Gain = 3 },
 	-- Creator Store (public): "Phone Vibrating On Table"

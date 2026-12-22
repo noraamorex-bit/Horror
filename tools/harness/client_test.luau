@@ -35,6 +35,7 @@ local ok, err = pcall(function()
 	ctx.Story = H.load("RS/Shared/Story")
 	ctx.Util = H.load("RS/Shared/Util")
 	ctx.CreaturePose = H.load("RS/Shared/CreaturePose")
+	ctx.SkinPose = H.load("RS/Shared/SkinPose")
 	ctx.ActPose = H.load("RS/Shared/ActPose")
 	local sent = {}
 	local sentArgs = {}
@@ -485,8 +486,8 @@ local ok, err = pcall(function()
 			local src = H.Instance.new("Model")
 			local body = H.Instance.new("Part", src)
 			body.Name = "Body"
-			body.Size = H.roblox.Vector3.new(4, 9.8, 2)
-			body.CFrame = H.roblox.CFrame.new(0, 5, 0)
+			body.Size = H.roblox.Vector3.new(0.2, 0.2, 0.2) -- (in the asset's units; no eye bones: aimed from its middle)
+			body.CFrame = H.roblox.CFrame.new(0, 0, 0)
 			local realWas = H.realModels
 			H.realModels = true
 			local lighting = H.services.Lighting
@@ -512,7 +513,7 @@ local ok, err = pcall(function()
 			local ok2, done = pcall(ctx.Prank._scareWorld, "Sam", nil)
 			ctx.Prank._clock, ctx.Prank._testSteps = nil, nil
 			H.realModels = realWas
-			print("world scare: far", placed[5], "in your face", placed[40])
+			print("world scare:", done, "far", placed[5], "in your face", placed[40])
 			assert(placed[5] and placed[40] and placed[5] > 2.5 and placed[40] < 2.2, "he stands off, then he's in your face")
 			ctx.Prank._testSource = nil
 			assert(ok2 and done, "the scare in the world: " .. tostring(done))

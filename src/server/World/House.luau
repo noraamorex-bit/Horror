@@ -60,10 +60,15 @@ function House.build(ctx, root: Instance)
 		for _, c in shell:GetChildren() do
 			before[c] = true
 		end
-		B.slab(shell, "HallFloor", hf.x0, hf.x1, hf.z0, hf.z1, y, 0.1, hf.holes, C.Oak, M.Planks)
+		B.slab(shell, "HallFloor", hf.x0, hf.x1, hf.z0, hf.z1, y, 0.1, hf.holes, floorName == "Ground" and Color3.fromRGB(228, 224, 214) or C.Oak, floorName == "Ground" and M.Marble or M.Planks)
 		for _, c in shell:GetChildren() do
 			if not before[c] and c:IsA("BasePart") then
-				Textures.apply(c, "Parquet", { Enum.NormalId.Top }, Color3.fromRGB(235, 220, 205))
+				-- (v174) downstairs the hall is marble, black and ivory; upstairs, under the runner, it stays wood
+				if floorName == "Ground" then
+					Textures.apply(c, "Checker", { Enum.NormalId.Top }, Color3.fromRGB(255, 248, 232))
+				else
+					Textures.apply(c, "Parquet", { Enum.NormalId.Top }, Color3.fromRGB(214, 190, 172))
+				end
 			end
 		end
 	end
@@ -331,17 +336,17 @@ function House.build(ctx, root: Instance)
 	---------------------------------------------------------------------------
 	-- Ceiling lights and switches
 	---------------------------------------------------------------------------
-	local CHANDELIERS = { Hallway = true, UpperHall = true, Living = true, Office = true, Guest = true }
+	local CHANDELIERS = { Hallway = true, UpperHall = true, Living = true, Office = true, Guest = true, Master = true }
 	for room, positions in L.Lights do
 		for _, pos in positions do
 			-- (v143: dimmer and warmer, so the lamps and sconces make pools of light instead of one flat wash; the halls'
 			-- globes are the dimmest, their sconces do the work)
 			local hall = room == "Hallway" or room == "UpperHall"
-			local range = hall and 19 or 24
+			local range = hall and 20 or 25
 			local shadows = not hall
 			-- (v145) brass chandeliers in the halls and the rooms without a ceiling fan (Doors' hotel corridors)
 			local style = CHANDELIERS[room] and "chandelier" or nil
-			local bulb, light, _, candles = B.ceilingLight(lightsFolder, pos, { range = range, shadows = shadows, brightness = hall and 0.95 or 1.2, color = Color3.fromRGB(255, 190, 128), style = style })
+			local bulb, light, _, candles = B.ceilingLight(lightsFolder, pos, { range = range, shadows = shadows, brightness = hall and 1.05 or 1.3, color = Color3.fromRGB(255, 190, 128), style = style })
 			ctx.Power.registerLight(room, bulb, light)
 			for _, flame in candles or {} do
 				ctx.Power.registerLight(room, flame, nil)

@@ -512,7 +512,7 @@ Story.TVVoice = {
 	News = {
 		{ Voice = "3", Text = "Good evening. Our top story tonight: police in Hollis Creek are searching for a man they believe has been living inside people's homes, sometimes for weeks, while the families were out." },
 		{ Voice = "3", Text = "Residents describe food going missing, doors found unlocked, and noises in the walls and the ceiling at night. In every case, nothing of value was taken." },
-		{ Voice = "3", Text = "Police describe him as a tall man in his forties, last seen driving a gray panel van. If you see him, do not approach him. Lock your doors, and call nine one one." },
+		{ Voice = "3", Text = "Police describe him as a very tall man, last seen in a long black coat, driving a gray panel van. If you see him, do not approach him. Lock your doors, and call nine one one." },
 		{ Voice = "3", Text = "And with Creek Road closed by flooding, officers say response times tonight may be longer than usual. Stay inside. Stay safe. Back after this." },
 	},
 	Weather = {

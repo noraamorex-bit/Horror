@@ -401,9 +401,15 @@ local function chandelier(parent: Instance, pos: Vector3, opts)
 		local mid = (from + tip) / 2
 		piece("Arm", CFrame.lookAt(mid, tip), Vector3.new(0.1, 0.1, (tip - from).Magnitude), BRASS, Enum.Material.Metal)
 		piece("Cup", CFrame.new(tip), Vector3.new(0.3, 0.12, 0.3), BRASS, Enum.Material.Metal)
-		piece("CandleStick", CFrame.new(tip + Vector3.new(0, 0.25, 0)), Vector3.new(0.14, 0.4, 0.14), Color3.fromRGB(240, 232, 214), Enum.Material.SmoothPlastic)
-		table.insert(candles, piece("Candle", CFrame.new(tip + Vector3.new(0, 0.52, 0)), Vector3.new(0.13, 0.2, 0.13), Color3.fromRGB(255, 196, 120), Enum.Material.Neon, Enum.PartType.Ball))
-		piece("Shade", CFrame.new(tip + Vector3.new(0, 0.62, 0)), Vector3.new(0.5, 0.42, 0.5), Color3.fromRGB(232, 214, 184), Enum.Material.Fabric).Transparency = 0.15
+		-- (v174: tall ivory candles with a flame, no shades: they were little cubes)
+		local up = CFrame.Angles(0, 0, math.rad(90))
+		piece("Cup", CFrame.new(tip + Vector3.new(0, 0.05, 0)) * up, Vector3.new(0.08, 0.42, 0.42), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder)
+		piece("CandleStick", CFrame.new(tip + Vector3.new(0, 0.4, 0)) * up, Vector3.new(0.7, 0.17, 0.17), Color3.fromRGB(240, 232, 214), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		local flame = piece("Candle", CFrame.new(tip + Vector3.new(0, 0.88, 0)), Vector3.new(0.15, 0.32, 0.15), Color3.fromRGB(255, 196, 120), Enum.Material.Neon)
+		local drop1 = Instance.new("SpecialMesh")
+		drop1.MeshType = Enum.MeshType.Sphere
+		drop1.Parent = flame
+		table.insert(candles, flame)
 	end
 	local light = Instance.new("PointLight")
 	light.Range = opts.range or 26

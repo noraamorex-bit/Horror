@@ -290,7 +290,7 @@ function Atmosphere.start()
 	warmth.Name = "Warmth"
 	warmth.Parent = Lighting
 	local baseAmbient = Lighting.Ambient
-	local WARM_AMBIENT = Color3.fromRGB(40, 30, 22)
+	local WARM_AMBIENT = Color3.fromRGB(31, 24, 19) -- (v174: a little less fill, so the lamps make pools)
 	-- (v102, the owner: after the blackout "we can't see him": the dark house is moonlit now, a
 	-- cold blue you can find your way and see him by; your flashlight still matters)
 	local OUTAGE_AMBIENT = Color3.fromRGB(70, 76, 100)
@@ -382,9 +382,10 @@ function Atmosphere.start()
 		if mood ~= warmOn then
 			warmOn = mood
 			ctx.UI.tween(warmth, 1.2, cozy and {
-				TintColor = Color3.fromRGB(255, 230, 200),
-				Saturation = 0.22,
-				Contrast = 0.03,
+				-- (v174: a film grade: amber light, deep shadows, colours held back a little)
+				TintColor = Color3.fromRGB(255, 233, 206),
+				Saturation = 0.14,
+				Contrast = 0.12,
 				Brightness = 0.03,
 			} or {
 				-- (the dark house, and outside: cold and drained, the shadows a little deeper)

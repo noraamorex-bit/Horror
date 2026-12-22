@@ -135,10 +135,10 @@ local function maskCopy(): (Model?, CFrame?)
 		c.Parent = m
 		-- (v156: his body is 14 skinned pieces around an invisible holder for the bones: each copied in where it sits)
 		for _, piece in him:GetChildren() do
-			if piece:IsA("MeshPart") and piece:GetAttribute("SkinPiece") then
+			if piece:IsA("BasePart") and (piece:GetAttribute("SkinPiece") or piece:GetAttribute("Prop") or piece:GetAttribute("PropPart")) then
 				local pc = piece:Clone()
 				for _, x in pc:GetChildren() do
-					if not x:IsA("SurfaceAppearance") then
+					if not x:IsA("SurfaceAppearance") and not x:IsA("SpecialMesh") then
 						x:Destroy()
 					end
 				end
@@ -215,7 +215,7 @@ end
 
 -- (v167) his real body for the scare: ReplicatedStorage.Assets.Creature, scaled as the server's Rig does (Rig.SkinScale), every
 -- piece anchored, in the world on this device only; with where his eyes are relative to its pivot
-local SKIN_SCALE = 0.05485 -- (= server Intruder/Rig.SkinScale)
+
 local function bodyCopy(): (Model?, Vector3?)
 	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
 	local src = Prank._testSource or (assets and assets:FindFirstChild("Creature"))
@@ -224,7 +224,8 @@ local function bodyCopy(): (Model?, Vector3?)
 	end
 	local ok, m = pcall(function()
 		local c = (src :: Model):Clone()
-		c:ScaleTo(SKIN_SCALE)
+		c:ScaleTo(ctx.SkinPose.Scale) -- (= server Intruder/Rig.SkinScale)
+		ctx.SkinPose.stretch(c:FindFirstChild("Body"))
 		return c
 	end)
 	if not ok or not m then
@@ -247,8 +248,8 @@ local function bodyCopy(): (Model?, Vector3?)
 	local body = model:FindFirstChild("Body") :: BasePart
 	model.PrimaryPart = body
 	body.Transparency = 1
-	local eyeL = body:FindFirstChild("Base HumanLEye", true) :: Bone?
-	local eyeR = body:FindFirstChild("Base HumanHeadREye", true) :: Bone?
+	local eyeL = body:FindFirstChild(ctx.SkinPose.Eyes[1], true) :: Bone?
+	local eyeR = body:FindFirstChild(ctx.SkinPose.Eyes[2], true) :: Bone?
 	local pivot = model:GetPivot()
 	local eyes
 	if eyeL and eyeR then
@@ -363,6 +364,24 @@ local function scareWorld(from: string, text: string?): boolean
 	Prank._him = model -- (tests)
 	fill.Parent = model.PrimaryPart
 	-- put him so his eyes are at `d` studs in front of you (a touch below the middle), facing you
+	-- (v174: his eyes where the pose has them, not at rest: he bows, and his face missed the lens by half a stud)
+	local eyeBones = {}
+	for _, n in ctx.SkinPose.Eyes do
+		local b = model:FindFirstChild(n, true)
+		if b and b:IsA("Bone") then
+			table.insert(eyeBones, b)
+		end
+	end
+	local function eyesNow()
+		if #eyeBones == 2 then
+			local ok, at = pcall(function()
+				return model:GetPivot():PointToObjectSpace((eyeBones[1].TransformedWorldCFrame.Position + eyeBones[2].TransformedWorldCFrame.Position) / 2)
+			end)
+			if ok and at then
+				eyes = at
+			end
+		end
+	end
 	local function stand(d: number, jerk: CFrame)
 		local target = (base * CFrame.new(0, -0.12, -d)).Position
 		local face = CFrame.lookAt(target, base.Position)
@@ -408,12 +427,12 @@ local function scareWorld(from: string, text: string?): boolean
 			-- 1. the lights stutter: dark, him lit, dark, him lit
 			local on = (k < 0.07) or (k > 0.13 and k < 0.19)
 			darken(1)
-			spot.Brightness = on and 9 or 0
-			fill.Brightness = on and 1.6 or 0
+			spot.Brightness = on and 3.4 or 0
+			fill.Brightness = on and 0.8 or 0
 			d, gait, scream = startD, "Stare", 0
 		elseif k < FACE then
 			-- 2. the lunge: a blink, faster and faster
-			spot.Brightness, fill.Brightness = 9, 1.6
+			spot.Brightness, fill.Brightness = 3.4, 0.8
 			if not screeched then
 				screeched = true
 				play("Screech", 1.8)
@@ -457,7 +476,7 @@ local function scareWorld(from: string, text: string?): boolean
 			-- (the FOV slams in on contact, then pumps)
 			cam.FieldOfView = oldFov - 22 + 6 * math.sin(s2 * 50) + 30 * math.max(0, 0.08 - s2) / 0.08
 			red.BackgroundTransparency = 1 - 0.5 * math.max(0, math.sin(s2 * 28))
-			spot.Brightness = (math.random() < 0.12) and 2 or 9 -- (the light buzzing as he thrashes)
+			spot.Brightness = (math.random() < 0.12) and 0.8 or 3.4 -- (the light buzzing as he thrashes)
 		end
 		-- the shaking: him and the picture, in fits
 		if clock() >= nextJerk then
@@ -471,6 +490,7 @@ local function scareWorld(from: string, text: string?): boolean
 		if ctx.Creature and ctx.Creature.poseCopy then
 			pcall(ctx.Creature.poseCopy, model, gait, k, 4, { Scream = scream })
 		end
+		eyesNow()
 		stand(d, jerk)
 		cam.CFrame = base * camJerk
 		lamp.CFrame = base * CFrame.new(0.4, 0.5, 0.3)

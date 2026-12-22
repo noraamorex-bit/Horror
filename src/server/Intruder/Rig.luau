@@ -372,7 +372,7 @@ end
 -- (the joints, Head for the jumpscare, Eyes, the lights), and the clients drive its bones
 -- (client/Controllers/Creature, shared/SkinPose). Without the asset (the test harness) the
 -- part-built figure is what you see.
-Rig.SkinScale = 0.05485 -- (v156: the new body is 179.4 units tall: about 9.8 studs standing, the old figure's 9.9; v112-155: 0.72)
+Rig.SkinScale = 2.52 -- (= SkinPose.Scale; v174: the Lodger, ~3.9 units to the top of his hat once drawn out: ~9.8 studs)
 
 -- (v114, the owner: the skinned body was "a bit too much. Make it simpler but not that simple") it
 -- wears the porcelain mask and the wet black hair again (the Head part and what's welded to it; the
@@ -387,18 +387,15 @@ Rig.MaskParts = {
 Rig.MaskScale = 1.2
 Rig.MaskOffset = Vector3.new(0, -0.08, -0.42)
 Rig.SkinColor = Color3.fromRGB(58, 55, 56)
--- (v149, the owner: "the monster model... is too plain the face looks dumb. Make it proper and actually scary and texture") his own
--- painted skin and his own face again (the v112 creature: eyeless sockets, the maw of teeth splitting the face down the chest), no
--- porcelain mask or hair; the skin tinted darker and colder than its paint (SurfaceAppearance.Color) so it's grimy, not bright
+-- (v174, the owner: "my games monster is just a typical zombie I want some sophistication") the Lodger: a very tall gentleman in
+-- a long mourning coat, white gloves and a top hat, a serene porcelain face mended in gold, a candle lantern in his right hand
+-- (assets/Creature.rbxm from tools/creature/make_lodger.luau: 4 skinned pieces on a 58-bone biped, and the rigid props, the
+-- head among them, on Motor6Ds off the body: shared/SkinPose moves both). You see his light before you see him.
 Rig.Masked = false
--- (v153, the owner: "The monster is too dark colored I can barely see him apart from the outline": 135, 126, 128)
--- (v156, the owner: "Not so gory and regular humanoid looking but also really scary": a gaunt, starved man, tools/creature/make_curtis.luau;
--- his skin barely tinted, so the grey-green paint reads pale and dead in the torchlight)
-Rig.SkinTint = Color3.fromRGB(232, 228, 226)
 -- the eyeshine: where each socket is in the body mesh's own units (x mirrored), its size in studs, its colour
 Rig.EyeAt = Vector3.new(0.48, 5.52, -0.56)
-Rig.EyeSize = 0.075
-Rig.EyeColor = Color3.fromRGB(226, 236, 255)
+Rig.EyeSize = 0.05
+Rig.EyeColor = Color3.fromRGB(255, 206, 140) -- (v174: embers, warm, far inside the porcelain)
 
 -- the mask and hair grown to fit the new skull (scaled about the head's centre); returns the parts that
 -- stay visible (the Head part and everything on it but the old neck)
@@ -452,6 +449,9 @@ local function restOf(bone: Instance): CFrame
 	return cf
 end
 
+Rig.LanternBrightness = 1.7
+Rig.LanternRange = 22
+
 function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 	local src = skinAsset()
 	if not src then
@@ -467,7 +467,7 @@ function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 	body.CanQuery = false
 	body.CanTouch = false
 	body.Massless = true
-	body.CastShadow = false -- (v156: the body is an invisible holder for the bones; its 14 skinned pieces are what you see)
+	body.CastShadow = false -- (v156: the body is an invisible holder for the bones; its skinned pieces and props are what you see)
 	-- feet on the floor (the mesh is centred on its own middle; its bottom is the soles); the pieces move with it
 	local target = root.CFrame * CFrame.new(0, -Rig.RootY + body.Size.Y / 2, 0)
 	local delta = target * body.CFrame:Inverse()
@@ -493,7 +493,8 @@ function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 	local head = model:FindFirstChild("Head") :: BasePart?
 	local keep = Rig.Masked and Rig.maskLayout(model) or {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d ~= body and not keep[d] and not d:GetAttribute("SkinPiece") then
+		if d:IsA("BasePart") and d ~= body and not keep[d] and not d:GetAttribute("SkinPiece")
+			and not d:GetAttribute("Prop") and not d:GetAttribute("PropPart") then
 			-- (v135: kept, so a client that can't drive the skinned body can show the part-built figure instead)
 			d:SetAttribute("T0", d.Transparency)
 			d.Transparency = 1
@@ -505,40 +506,25 @@ function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 		neck.C0 += Rig.MaskOffset
 	end
 	body.Color = Rig.SkinColor
-	-- (v156) the skinned pieces: welded to the body in the asset; the tint on each (the asset carries it too: make_curtis.luau)
 	local SkinPose = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("SkinPose")) :: any
-	for _, piece in model:GetChildren() do
-		if piece:IsA("MeshPart") and piece:GetAttribute("SkinPiece") then
-			local sa = piece:FindFirstChildOfClass("SurfaceAppearance")
-			if sa then
-				pcall(function()
-					(sa :: any).Color = Rig.SkinTint
-				end)
-			end
-		end
-	end
-	local sa = body:FindFirstChildOfClass("SurfaceAppearance")
-	if sa then
-		pcall(function()
-			(sa :: any).Color = Rig.SkinTint
-		end)
-	end
 	-- its lights move onto the bones: the cold glow in front of the face, the faint one off the chest (v156: placed from his own
 	-- eye and chest bones, in studs)
 	local J = SkinPose.Joints
 	local head = body:FindFirstChild(J.Head, true)
 	local chest = body:FindFirstChild(J.Chest, true)
-	local eyeL = body:FindFirstChild("Base HumanLEye", true)
-	local eyeR = body:FindFirstChild("Base HumanHeadREye", true)
+	local eyeL = body:FindFirstChild(SkinPose.Eyes[1], true)
+	local eyeR = body:FindFirstChild(SkinPose.Eyes[2], true)
 	local glowPart = model:FindFirstChild("FaceGlow", true)
 	local glow = glowPart and glowPart:FindFirstChildOfClass("PointLight")
 	local eyesAt = (eyeL and eyeR) and (restOf(eyeL).Position + restOf(eyeR).Position) / 2 or (head and restOf(head).Position + Vector3.new(0, 0.6, -0.5))
 	if head and glow and eyesAt then
 		local at = Instance.new("Bone")
 		at.Name = "FaceLight"
-		at.CFrame = restOf(head):Inverse() * CFrame.new(eyesAt + Vector3.new(0, 0.1, -1.6))
+		at.CFrame = restOf(head):Inverse() * CFrame.new(eyesAt + Vector3.new(0, 0, -1.8))
 		at.Parent = head
 		glow.Parent = at
+		-- (v174: white porcelain needs far less of it than the old skin did, or his face burns out; and a little less cold)
+		glow.Brightness, glow.Range, glow.Color = 0.75, 7, Color3.fromRGB(226, 224, 232)
 	end
 	local aura = upperTorso:FindFirstChild("Aura")
 	if chest and aura then
@@ -577,6 +563,29 @@ function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 	-- (v147: the long arms, fingers and neck; v149: after the lights and eyes are placed from the true rest pose, which the
 	-- stretch then carries along with the bones they hang on)
 	SkinPose.stretch(body)
+	-- (v174) his lantern: a candle's light, with shadows: you see it move under a door, or your own shadow swing across the wall in front
+	-- of you, before you see him
+	local flame = model:FindFirstChild("LFlame")
+	if flame then
+		local l = Instance.new("PointLight")
+		l.Name = "LanternLight"
+		l.Color = Color3.fromRGB(255, 176, 96)
+		l.Brightness = Rig.LanternBrightness
+		l.Range = Rig.LanternRange
+		l.Shadows = true
+		l.Parent = flame
+	end
+	local props = 0
+	for _, d in model:GetChildren() do
+		-- (its own frame would throw a black disc on every ceiling)
+		if d:IsA("BasePart") and (d.Name == "LFoot" or d:GetAttribute("PropPart") == "Lantern") then
+			d.CastShadow = false
+		end
+		if d:GetAttribute("Prop") then
+			props += 1
+		end
+	end
+	model:SetAttribute("Props", props) -- (the client waits for all of them)
 	model:SetAttribute("Skinned", true)
 	model:SetAttribute("Masked", Rig.Masked and head ~= nil)
 	return true

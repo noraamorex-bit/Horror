@@ -14,48 +14,48 @@
 	rotation turns the bone (and everything below it) about its own pivot, on top of its parent's.
 	Fingers curl about their own bend axes instead (opts / pose.Curl).
 
-	(v156, the owner: "I already said i don't like this model for monster why did you bring it back. Not so gory and regular humanoid
-	looking but also really scary") the body is a gaunt, starved man now (assets/Creature.rbxm from tools/creature/make_curtis.luau: a
-	biped skeleton, 14 skinned pieces). The gaits were written for the old body, so: the joints map onto the biped's bones (its one
-	neck bone takes both of the old neck joints), each limb gets a rest correction (K) that turns the biped's A-pose into the old
-	body's rest pose before a gait's rotation is applied, and the gaits' body offsets (in the old mesh's units) grow by Units.
+	(v174, the owner: "my games monster is just a typical zombie I want some sophistication") the Lodger: a very tall gentleman in a
+	mourning coat with a porcelain face mended in gold, a low top hat and a candle lantern (assets/Creature.rbxm from
+	tools/creature/make_lodger.luau): 4 skinned pieces on a 58-bone biped, and rigid props (the head and hat, the collar, the
+	lantern, the maw) that ride its bones: SkinPose.bindProps / propFrames. The body rests in an A-pose: each limb gets a rest
+	correction (K) into the pose the gaits were written from, and the gaits' body offsets (in the first body's units) grow by Units.
+	He doesn't lurch or crawl: he walks like a man crossing a ballroom, and he runs upright.
 ]]
 
 local SkinPose = {}
 
-SkinPose.Scale = 0.05485 -- (the body's scale in the game: Rig.SkinScale; v156: the new mesh is 179.4 units tall, ~9.8 studs)
--- (v156) the gaits' body offsets were written in the old mesh's units (13.66 tall): the new mesh's units per old unit
-SkinPose.Units = 179.4 / 13.66
+SkinPose.Scale = 2.52 -- (the body's scale in the game: Rig.SkinScale; v174: ~3.9 units to the top of his hat once drawn out, ~9.8 studs)
+-- (v156) the gaits' body offsets were written in the first mesh's units (13.66 tall): this mesh's units per old unit
+SkinPose.Units = 3.9 / 13.66
 
 local A = CFrame.fromEulerAnglesYXZ
 local sin, cos, abs, max, min, floor = math.sin, math.cos, math.abs, math.max, math.min, math.floor
 local PI = math.pi
 
--- the skeleton's bones (names as the asset has them; v156: the biped's)
+-- the skeleton's bones (names as the asset has them)
 local JOINTS = {
-	Hips = "Base HumanPelvis",
-	Spine = "Base HumanSpine1",
-	Spine2 = "Base HumanSpine2",
-	Chest = "Base HumanRibcage",
-	Neck = "Base HumanNeck",
-	Head = "Base HumanHead",
-	Jaw = "Base HumanHeadJaw",
-	LClav = "Base HumanLArmCollarbone",
-	RClav = "Base HumanRArmCollarbone",
-	LArm = "Base HumanLArmUpperarm",
-	RArm = "Base HumanRArmUpperarm",
-	LFore = "Base HumanLArmForearm",
-	RFore = "Base HumanRArmForearm",
-	LHand = "Base HumanLArmPalm",
-	RHand = "Base HumanRArmPalm",
-	LThigh = "Base HumanLLegThigh",
-	RThigh = "Base HumanRThigh",
-	LShin = "Base HumanLLegCalf",
-	RShin = "Base HumanRCalf",
-	LFoot = "Base HumanLLegFoot",
-	RFoot = "Base HumanRFoot",
-	LToe = "Base HumanLLegDigit11",
-	RToe = "Base HumanRDigit11",
+	Hips = "ValveBiped.Bip01_Pelvis_78",
+	Spine = "ValveBiped.Bip01_Spine_67",
+	Spine2 = "ValveBiped.Bip01_Spine1_66",
+	Chest = "ValveBiped.Bip01_Spine4_64",
+	Neck = "ValveBiped.Bip01_Neck1_3",
+	Head = "ValveBiped.Bip01_Head1_2",
+	LClav = "ValveBiped.Bip01_L_Clavicle_57",
+	RClav = "ValveBiped.Bip01_R_Clavicle_31",
+	LArm = "ValveBiped.Bip01_L_UpperArm_56",
+	RArm = "ValveBiped.Bip01_R_UpperArm_30",
+	LFore = "ValveBiped.Bip01_L_Forearm_55",
+	RFore = "ValveBiped.Bip01_R_Forearm_29",
+	LHand = "ValveBiped.Bip01_L_Hand_52",
+	RHand = "ValveBiped.Bip01_R_Hand_24",
+	LThigh = "ValveBiped.Bip01_L_Thigh_77",
+	RThigh = "ValveBiped.Bip01_R_Thigh_72",
+	LShin = "ValveBiped.Bip01_L_Calf_76",
+	RShin = "ValveBiped.Bip01_R_Calf_71",
+	LFoot = "ValveBiped.Bip01_L_Foot_75",
+	RFoot = "ValveBiped.Bip01_R_Foot_70",
+	LToe = "ValveBiped.Bip01_L_Toe0_74",
+	RToe = "ValveBiped.Bip01_R_Toe0_69",
 }
 -- (v156) joints the old body had and this one doesn't: their rotation goes onto the joint above (Neck2 sat on Neck)
 local MERGE = { Neck2 = "Neck" }
@@ -71,9 +71,10 @@ local REST_DIR = {
 }
 local CHILD = { Clav = "Arm", Arm = "Fore", Fore = "Hand", Thigh = "Shin", Shin = "Foot", Foot = "Toe" }
 local PARENT = { Clav = "Chest", Arm = "Clav", Fore = "Arm", Hand = "Fore", Thigh = "Hips", Shin = "Thigh", Foot = "Shin", Toe = "Foot" }
-SkinPose.MinJoints = 20
+SkinPose.MinJoints = 20 -- (the client waits for a whole skeleton: v133)
 SkinPose.CurlSign = -1
-SkinPose.JawSign = -1 -- (the client waits for a whole skeleton: v133)
+-- (v174) his eyes: two bones make_lodger puts far inside the porcelain (the jumpscare's camera, the face light, the eyeshine)
+SkinPose.Eyes = { "EyeL", "EyeR" }
 SkinPose.Joints = JOINTS
 
 
@@ -158,23 +159,32 @@ function SkinPose.rig(body: Instance): Rig
 			end
 		end
 	end
-	-- fingers (v156: the biped's Digit<finger><knuckle>, finger 1 the thumb)
+	-- fingers (the biped's Finger<finger><knuckle>: "Finger2" the base, "Finger21", "Finger22"; finger 0 the thumb)
 	for name, b in byName do
-		local side, f, k = string.match(name, "Human([LR])ArmDigit(%d)(%d)$")
+		local side, f, k = string.match(name, "_([LR])_Finger(%d)(%d?)_%d+$")
 		if side and f and k then
-			table.insert(rig.Fingers[side], { Bone = b, K = tonumber(k), Thumb = f == "1" })
+			table.insert(rig.Fingers[side], { Bone = b, K = (tonumber(k) or 0) + 1, Thumb = f == "0" })
 		end
 	end
 	return rig :: any
 end
 
--- (v147, the owner: "Make the monsters model much creepier") longer than a man: the upper arms, the
--- forearms, the fingers and the neck drawn out (each bone's offset from its parent grown, so the skinned
--- mesh stretches between the joints). Once per body (the server, before it replicates; the reel tools).
--- (v156, the owner: "regular humanoid looking": a man, a little too long in the arm and the neck, no more; one neck bone: Head's offset is the neck)
-SkinPose.Stretch = { LFore = 1.08, RFore = 1.08, LHand = 1.12, RHand = 1.12, Head = 1.18 }
-SkinPose.FingerStretch = 1.3
-SkinPose.ThumbStretch = 1.15
+-- (v147) drawn out longer than a man (each bone's offset from its parent grown, so the skinned mesh stretches between the joints): the
+-- shins and thighs, the arms, the fingers, a little in the neck. Once per body (the server, before it replicates; Prank's copy;
+-- the reel tools). (v174) His body is lifted by what the legs gained, so the soles stay where they were, and the props move
+-- with the bones they ride.
+SkinPose.Stretch = { LShin = 1.14, RShin = 1.14, LFoot = 1.16, RFoot = 1.16, LFore = 1.12, RFore = 1.1, LHand = 1.16, RHand = 1.1, Head = 1.25 }
+SkinPose.FingerStretch = 1.45
+SkinPose.ThumbStretch = 1.2
+local function restIn(b: any): CFrame
+	local cf = CFrame.identity
+	while b and b:IsA("Bone") do
+		cf = b.CFrame * cf
+		b = b.Parent
+	end
+	return cf
+end
+SkinPose.restIn = restIn -- (a bone's rest frame in the body's space)
 function SkinPose.stretch(body: Instance)
 	if body:GetAttribute("Stretched") then
 		return
@@ -186,6 +196,17 @@ function SkinPose.stretch(body: Instance)
 			byName[d.Name] = d
 		end
 	end
+	local props = {}
+	local holder: any = body.Parent
+	for _, p in (holder and holder:GetChildren() or {}) :: { any } do
+		local bone = p:GetAttribute("Bone")
+		local motor = p:FindFirstChildOfClass("Motor6D")
+		if type(bone) == "string" and byName[bone] and motor then
+			table.insert(props, { Motor = motor, Bone = byName[bone], Rel = restIn(byName[bone]):Inverse() * (motor :: any).C0 })
+		end
+	end
+	local footBone = byName[JOINTS.LFoot]
+	local footWas = footBone and restIn(footBone).Position.Y or 0
 	local function grow(b: any, k: number)
 		local c = b.CFrame
 		b.CFrame = (c - c.Position) + c.Position * k
@@ -197,12 +218,131 @@ function SkinPose.stretch(body: Instance)
 		end
 	end
 	for name, b in byName do
-		local side, f, k = string.match(name, "Human([LR])ArmDigit(%d)(%d)$")
+		local side, f, k = string.match(name, "_([LR])_Finger(%d)(%d?)_%d+$")
 		-- (from the second knuckle on: the palm keeps its size, the fingers grow)
-		if side and k and tonumber(k) >= 2 then
-			grow(b, f == "1" and SkinPose.ThumbStretch or SkinPose.FingerStretch)
+		if side and k and k ~= "" then
+			grow(b, f == "0" and SkinPose.ThumbStretch or SkinPose.FingerStretch)
 		end
 	end
+	if footBone then
+		local lift = footWas - restIn(footBone).Position.Y
+		for _, b in body:GetChildren() do
+			if b:IsA("Bone") then
+				(b :: any).CFrame = CFrame.new(0, lift, 0) * (b :: any).CFrame
+			end
+		end
+	end
+	for _, p in props do
+		local cf = restIn(p.Bone) * p.Rel
+		local part = p.Motor.Parent
+		p.Motor.C0 = cf
+		-- (for copies whose joints are taken out: Prank's)
+		part:SetAttribute("PropC0", cf)
+		part:SetAttribute("PropSize", part.Size)
+	end
+end
+
+-- (v174) the rigid props: { Part, Chain (the bones down to its own), Rel (its frame on the bone), C0 (its rest frame in the body's space), Hang, Kids }. Call it on
+-- the model after ScaleTo and stretch. Where a prop has no motor (a copy with its joints taken out) its C0 is read from the
+-- attribute freezeProps left.
+function SkinPose.bindProps(rig: any, model: Instance): { any }
+	local list = {}
+	local body = model:FindFirstChild("Body")
+	for _, p in model:GetChildren() do
+		local bone = p:GetAttribute("Bone")
+		if type(bone) == "string" and body then
+			local b = body:FindFirstChild(bone, true)
+			local motor: any = p:FindFirstChildOfClass("Motor6D")
+			local c0 = motor and motor.C0 or p:GetAttribute("PropC0")
+			if b and c0 then
+				-- the way down to its bone: each bone's rest, and the one transforms() keys its Transform by
+				local chain, x = {}, b :: any
+				while x and x:IsA("Bone") do
+					local key = nil
+					for _, j in rig.Joints do
+						if j.Bone.Name == x.Name then
+							key = j.Bone
+						end
+					end
+					table.insert(chain, 1, { Local = x.CFrame, Key = key })
+					x = x.Parent
+				end
+				-- (no motor: whatever is welded to it is moved by hand, too)
+				local kids = {}
+				if not motor then
+					for _, k in model:GetChildren() do
+						if k:GetAttribute("PropPart") == p:GetAttribute("Prop") then
+							table.insert(kids, { Part = k, Rel = (p :: any).CFrame:ToObjectSpace((k :: any).CFrame) })
+						end
+					end
+				end
+				local e = { Part = p, Kids = kids, Size = p:GetAttribute("PropSize") or (p :: any).Size, Name = p:GetAttribute("Prop"), Chain = chain, Motor = motor, C0 = c0, Rel = restIn(b):Inverse() * c0,
+					Hang = p:GetAttribute("Hang") and (p:GetAttribute("Drop") or 0) * (p :: any).Size.Y or nil }
+				table.insert(list, e)
+			end
+		end
+	end
+	rig.Props = list
+	return list
+end
+
+-- where each prop sits in the body's space for a pose (tr: transforms()' result)
+function SkinPose.propFrames(rig: any, tr: { [any]: CFrame }, pose: { [string]: any }): { [any]: CFrame }
+	local out = {}
+	for _, e in rig.Props or {} do
+		local bf = CFrame.identity
+		for _, c in e.Chain do
+			bf = bf * c.Local
+			if c.Key and tr[c.Key] then
+				bf = bf * tr[c.Key]
+			end
+		end
+		if e.Hang then
+			-- the lantern hangs from his fingers, swinging a little whatever the hand does
+			local grip = (bf * e.Rel * (e.C0 - e.C0.Position):Inverse() * CFrame.new(0, e.Hang, 0)).Position
+			local t, sw = pose.T or 0, pose.Swing or 0.05
+			local swing = A(sw * sin(t * 2.6) + (pose.SwingX or 0), 0.12 * sin(t * 0.7), sw * 0.8 * sin(t * 1.9 + 1))
+			out[e] = CFrame.new(grip) * swing * CFrame.new(0, -e.Hang, 0) * (e.C0 - e.C0.Position)
+		else
+			out[e] = bf * e.Rel
+		end
+	end
+	return out
+end
+
+-- the props put where a pose has them. Joined ones through their motors ({ [Motor6D]: Transform }, for the client to write again
+-- before each render); loose ones moved outright
+function SkinPose.placeProps(rig: any, tr: { [any]: CFrame }, pose: { [string]: any }): { [any]: CFrame }
+	local motors = {}
+	local body = rig.Body
+	for e, cf in SkinPose.propFrames(rig, tr, pose) do
+		if e.Name == "Maw" then
+			local size, down = SkinPose.maw(pose.Maw or 0)
+			local want = e.Size * size
+			if (e.Part.Size - want).Magnitude > 1e-3 then
+				e.Part.Size = want
+			end
+			cf = cf * CFrame.new(0, down * e.Size.Y, 0)
+		end
+		if e.Motor then
+			local x = e.C0:Inverse() * cf
+			e.Motor.Transform = x
+			motors[e.Motor] = x
+		elseif body then
+			local at = body.CFrame * cf
+			e.Part.CFrame = at
+			for _, k in e.Kids do
+				k.Part.CFrame = at * k.Rel
+			end
+		end
+	end
+	return motors
+end
+
+-- the maw's size for a scream of 0..1, as a multiple of its size at rest, and how far down his face it slides (in rest heights)
+function SkinPose.maw(open: number): (Vector3, number)
+	local k = max(0, min(1, open))
+	return Vector3.new(1 + 0.12 * k, 1 + 10.6 * k, 1 + 1.08 * k), -2.45 * k
 end
 
 -- pose -> { [Bone]: Transform }
@@ -266,8 +406,8 @@ function SkinPose.transforms(rig: Rig, pose: { [string]: any }): { [Instance]: C
 			-- (each finger a little on its own, twitching when he's agitated)
 			local own = tw * 0.22 * sin(t * 6.3 + i * 1.7) * sin(t * 2.1 + i * 0.9)
 			local amt = (f.Thumb and c * 0.5 or c) + own
-			-- (v156: the biped's knuckles bend about their own Z)
-			out[f.Bone] = CFrame.Angles(0, 0, SkinPose.CurlSign * amt * (f.K == 1 and 0.7 or 1.0))
+			-- (the biped's knuckles bend about their own Z)
+			out[f.Bone] = CFrame.Angles(0, 0, SkinPose.CurlSign * (f.Thumb and -1 or 1) * amt * (f.K == 1 and 0.7 or 1.0))
 		end
 	end
 	return out
@@ -292,21 +432,6 @@ end
 -- smooth organic drift in [-1, 1]
 local function drift(t: number, s: number): number
 	return sin(t * 0.73 + s * 3.1) * 0.5 + sin(t * 1.31 + s * 7.3) * 0.3 + sin(t * 2.17 + s * 1.9) * 0.2
-end
-
--- a sudden snap every so often: an envelope (0..1, sharp attack, slow release) and a random sign
-local function snap(t: number, seed: number, every: number): (number, number)
-	local slot = floor(t / every)
-	if hash(slot + seed * 17.3) < 0.35 then
-		return 0, 0
-	end
-	local start = hash(slot + 3.1 + seed) * every * 0.6
-	local dt = t - slot * every - start
-	if dt < 0 or dt > 0.9 then
-		return 0, 0
-	end
-	local env = dt < 0.07 and dt / 0.07 or math.exp(-(dt - 0.07) * 5)
-	return env, (hash(slot + 9.7 + seed) < 0.5) and -1 or 1
 end
 
 -- now and then his head turns right round, holds, and comes back
@@ -336,50 +461,56 @@ local function set(P, joint: string, x: number, y: number?, z: number?)
 	end
 end
 
--- the stalker's stance every gait starts from: hunched, knees soft, long arms hanging in front
-local function stance(P, hunch: number)
-	set(P, "Hips", -0.05 * hunch)
-	set(P, "Spine", -0.3 * hunch)
-	set(P, "Spine2", -0.24 * hunch)
-	set(P, "Chest", -0.16 * hunch)
-	-- the neck comes forward and up, so the face still looks where he's going
-	set(P, "Neck", 0.4 * hunch)
-	set(P, "Neck2", 0.2 * hunch)
-	set(P, "Head", 0.08 * hunch)
-	set(P, "LClav", 0.12 * hunch, 0, 0.04)
-	set(P, "RClav", 0.12 * hunch, 0, -0.04)
-	-- arms hang straight down (the asset rests in an A-pose), a little in front of him
-	set(P, "LArm", 0.5 * hunch + 0.12, 0, 0.32)
-	set(P, "RArm", 0.5 * hunch + 0.12, 0, -0.32)
-	set(P, "LFore", 0.28)
-	set(P, "RFore", 0.28)
-	set(P, "LHand", 0.1, 0, 0.1)
-	set(P, "RHand", 0.1, 0, -0.1)
-	set(P, "LThigh", 0.25 * hunch)
-	set(P, "RThigh", 0.25 * hunch)
-	set(P, "LShin", -0.45 * hunch)
-	set(P, "RShin", -0.45 * hunch)
-	set(P, "LFoot", 0.2 * hunch)
-	set(P, "RFoot", 0.2 * hunch)
-	P.Root = { 0, -0.15 * hunch, 0 }
-	P.CurlL, P.CurlR = 0.55, 0.55
+-- (v174) the bearing every gait starts from: upright and unhurried, a little bowed because the house is too small for him; the left
+-- hand folded behind his back, the right holding the lantern out at his side
+local function stance(P, bow: number)
+	set(P, "Spine", -0.05 * bow)
+	set(P, "Spine2", -0.07 * bow)
+	set(P, "Chest", -0.08 * bow)
+	set(P, "Neck", 0.06 * bow)
+	set(P, "Head", 0.02 * bow)
+	set(P, "LThigh", 0.02)
+	set(P, "RThigh", -0.02)
+	P.Root = { 0, 0, 0 }
+	P.CurlL, P.CurlR = 0.35, 1.0
 	P.Mouth = 0
 end
+-- the left arm folded behind his back
+local function folded(P, k: number)
+	set(P, "LClav", -0.12 * k)
+	set(P, "LArm", -0.36 * k, 0, 0.12 * k)
+	set(P, "LFore", -0.02 * k, 0, 1.3 * k)
+	P.CurlL += 0.3 * k
+end
+-- hanging, a little out from the coat
+local function hanging(P, side: string, k: number)
+	local s = side == "L" and 1 or -1
+	set(P, side .. "Arm", 0.06 * k, 0, 0.3 * s * k)
+	set(P, side .. "Fore", 0.16 * k, 0, 0.18 * s * k)
+end
+-- the lantern arm: raised 0 (low at his side) .. 1 (held up and out before him)
+local function lantern(P, up: number)
+	set(P, "RArm", 0.22 + 0.62 * up, 0, -0.02 - 0.12 * up)
+	set(P, "RFore", 0.75 + 0.5 * up, 0, -0.1)
+	set(P, "RHand", 0.1)
+	P.CurlR = 1.15
+end
 
--- the twitchy life on top of everything: breathing, fingers, sudden snaps of the head and shoulders
+-- the life on top of everything: hardly any (that's what's wrong with him). A slow breath, and now and then the porcelain head
+-- ticks a few degrees over, like clockwork, and stays there
+local function tick(t: number, seed: number, every: number): number
+	local slot = floor(t / every)
+	local a, b = hash(slot + seed * 3.7) - 0.5, hash(slot + 1 + seed * 3.7) - 0.5
+	local k = min(1, max(0, (t - slot * every - (every - 0.12)) / 0.12))
+	return a + (b - a) * k
+end
 local function life(P, t: number, seed: number, amount: number)
-	local breath = sin(t * 1.6 + seed)
-	set(P, "Chest", -0.025 * breath)
-	set(P, "LClav", 0, 0, 0.02 * breath)
-	set(P, "RClav", 0, 0, -0.02 * breath)
-	P.Mouth += (0.06 + 0.05 * breath) * amount
-	local e, sgn = snap(t, seed, 2.6)
-	set(P, "Head", -0.25 * e * amount, 0.35 * e * sgn * amount, 0.5 * e * sgn * amount)
-	set(P, "Neck2", 0, 0.15 * e * sgn * amount, 0.1 * e * sgn * amount)
-	local e2, sgn2 = snap(t + 1.7, seed + 11, 3.4)
-	set(P, sgn2 > 0 and "LClav" or "RClav", 0.15 * e2 * amount, 0, 0.25 * e2 * sgn2 * amount)
-	set(P, sgn2 > 0 and "LFore" or "RFore", 0.3 * e2 * amount)
-	P.Twitch = amount
+	local breath = sin(t * 1.1 + seed)
+	set(P, "Chest", -0.012 * breath)
+	set(P, "LClav", 0, 0, 0.012 * breath)
+	set(P, "RClav", 0, 0, -0.012 * breath)
+	set(P, "Head", 0, 0.22 * tick(t, seed, 3.1) * amount, 0.34 * tick(t + 1.3, seed + 5, 4.3) * amount)
+	P.Twitch = 0.25 * amount
 end
 
 function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, opts: any?): { [string]: any }
@@ -388,214 +519,225 @@ function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, 
 	local P: { [string]: any } = {}
 	local s, c = sin(phase), cos(phase)
 	if gait == "Chase" then
-		-- (v143, the owner: "better run animation... creepier") a low splayed scuttle, not a gallop: the torso flat and
-		-- close to the floor with the hips high behind it, the long arms thrown out wide and planted far ahead like a
-		-- spider's front legs, elbows and knees jutting up and out, the hind legs splayed and bounding a beat apart, the
-		-- head cocked over and locked on you, snapping round now and then; one arm reaches a little further than the other
-		local flex = sin(phase)
-		local wave = sin(phase + 0.9)
-		set(P, "Hips", -0.42 + 0.06 * wave)
-		set(P, "Spine", -1.0 + 0.22 * flex, 0.1 * sin(phase * 0.5), 0.08 * wave)
-		set(P, "Spine2", -0.55 + 0.16 * wave, 0, -0.06 * flex)
-		set(P, "Chest", -0.32 + 0.08 * flex, 0.06 * cos(phase), 0)
-		set(P, "Neck", 1.08 - 0.1 * flex)
-		set(P, "Neck2", 0.52)
-		local jerk, js = snap(t, sd + 11, 1.7)
-		set(P, "Head", 0.42 + 0.08 * cos(phase * 2), 0.06 * drift(t * 2, sd) + 0.5 * jerk * js, 0.42 + 0.1 * drift(t, sd + 3))
-		local function hind(side: string, ph: number, out: number)
+		-- (v174) he runs like a man late for something: upright, enormous even strides, the coat flying, the lantern thrown out
+		-- to the side, his left arm already out for you with the long fingers open; the porcelain face never moves
+		stance(P, 1)
+		local function leg(side: string, ph: number)
 			local ss, cc = sin(ph), cos(ph)
-			set(P, side .. "Thigh", 1.25 + 0.62 * ss, 0, out * (0.32 + 0.1 * cc))
-			set(P, side .. "Shin", -1.7 - 0.45 * sin(ph + 0.9))
-			set(P, side .. "Foot", 0.5 - 0.35 * cc)
-			set(P, side .. "Toe", 0.35 * max(0, -cc))
+			local thigh = 0.22 + 0.78 * ss
+			local knee = -0.25 - 1.15 * max(0, cc) ^ 1.2 - 0.15 * max(0, -ss)
+			set(P, side .. "Thigh", thigh)
+			set(P, side .. "Shin", knee)
+			set(P, side .. "Foot", -(thigh + knee) * 0.55 - 0.35 * max(0, -ss))
+			set(P, side .. "Toe", 0.4 * max(0, -ss))
 		end
-		hind("L", phase, -1)
-		hind("R", phase - 0.55, 1)
-		local function front(side: string, ph: number, roll: number, reach: number)
-			local ss, cc = sin(ph), cos(ph)
-			set(P, side .. "Clav", 0.32 + 0.18 * ss, 0, 0.12 * roll)
-			set(P, side .. "Arm", 1.35 + reach * ss, 0, roll)
-			-- (the elbow juts up and out as the hand swings forward; locked straight while it's planted)
-			set(P, side .. "Fore", 0.1 + 1.0 * max(0, cc), 0, 0.25 * roll * max(0, cc))
-			set(P, side .. "Hand", -0.7 + 0.55 * max(0, cc))
-		end
-		front("L", phase + PI + 0.3, 0.78, 0.86)
-		front("R", phase + PI + 0.78, -0.72, 1.02)
-		P.Root = { 0.12 * sin(phase * 0.5), -2.45 + 0.42 * sin(phase + 1.2), 2.1 }
-		P.CurlL, P.CurlR = -0.05, 0.02
-		P.Mouth = 0.25 + 0.15 * sin(phase)
-		P.Twitch = 0.65
+		leg("L", phase)
+		leg("R", phase + PI)
+		set(P, "Hips", -0.14, 0.16 * s, 0.05 * c)
+		set(P, "Spine", -0.1, -0.08 * s)
+		set(P, "Spine2", -0.08, -0.08 * s)
+		set(P, "Chest", -0.06, -0.12 * s)
+		-- (the face stays level, on you)
+		set(P, "Neck", 0.2, 0.06 * s)
+		set(P, "Head", 0.12, 0.06 * s, 0.1 + 0.04 * c)
+		set(P, "LClav", 0.25, 0, 0)
+		set(P, "LArm", 1.38 + 0.12 * c, 0, 0.12)
+		set(P, "LFore", 0.12 + 0.1 * abs(s))
+		set(P, "LHand", -0.25)
+		P.CurlL = 0.12 + 0.12 * c
+		set(P, "RArm", 0.35 - 0.3 * s, 0, 0.42)
+		set(P, "RFore", 0.7 + 0.15 * s)
+		P.CurlR = 1.15
+		P.Root = { 0.05 * c, -0.35 + 0.35 * abs(c), 0 }
+		P.Plant = 0.55
+		P.Swing, P.SwingX = 0.16, -0.45
+		P.Mouth = 0.1
+		P.Twitch = 0.3
 	elseif gait == "Walk" or gait == "Search" then
 		local search = gait == "Search"
 		stance(P, 1)
-		-- (v149, the owner: "animations... actually scary") a lurching, dragging walk: the left leg strides, the right
-		-- swings short and late with its toe scraping (a hitch in every step), the body dropping onto it; the long arms
-		-- hang and swing a beat behind like dead weight; one shoulder rides higher; the head stays cocked over
-		local function leg(side: string, ph: number, stride: number, drag: number)
+		-- (v174) a long, slow, level stride: heel, sole, toe; nothing above the hips moves but the lantern
+		local function leg(side: string, ph: number)
 			local ss, cc = sin(ph), cos(ph)
-			local thigh = stride * ss
-			local knee = -0.85 * (1 - drag * 0.6) * max(0, cc) ^ 1.3 - 0.08
+			local thigh = 0.05 + 0.4 * ss
+			local knee = -0.06 - 0.62 * max(0, cc) ^ 1.5
 			set(P, side .. "Thigh", thigh)
 			set(P, side .. "Shin", knee)
-			set(P, side .. "Foot", -(thigh + knee) * 0.8 + 0.18 * max(0, -ss) + 0.35 * drag * max(0, cc))
-			set(P, side .. "Toe", 0.25 * max(0, -ss) + 0.3 * drag)
+			set(P, side .. "Foot", -(thigh + knee) * 0.85 + 0.12 * max(0, ss) - 0.22 * max(0, -ss))
+			set(P, side .. "Toe", 0.3 * max(0, -ss))
 		end
-		local hitch = phase + PI + 0.45 * sin(phase) -- (the right leg comes through late, then catches up)
-		leg("L", phase, 0.5, 0)
-		leg("R", hitch, 0.28, 1)
-		-- the pelvis rolls and turns with each step, the shoulders against it; he drops hard onto the short leg
-		set(P, "Hips", 0, 0.12 * s, 0.07 * c + 0.06)
-		set(P, "Chest", 0, -0.14 * s, -0.06 * c - 0.05)
-		P.Root[2] += -0.12 * abs(s) - 0.12 * max(0, -s)
-		P.Root[1] += 0.18 * c
-		set(P, "LClav", 0.1, 0, 0.08)
-		local swing = sin(phase - 0.7) -- (a beat behind the stride)
-		set(P, "LArm", -0.14 * swing, 0, 0.05 * abs(swing))
-		set(P, "RArm", 0.18 * swing, 0, -0.04 * abs(swing))
-		set(P, "LFore", 0.12 * max(0, -swing) + 0.06)
-		set(P, "RFore", 0.16 * max(0, swing) + 0.06)
+		leg("L", phase)
+		leg("R", phase + PI)
+		set(P, "Hips", 0, 0.09 * s, 0.025 * c)
+		set(P, "Chest", 0, -0.09 * s, -0.02 * c)
+		P.Root[2] -= 0.08 * abs(s)
+		P.Swing, P.SwingX = 0.05, 0.12 * sin(phase * 2)
 		if search then
-			-- the head sweeps the room, the body following; now and then a hand comes up, feeling ahead
-			local scan = sin(t * 0.55 + sd) * 0.9 + 0.2 * drift(t, sd)
-			set(P, "Neck", -0.1, 0.25 * scan, 0)
-			set(P, "Neck2", 0, 0.3 * scan, 0.1 * scan)
-			set(P, "Head", -0.15 + 0.1 * sin(t * 0.9), 0.35 * scan, 0.25 * scan)
-			set(P, "Chest", 0, 0.15 * scan)
-			local reach = max(0, sin(t * 0.37 + sd * 2)) ^ 2
-			set(P, "LArm", 0.9 * reach, 0, -0.15 * reach)
-			set(P, "LFore", -0.2 * reach)
-			P.CurlL = 0.55 - 0.45 * reach
+			-- he lifts the lantern and turns the whole of himself after its light, bending to look into the low places
+			local scan = sin(t * 0.5 + sd)
+			local bend = max(0, sin(t * 0.31 + sd * 2)) ^ 2
+			lantern(P, 0.75 + 0.15 * scan)
+			set(P, "Spine", -0.18 * bend, 0.12 * scan)
+			set(P, "Chest", -0.12 * bend, 0.2 * scan)
+			set(P, "Neck", 0.05, 0.25 * scan, 0)
+			set(P, "Head", -0.12 * bend, 0.4 * scan, 0.16 * scan)
+			folded(P, 1 - 0.75 * bend)
+			set(P, "LArm", 0.75 * bend, 0, 0.1 * bend)
+			P.CurlL = 0.35
 		else
-			-- cocked well over to one side, bobbing with the lurch
-			set(P, "Head", 0.06 * c + 0.05 * max(0, -s), 0.15 * drift(t, sd), 0.34 + 0.12 * drift(t * 0.6, sd + 5))
-			set(P, "Neck2", 0, 0, 0.1)
+			folded(P, 1)
+			lantern(P, 0.28)
+			set(P, "Head", 0, 0, 0.07)
 		end
 		life(P, t, sd, 0.8)
 	elseif gait == "Reach" then
-		-- the grab: he lunges, both hands out, the fingers splayed and closing, the chest splitting open
-		stance(P, 0.7)
-		local pulse = 0.5 + 0.5 * sin(t * 5)
-		set(P, "Spine", -0.2)
-		set(P, "Chest", -0.1)
-		set(P, "Neck", 0.15)
-		set(P, "Head", 0.1, 0.1 * drift(t * 3, sd), 0.45)
-		set(P, "LArm", 1.25 + 0.15 * pulse, 0, 0.05)
-		set(P, "RArm", 1.2 + 0.15 * (1 - pulse), 0, -0.05)
-		set(P, "LFore", -0.12)
-		set(P, "RFore", -0.12)
-		set(P, "LHand", -0.3)
-		set(P, "RHand", -0.3)
-		P.Root[2] -= 0.35
-		P.CurlL, P.CurlR = 0.05 + 0.6 * pulse, 0.05 + 0.6 * (1 - pulse)
-		P.Mouth = 0.55 + 0.2 * pulse
+		-- the grab: he bows down over you, the free hand out, the long fingers opening and closing, the lantern lifted to see
+		stance(P, 1)
+		local pulse = 0.5 + 0.5 * sin(t * 2.4)
+		set(P, "Hips", -0.1)
+		set(P, "Spine", -0.16)
+		set(P, "Spine2", -0.14)
+		set(P, "Chest", -0.1, -0.15)
+		set(P, "Neck", 0.12)
+		set(P, "Head", 0.02, 0.08 * drift(t, sd), 0.24)
+		set(P, "LClav", 0.25)
+		set(P, "LArm", 1.4 + 0.1 * pulse, 0, 0.1)
+		set(P, "LFore", 0.1)
+		set(P, "LHand", -0.2)
+		lantern(P, 1)
+		P.CurlL = 0.05 + 0.55 * pulse
+		P.Root[2] -= 0.1
+		P.Mouth = 0.15
 		life(P, t, sd, 0.4)
 	elseif gait == "Stunned" then
-		-- the taser: knees gone, arms jerking out, the head thrown back, the chest snapping open and shut
-		stance(P, 0.6)
+		-- the taser: down on one knee, one hand on the floor, the head jarring round like a cracked mechanism
+		stance(P, 1)
 		local function jit(k: number): number
 			return sin(t * 47 + k * 2.3) * 0.6 + sin(t * 71 + k * 5.1) * 0.4
 		end
-		set(P, "LThigh", 0.55)
-		set(P, "RThigh", 0.45)
-		set(P, "LShin", -1.1)
-		set(P, "RShin", -0.95)
-		set(P, "LFoot", 0.5)
-		set(P, "RFoot", 0.45)
-		P.Root[2] -= 1.2
-		set(P, "Spine", -0.25 + 0.12 * jit(1))
-		set(P, "Chest", 0.15 * jit(2), 0.1 * jit(3))
-		set(P, "Neck", -0.2 + 0.15 * jit(4), 0, 0.2 * jit(5))
-		set(P, "Head", 0.7 + 0.25 * jit(6), 0.3 * jit(7), 0.4 * jit(8))
-		set(P, "LArm", 0.6 + 0.4 * jit(9), 0, -0.9 + 0.4 * jit(10))
-		set(P, "RArm", 0.5 + 0.4 * jit(11), 0, 0.9 + 0.4 * jit(12))
-		set(P, "LFore", 0.9 + 0.5 * jit(13))
-		set(P, "RFore", 0.8 + 0.5 * jit(14))
-		P.CurlL, P.CurlR = 0.9 + 0.3 * jit(15), 0.9 + 0.3 * jit(16)
-		P.Mouth = 0.4 + 0.4 * jit(17)
+		set(P, "LThigh", 1.66)
+		set(P, "LShin", -1.74)
+		set(P, "LFoot", 0.08)
+		set(P, "RThigh", 0.1)
+		set(P, "RShin", -1.72)
+		set(P, "RFoot", -0.5)
+		set(P, "RToe", 0.6)
+		P.Root[2] -= 3.0
+		set(P, "Spine", -0.3 + 0.03 * jit(1))
+		set(P, "Spine2", -0.25)
+		set(P, "Chest", -0.15 + 0.04 * jit(2), 0.05 * jit(3))
+		set(P, "Neck", -0.1 + 0.08 * jit(4), 0, 0.1 * jit(5))
+		set(P, "Head", -0.15 + 0.12 * jit(6), 0.25 * jit(7), 0.3 + 0.2 * jit(8))
+		set(P, "LArm", 0.85 + 0.05 * jit(9), 0, 0.15)
+		set(P, "LFore", 0.2 + 0.08 * jit(13))
+		set(P, "LHand", -0.9)
+		set(P, "RArm", 0.3 + 0.08 * jit(11), 0, 0.5)
+		set(P, "RFore", 1.0 + 0.08 * jit(14))
+		P.CurlL, P.CurlR = 0.15 + 0.1 * jit(15), 1.1
+		P.Mouth = 0.4
 		P.Twitch = 1
+		P.Swing = 0.3
+	elseif gait == "Bow" then
+		-- he's seen you, and he has manners: a deep, slow bow from the waist, the left hand behind his back, the lantern swept out
+		-- wide, the porcelain face still lifted to you the whole way down. Then he comes. (o.K: how far down, 1 by default)
+		local k = o.K or 1
+		stance(P, 1)
+		folded(P, 1)
+		lantern(P, 0.2)
+		set(P, "RArm", 0.1 * k, 0, -0.55 * k)
+		set(P, "LArm", 0.42 * k)
+		set(P, "LFore", 0, 0, 0.25 * k)
+		set(P, "Hips", -0.12 * k)
+		set(P, "Spine", -0.3 * k)
+		set(P, "Spine2", -0.28 * k)
+		set(P, "Chest", -0.2 * k)
+		set(P, "Neck", 0.42 * k)
+		set(P, "Head", 0.34 * k, 0, 0.2 * k)
+		P.Root[2] -= 0.12 * k
+		P.Swing = 0.06
+		life(P, t, sd, 0.3)
 	elseif gait == "Peek" then
-		-- leaning out from behind a door frame: tipped sideways, the head laid right over, one hand
-		-- high up curled round the edge
-		stance(P, 0.5)
-		set(P, "Hips", 0, 0, 0.3)
-		set(P, "Spine", 0, 0, 0.25)
-		set(P, "Chest", 0, 0.1, 0.2)
-		set(P, "Neck", 0.1, 0, 0.35)
-		set(P, "Head", 0.1, 0.15 * drift(t, sd), 0.95 + 0.1 * drift(t * 0.7, sd + 2))
-		set(P, "LArm", 2.3, 0, -0.55)
-		set(P, "LFore", 0.85)
+		-- leaning out from behind a door frame: the hat, then half the porcelain face, laid right over; long fingers round the edge
+		stance(P, 0.6)
+		set(P, "Hips", 0, 0, 0.16)
+		set(P, "Spine", 0, 0, 0.16)
+		set(P, "Chest", 0, 0.05, 0.14)
+		set(P, "Neck", 0.05, 0, 0.18)
+		set(P, "Head", 0.02, 0.08 * drift(t, sd), 0.38 + 0.06 * drift(t * 0.7, sd + 2))
+		set(P, "LArm", 2.1, 0, -0.35)
+		set(P, "LFore", 0.95)
 		set(P, "LHand", 0.3)
-		P.CurlL = 1.1
-		P.Root[1] -= 0.7
+		P.CurlL = 0.9
+		lantern(P, 0)
+		P.Root[1] -= 0.55
 		life(P, t, sd, 0.6)
 	elseif gait == "Sit" then
-		-- (v115, for the reels: sitting at the head of the family's table) on a chair, knees up,
-		-- forearms on the table, the head laid over, watching; seat height ~2.2 studs
-		stance(P, 0.35)
-		set(P, "LThigh", 1.45, 0.05, 0.06)
-		set(P, "RThigh", 1.45, -0.05, -0.06)
+		-- (v115, for the reels: sitting at the head of the family's table) on a chair, his back straight, one hand on the table, the
+		-- lantern set beside the plate; seat height ~2.2 studs
+		stance(P, 0.4)
+		set(P, "LThigh", 1.48, 0.05, 0.06)
+		set(P, "RThigh", 1.48, -0.05, -0.06)
 		set(P, "LShin", -1.5)
 		set(P, "RShin", -1.5)
-		set(P, "LFoot", 0.1)
-		set(P, "RFoot", 0.1)
-		set(P, "Spine", -0.08)
-		set(P, "LArm", 0.7, 0, 0.1)
-		set(P, "RArm", 0.7, 0, -0.1)
+		set(P, "LFoot", 0.05)
+		set(P, "RFoot", 0.05)
+		set(P, "LArm", 0.7, 0, 0.12)
+		set(P, "RArm", 0.7, 0, -0.12)
 		set(P, "LFore", 0.95)
 		set(P, "RFore", 0.95)
 		set(P, "LHand", -0.2)
-		set(P, "RHand", -0.2)
-		local tilt = 0.35 + 0.1 * drift(t * 0.4, sd)
-		set(P, "Head", -0.05, 0.1 * drift(t * 0.5, sd + 1), tilt)
+		P.CurlL = 0.2
+		local tilt = 0.16 + 0.05 * drift(t * 0.4, sd)
+		set(P, "Head", -0.03, 0.06 * drift(t * 0.5, sd + 1), tilt)
 		life(P, t, sd, 0.6)
-		P.Root = { 0, -3.15, 0.1 }
+		P.Root = { 0, -3.7, 0.1 }
 		P.Plant = 0
 	elseif gait == "Leap" then
-		-- the pounce: arms flung forward, legs trailing, the chest wide open
-		set(P, "Spine", -0.35)
-		set(P, "Spine2", -0.2)
-		set(P, "Neck", 0.4)
-		set(P, "Head", 0.3)
-		set(P, "LArm", 2.0, 0, -0.35)
-		set(P, "RArm", 2.0, 0, 0.35)
-		set(P, "LFore", 0.15)
-		set(P, "RFore", 0.15)
-		set(P, "LThigh", -0.45)
-		set(P, "RThigh", -0.3)
-		set(P, "LShin", -0.9)
-		set(P, "RShin", -1.1)
-		P.Root = { 0, -0.6, 0.6 }
-		P.CurlL, P.CurlR, P.Mouth = 0.15, 0.15, 0.7
+		-- over the furniture in one stride: a leg thrown out ahead, the coat behind, the arm out for you
+		stance(P, 1)
+		set(P, "Spine", -0.2)
+		set(P, "Neck", 0.2)
+		set(P, "Head", 0.12)
+		set(P, "LClav", 0.25)
+		set(P, "LArm", 1.65, 0, 0.05)
+		set(P, "LFore", 0.1)
+		set(P, "RArm", 0.2, 0, 0.8)
+		set(P, "RFore", 0.6)
+		set(P, "LThigh", -0.7)
+		set(P, "LShin", -0.7)
+		set(P, "LFoot", -0.4)
+		set(P, "RThigh", 1.35)
+		set(P, "RShin", -0.75)
+		set(P, "RFoot", 0.1)
+		P.Root = { 0, 0.2, 0 }
+		P.CurlL, P.Mouth = 0.08, 0.3
 		P.Twitch = 0.3
+		P.Swing, P.SwingX = 0.2, -0.5
 	else
-		-- Stare / Idle: dead still but for the breathing and the twitches, the head laid over,
-		-- listening; now and then it turns right round
+		-- Stare / Idle: perfectly still, the hand behind his back, the lantern a little raised, the head laid over a few degrees as if
+		-- to ask you something; now and then it turns right round
 		local stare = gait == "Stare"
-		stance(P, stare and 0.75 or 0.9)
-		local tilt = (stare and 0.42 or 0.18) + 0.12 * drift(t * 0.4, sd)
-		set(P, "Neck", 0.05, 0, 0.12 * tilt)
-		set(P, "Head", -0.05, 0.12 * drift(t * 0.5, sd + 1), tilt)
-		set(P, "Hips", 0, 0.04 * drift(t * 0.3, sd + 2), 0.03 * drift(t * 0.3, sd + 3))
-		set(P, "LArm", 0.04 * drift(t * 0.5, sd + 4))
-		set(P, "RArm", 0.04 * drift(t * 0.5, sd + 5))
+		stance(P, stare and 1.1 or 0.9)
+		folded(P, 1)
+		lantern(P, stare and 0.5 or 0.2)
+		local tilt = (stare and 0.24 or 0.08) + 0.03 * drift(t * 0.3, sd)
+		set(P, "Neck", 0, 0, 0.2 * tilt)
+		set(P, "Head", -0.03, 0, tilt)
+		set(P, "Hips", 0, 0.02 * drift(t * 0.2, sd + 2), 0.012 * drift(t * 0.2, sd + 3))
 		local turn = owl(t, sd)
 		if turn ~= 0 then
-			set(P, "Neck", 0, 0.5 * turn)
-			set(P, "Neck2", 0, 0.65 * turn)
-			set(P, "Head", 0, 0.85 * turn, -tilt * abs(turn))
+			set(P, "Neck", 0, 0.9 * turn)
+			set(P, "Head", 0, 1.2 * turn, -tilt * abs(turn))
 		end
-		-- (v147) and every few seconds the head jerks over, hard, like something pulled it
-		local jerk, js = snap(t, sd + 21, 2.6)
-		set(P, "Neck2", 0, 0.15 * jerk * js, 0)
-		set(P, "Head", 0.08 * jerk, 0.22 * jerk * js, 0.55 * jerk * js)
-		life(P, t, sd, 1)
+		P.Swing = 0.025
+		life(P, t, sd, 0.6)
 	end
 	if P.Plant == nil then
 		P.Plant = gait == "Leap" and 0 or 1
 	end
 	-- where he's looking (the head turns to it, the neck helps)
 	if o.Look then
-		set(P, "Neck2", 0.3 * (o.Look[2] or 0), 0.35 * (o.Look[1] or 0))
+		set(P, "Neck", 0.3 * (o.Look[2] or 0), 0.35 * (o.Look[1] or 0))
 		set(P, "Head", 0.5 * (o.Look[2] or 0), 0.5 * (o.Look[1] or 0))
 	end
 	-- stooping under a door frame or a low ceiling
@@ -612,22 +754,20 @@ function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, 
 		set(P, "RFoot", 0.25 * duck)
 		P.Root[2] -= 0.75 * duck
 	end
-	-- the scream (jumpscare): arms flung wide, the chest torn open, shaking
+	-- (v174) the scream: he comes down to your face, the arm wide, the whole of him shaking, and the serene porcelain opens: a long black
+	-- maw from the nose to below the chin (SkinPose.maw)
 	local scream = o.Scream or 0
 	if scream > 0 then
 		local sh = sin(t * 53) * 0.6 + sin(t * 37) * 0.4
-		-- (v114: the mask on, he screams straight at you, not at the ceiling)
-		set(P, "Spine", 0.05 * scream)
-		set(P, "Chest", (0.12 + 0.05 * sh) * scream)
-		set(P, "Neck", -0.12 * scream)
-		set(P, "Head", (-0.08 + 0.08 * sh) * scream, 0, 0.1 * sh * scream)
-		set(P, "LArm", 0.6 * scream, 0, (-1.3 + 0.1 * sh) * scream)
-		set(P, "RArm", 0.6 * scream, 0, (1.3 - 0.1 * sh) * scream)
-		set(P, "LFore", 0.5 * scream)
-		set(P, "RFore", 0.5 * scream)
-		P.CurlL = P.CurlL + (0.05 - P.CurlL) * scream
-		P.CurlR = P.CurlR + (0.05 - P.CurlR) * scream
-		P.Mouth = P.Mouth + (1.05 - P.Mouth) * scream
+		set(P, "Spine", -0.06 * scream)
+		set(P, "Chest", (-0.05 + 0.04 * sh) * scream)
+		set(P, "Neck", 0.06 * scream)
+		set(P, "Head", (0.05 + 0.07 * sh) * scream, 0.05 * sh * scream, 0.12 * sh * scream)
+		set(P, "LArm", 0.5 * scream, 0, (-0.9 + 0.1 * sh) * scream)
+		set(P, "LFore", 0.4 * scream)
+		P.CurlL += (0.02 - P.CurlL) * scream
+		P.Mouth = max(P.Mouth, scream)
+		P.Swing = (P.Swing or 0.05) + 0.3 * scream
 	end
 	P.Scream = scream
 	P.T = t
@@ -652,7 +792,7 @@ function SkinPose.blend(a: { [string]: any }, b: { [string]: any }, w: number): 
 	end
 	local ra, rb = a.Root or { 0, 0, 0 }, b.Root or { 0, 0, 0 }
 	out.Root = { ra[1] + (rb[1] - ra[1]) * w, ra[2] + (rb[2] - ra[2]) * w, ra[3] + (rb[3] - ra[3]) * w }
-	for _, k in { "CurlL", "CurlR", "Mouth", "Twitch", "Plant", "Scream" } do
+	for _, k in { "CurlL", "CurlR", "Mouth", "Twitch", "Plant", "Scream", "Swing", "SwingX" } do
 		local x, y = a[k] or 0, b[k] or 0
 		out[k] = x + (y - x) * w
 	end
@@ -669,11 +809,6 @@ function SkinPose.toPose(P: { [string]: any }, scale: number?): { [string]: any 
 			pose[j] = A(v[1], v[2], v[3])
 		end
 	end
-		-- (v156: his jaw drops open as he screams; a little slack when he's agitated)
-	local open = math.max(P.Scream or 0, (P.Twitch or 0) * 0.15)
-	if open > 0 then
-		pose.Jaw = A(SkinPose.JawSign * 0.6 * open, 0, 0)
-	end
 	local r = P.Root
 	if r then
 		local k = SkinPose.Units * (scale or 1)
@@ -684,6 +819,8 @@ function SkinPose.toPose(P: { [string]: any }, scale: number?): { [string]: any 
 	pose.Twitch = P.Twitch
 	pose.Plant = P.Plant
 	pose.Mouth = P.Mouth
+	pose.Maw = P.Scream or 0
+	pose.Swing, pose.SwingX = P.Swing, P.SwingX
 	return pose
 end
 
@@ -709,10 +846,11 @@ end
 
 -- stride phase per stud travelled (in the game's studs, at the game's scale)
 function SkinPose.phaseRate(gait: string): number
+	-- (his strides are long: ~4.7 studs of leg)
 	if gait == "Chase" then
-		return 0.62
+		return 0.5
 	end
-	return 0.85
+	return 0.78
 end
 
 return SkinPose

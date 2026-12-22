@@ -52,13 +52,13 @@ if (cr.skin) {
   const fetchId = (id) => { if (!fs.existsSync(`${cache}/${id}.bin`)) execFileSync('python3', ['../../../tools/assets/fetch.py', cache, String(id)], { stdio: 'pipe' }); };
   const meshData = (m) => ({ pos: Array.from(m.pos), nrm: Array.from(m.nrm), uv: Array.from(m.uv), idx: Array.from(m.idx), skin: { bones: m.skin.bones, skinIndex: Array.from(m.skin.skinIndex), skinWeight: Array.from(m.skin.skinWeight) } });
   if (cr.skin.pieces && cr.skin.pieces.length) {
-    // (v156) his body is 14 skinned pieces (tools/creature/make_curtis.luau), each with its own mesh space: rel puts it on the body
+    // (v156) his body is 14 skinned pieces (tools/creature/make_lodger.luau), each with its own mesh space: rel puts it on the body
     const pieces = [];
     const texs = {};
     for (const pc of cr.skin.pieces) {
       fetchId(pc.mesh); if (pc.tex) { fetchId(pc.tex); texs[pc.tex] = texs[pc.tex] || img(pc.tex); }
       const m = await decodeMesh(new Uint8Array(fs.readFileSync(`${cache}/${pc.mesh}.bin`)));
-      pieces.push({ mesh: meshData(m), tex: pc.tex, rel: pc.rel });
+      pieces.push({ mesh: meshData(m), tex: pc.tex, rel: pc.rel, col: pc.col });
     }
     skinData = { pieces, texs, info: cr.skin };
   } else {
@@ -88,13 +88,17 @@ const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('console', m => { if (m.type() === 'error') console.log('PAGE', m.text()); });
 await page.setContent(`<html><body style="margin:0;background:#000"><canvas id="c" width="${W}" height="${H}"></canvas></body></html>`);
 await page.addScriptTag({ path: 'node_modules/three/build/three.min.js' });
-await page.evaluate(([world, cr, W, H]) => {
+await page.evaluate(([world, cr, W, H, fx]) => {
   const T = THREE;
   const renderer = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H, false);
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   window.R = renderer; window.W = W; window.H = H;
+  // (v174) spec.fx: the game's Future lighting as near as this gets: lamps, his lantern and the torch cast shadows, and a polished
+  // floor (spec.fx.mirror) reflects the room
+  window.FX = fx || null;
+  if (fx) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = true; }
   const unitBox = new T.BoxGeometry(1, 1, 1);
   const unitSphere = new T.SphereGeometry(0.5, 24, 16);
   const unitCyl = new T.CylinderGeometry(0.5, 0.5, 1, 24); unitCyl.rotateZ(-Math.PI / 2);
@@ -109,6 +113,7 @@ await page.evaluate(([world, cr, W, H]) => {
     if (mats[key]) return mats[key];
     const color = new T.Color(`rgb(${p.col[0]},${p.col[1]},${p.col[2]})`);
     const o = { color, roughness: 0.8, metalness: 0 };
+    if (p.mat === 'Neon' && p.col[0] + p.col[1] + p.col[2] < 6) return (mats[key] = new T.MeshBasicMaterial({ color: 0x000000 })); // (black neon: a hole)
     if (p.mat === 'Neon') { o.emissive = color; o.emissiveIntensity = world.neon ?? 1.6; }
     if (p.mat === 'Metal' || p.mat === 'DiamondPlate' || p.mat === 'CorrodedMetal') { o.metalness = 0.5; o.roughness = 0.45; }
     if (p.mat === 'Glass') { o.transparent = true; o.opacity = Math.min(0.5, 1 - p.tr); o.roughness = 0.1; }
@@ -169,11 +174,13 @@ await page.evaluate(([world, cr, W, H]) => {
   // the faint cold glow in front of his mask (a PointLight in the game)
   window.GLOW_I = cr.parts.findIndex(p => p.n === 'FaceGlow');
   window.GLOW = new T.PointLight(0xc4cee8, 0, 6, 1.2); scene.add(window.GLOW);
+  // (v174) his lantern: a warm light at the candle's flame (fr.lantern: its strength, default 9)
+  window.LANTERN = new T.PointLight(0xffb060, 0, 26, 1.5); scene.add(window.LANTERN);
   window.LIGHTS = world.lights;
   window.SHOT = null;
   // the photos on his wall: real pictures of the family's rooms
   window.PHOTOS = [];
-}, [world, { parts: cr.parts || [], meshes: cr.meshes || {} }, W, H]);
+}, [world, { parts: cr.parts || [], meshes: cr.meshes || {} }, W, H, spec.fx || null]);
 if (Object.keys(texImgs).length || Object.keys(artImgs).length) {
   await page.evaluate(async ([texImgs, artImgs]) => {
     const T = THREE, loader = new T.TextureLoader();
@@ -234,7 +241,8 @@ if (skinData) {
         g.setAttribute('skinIndex', new T.Uint16BufferAttribute(mesh.skin.skinIndex, 4));
         g.setAttribute('skinWeight', new T.Float32BufferAttribute(mesh.skin.skinWeight, 4));
         g.setIndex(mesh.idx);
-        const mat = new T.MeshStandardMaterial({ map: pc.tex ? maps[pc.tex] : null, roughness: 0.78, metalness: 0, color: tint });
+        // (v174: a piece without a colour map shows its own colour: the white gloves, the tie)
+        const mat = new T.MeshStandardMaterial({ map: pc.tex ? maps[pc.tex] : null, roughness: 0.78, metalness: 0, color: pc.tex ? tint : new T.Color(`rgb(${(pc.col || [200, 200, 200]).join(',')})`) });
         const ordered = mesh.skin.bones.map(b => tb[b.name] || new T.Bone());
         const inverses = mesh.skin.bones.map(b => { const r = b.rot; return M.clone().multiply(new T.Matrix4().set(r[0], r[1], r[2], b.pos[0], r[3], r[4], r[5], b.pos[1], r[6], r[7], r[8], b.pos[2], 0, 0, 0, 1)).invert(); });
         const sk = new T.SkinnedMesh(g, mat);
@@ -390,6 +398,7 @@ let t0 = Date.now();
 for (const fr of spec.frames) {
   if (fr.f < from || fr.f > to) continue;
   const crFrame = fr.creature ? cr.frames[String(fr.creatureF ?? fr.f)] : null;
+  if (spec.fx && spec.fx.trace) console.log('shot', fr.shot);
   await page.evaluate(([fr, shotCfg, crFrame]) => {
     const T = THREE, scene = window.S;
     // per-shot light rig (built once per shot so shaders don't recompile every frame)
@@ -428,6 +437,56 @@ for (const fr of spec.frames) {
       if (shotCfg.door2) {
         const dc2 = new T.Vector3(...shotCfg.door2.near);
         scene.traverse(o => { if (o.isMesh && o.userData.pos && (shotCfg.door2.names || []).includes(o.userData.name) && o.userData.pos.distanceTo(dc2) < shotCfg.door2.r) { o.userData.m0 = o.userData.m0 || o.matrix.clone(); window.DOOR2.push(o); } });
+      }
+      if (window.FX) {
+        // what throws a shadow: everything solid but the lamps' own glass, shades and flames
+        const NO = /^L(Foot|Post|Pane|Cap\d|Knob|Bail|Candle|Flame)$|Bulb|Globe|Bowl|Shade|Flame|Candle|Glow|Pane|Glass|Paint|Neon|Light|Fairy|Rug|LFlame|LPane|LCandle/;
+        scene.traverse(o => {
+          if (!o.isMesh || o.userData.shDone) return;
+          o.userData.shDone = true;
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          o.receiveShadow = !(m.isMeshBasicMaterial);
+          o.castShadow = !(m.transparent || m.isMeshBasicMaterial || NO.test(o.userData.name || '')) && (!m.emissive || m.emissiveIntensity * (m.emissive.r + m.emissive.g) < 0.2 || m.emissive.getHex() === 0);
+        });
+        const sh = (l, size) => { l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.bias = -0.0015; l.shadow.normalBias = 0.05; l.shadow.camera.near = 0.25; l.shadow.radius = 3; };
+        const nL = shotCfg.shadowLamps ?? window.FX.lamps ?? 3;
+        window.LAMPS.slice(0, nL).forEach(l => { sh(l, 1024); l.shadow.camera.near = 1.0; /* (not its own fixture's) */ l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; });
+        (shotCfg.lights || []).forEach((e, i) => { if (e.sh) { sh(window.XL[i], 1024); window.XL[i].shadow.autoUpdate = !!e.dyn; window.XL[i].shadow.needsUpdate = true; } });
+        sh(window.FLASH, 1024);
+        window.LANTERN.castShadow = false;
+        if (shotCfg.lantern !== false) { sh(window.LANTERN, 1024); window.LANTERN.shadow.camera.near = 0.75; /* (not its own frame's) */ }
+        // the polished floor: a mirrored view, added over its texture, stronger at a low angle
+        const mir = shotCfg.mirror;
+        if (mir && !window.MIR) {
+          window.MIR = { rt: new T.WebGLRenderTarget(Math.round(window.W * 0.6), Math.round(window.H * 0.6), { type: T.HalfFloatType, samples: 2 }), m: { value: new T.Matrix4() }, k: { value: 0.3 }, b: { value: 0.004 } };
+          window.MIR.t = { value: window.MIR.rt.texture };
+        }
+        if (mir) {
+          window.MIR.y = mir.y; window.MIR.k.value = mir.k ?? 0.35; window.MIR.b.value = mir.blur ?? 0.004;
+          scene.traverse(o => {
+            if (!o.isMesh || !o.userData.pos || o.userData.mirD || !(mir.names || ['HallFloor', 'Floor']).includes(o.userData.name)) return;
+            o.userData.mirD = true;
+            const patch = (m0) => {
+              const m = m0.clone();
+              m.onBeforeCompile = (sd) => {
+                sd.uniforms.uRef = window.MIR.t; sd.uniforms.uRefM = window.MIR.m; sd.uniforms.uRefK = window.MIR.k; sd.uniforms.uRefB = window.MIR.b;
+                sd.vertexShader = sd.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uRefM; varying vec4 vRefP; varying vec3 vRefW;')
+                  .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 rw = modelMatrix * vec4(transformed, 1.0); vRefP = uRefM * rw; vRefW = rw.xyz;');
+                sd.fragmentShader = sd.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRef; uniform float uRefK; uniform float uRefB; varying vec4 vRefP; varying vec3 vRefW;')
+                  .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+                    if (vRefP.w > 0.0) {
+                      vec2 ruv = vRefP.xy / vRefP.w; vec3 rc = vec3(0.0); float rn = 0.0;
+                      for (int i = -3; i <= 3; i++) for (int j = -1; j <= 1; j++) { float w = 1.0 / (1.0 + float(i * i) * 0.35 + float(j * j)); rc += texture2D(uRef, clamp(ruv + vec2(float(j) * uRefB * 0.6, float(i) * uRefB), 0.0, 1.0)).rgb * w; rn += w; }
+                      rc /= rn;
+                      float fr = pow(1.0 - clamp(abs(normalize(cameraPosition - vRefW).y), 0.0, 1.0), 3.0);
+                      gl_FragColor.rgb += min(rc, vec3(3.0)) * uRefK * (0.18 + 0.82 * fr);
+                    }`);
+              };
+              return m;
+            };
+            o.material = Array.isArray(o.material) ? o.material.map((m, i) => i === 2 ? patch(m) : m) : patch(o.material);
+          });
+        } else if (window.MIR) window.MIR.k.value = 0;
       }
       window.DOOR = [];
       if (shotCfg.door) {
@@ -501,7 +560,8 @@ for (const fr of spec.frames) {
         }
         SK.outer.updateMatrixWorld(true);
         window.GLOW.position.set(...crFrame.glow); window.GLOW.intensity = fr.glow ?? 6;
-      } else window.GLOW.intensity = 0;
+        if (crFrame.lan) { window.LANTERN.position.set(...crFrame.lan); window.LANTERN.intensity = fr.lantern ?? 9; }
+      } else { window.GLOW.intensity = 0; window.LANTERN.intensity = 0; }
     } else {
       window.CRG.visible = !!crFrame;
       if (crFrame) crFrame.forEach((c, i) => window.place(window.CR[i].mesh, c, window.CR[i].gi));
@@ -537,6 +597,20 @@ for (const fr of spec.frames) {
     const cam = new T.PerspectiveCamera(fr.cam.fov || 60, window.W / window.H, 0.05, 3000);
     cam.position.set(...fr.cam.pos); cam.lookAt(new T.Vector3(...fr.cam.look));
     if (fr.cam.roll) cam.rotateZ(fr.cam.roll);
+    if (window.FX && shotCfg.mirror && window.MIR) {
+      const y = window.MIR.y, rc = new T.PerspectiveCamera(cam.fov, cam.aspect, 0.05, 3000);
+      const dir = new T.Vector3(); cam.getWorldDirection(dir);
+      const up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      rc.position.set(cam.position.x, 2 * y - cam.position.y, cam.position.z);
+      rc.up.set(-up.x, up.y, -up.z); rc.up.set(up.x, -up.y, up.z).negate();
+      rc.lookAt(rc.position.x + dir.x, rc.position.y - dir.y, rc.position.z + dir.z);
+      rc.updateMatrixWorld(); rc.updateProjectionMatrix();
+      window.MIR.m.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(rc.projectionMatrix).multiply(rc.matrixWorldInverse);
+      const k0 = window.MIR.k.value; window.MIR.k.value = 0;
+      window.R.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), -y - 0.03)];
+      window.R.setRenderTarget(window.MIR.rt); window.R.render(scene, rc); if (window.FRESH) window.R.render(scene, rc);
+      window.R.setRenderTarget(null); window.R.clippingPlanes = []; window.MIR.k.value = k0;
+    }
     window.R.render(scene, cam);
     if (window.FRESH) { window.FRESH = false; window.R.render(scene, cam); }
   }, [fr, spec.shots[fr.shot], crFrame]);

@@ -79,6 +79,11 @@ local function skinOf(m: Instance): any
 	end
 	if rig then
 		rig.Body = body
+		-- (v174) the porcelain head, the hat, the lantern: on their motors, all of them here before he's driven
+		Skin.bindProps(rig, m)
+		if #rig.Props < ((m:GetAttribute("Props") or 0) :: any) then
+			return nil
+		end
 	end
 	skinRigs[m] = rig
 	return rig or nil
@@ -110,7 +115,7 @@ local function setFallback(m: Instance, on: boolean)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			local t0 = d:GetAttribute("T0")
-			if (d.Name == "Body" and d:IsA("MeshPart")) or d:GetAttribute("SkinPiece") then
+			if (d.Name == "Body" and d:IsA("MeshPart")) or d:GetAttribute("SkinPiece") or d:GetAttribute("Prop") or d:GetAttribute("PropPart") then
 				d.LocalTransparencyModifier = on and 1 or 0
 			elseif type(t0) == "number" then
 				d.Transparency = on and t0 or 1
@@ -126,23 +131,30 @@ end
 -- undone at the next step is counted (status "reset", the night log's Perf.Skin).
 local lastBones: { [Bone]: CFrame } = {}
 local lastNeck: { Neck: Motor6D, CF: CFrame }? = nil
+local lastProps: { [Motor6D]: CFrame } = {}
 local resetCount = 0
 local function writeLast()
 	for bone, cf in lastBones do
 		bone.Transform = cf
+	end
+	for motor, cf in lastProps do
+		motor.Transform = cf
 	end
 	if lastNeck and lastNeck.Neck.Parent then
 		lastNeck.Neck.Transform = lastNeck.CF
 	end
 end
 local function applySkin(rig, pose)
-	local bones = {}
-	for bone, cf in Skin.transforms(rig, pose) do
+	local bones = Skin.transforms(rig, pose)
+	for bone, cf in bones do
 		bone.Transform = cf
-		bones[bone] = cf
 	end
-	lastBones = bones
-	lastNeck = nil
+	local motors = Skin.placeProps(rig, bones, pose)
+	-- (only his own pose is written again before each render, not a copy's: poseCopy)
+	if rig == skin then
+		lastBones, lastProps = bones, motors
+		lastNeck = nil
+	end
 	local mk = rig.Mask
 	if mk then
 		-- the neck joint turned so the Head part lands where the posed head bone puts it
@@ -151,7 +163,9 @@ local function applySkin(rig, pose)
 		if p0 then
 			local want = mk.Bone.TransformedWorldCFrame * mk.Rel
 			neck.Transform = neck.C0:Inverse() * p0.CFrame:Inverse() * want * neck.C1
-			lastNeck = { Neck = neck, CF = neck.Transform }
+			if rig == skin then
+				lastNeck = { Neck = neck, CF = neck.Transform }
+			end
 		end
 		Pose.setJaw(mk.Jaw, math.clamp((pose.Mouth or 0) * 1.2, 0, 1))
 	end
@@ -163,6 +177,17 @@ local function dropAnimator(m: Instance)
 			d:Destroy()
 		end
 	end
+end
+
+-- (v174) the candle in his lantern: its light trembles, and gutters as he runs
+local lantern: { L: PointLight, B: number }? = nil
+local function candle(gait: string, t: number)
+	local l = lantern
+	if not l or not l.L.Parent then
+		return
+	end
+	local wild = gait == "Chase" and 0.32 or 0.1
+	l.L.Brightness = l.B * (1 + wild * (0.6 * math.noise(t * 6.1, seed) + 0.8 * math.noise(t * 15.7, seed + 9)))
 end
 
 local function bind(m: Model?)
@@ -180,7 +205,9 @@ local function bind(m: Model?)
 	end
 	jawList = Pose.jawMeshes(m)
 	lastBones = {}
+	lastProps = {}
 	lastNeck = nil
+	lantern = nil
 	dropAnimator(m)
 	m.DescendantAdded:Connect(function(d)
 		if d:IsA("Animator") then
@@ -207,8 +234,10 @@ local function bind(m: Model?)
 		hl.Parent = m
 	end
 	for _, d in m:GetDescendants() do
-		if d:IsA("Motor6D") then
+		if d:IsA("Motor6D") and not (d.Parent and d.Parent:GetAttribute("Prop")) then
 			motors[d.Name] = d
+		elseif d:IsA("PointLight") and d.Name == "LanternLight" then
+			lantern = { L = d, B = d.Brightness }
 		end
 	end
 	root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -306,12 +335,12 @@ function Creature.focusFor(part: Instance?): (() -> CFrame)?
 	local mask = (m :: Model):GetAttribute("Masked") and (m :: Model):FindFirstChild("Head") :: BasePart?
 	-- (v167, the owner: "Jumpscare looks terrible i don't even see him": the camera still aimed between his neck and head, where
 	-- the v112 creature's maw was; on the v156 man that's his throat, his face off the top of the picture. His eyes now.)
-	local eyeL = body:FindFirstChild("Base HumanLEye", true) :: Bone?
-	local eyeR = body:FindFirstChild("Base HumanHeadREye", true) :: Bone?
+	local eyeL = body:FindFirstChild(Skin.Eyes[1], true) :: Bone?
+	local eyeR = body:FindFirstChild(Skin.Eyes[2], true) :: Bone?
 	return function()
 		-- (v114: his face is the mask again; before, the maw down his throat)
 		local at = mask and mask.Position
-			or ((eyeL and eyeR) and (eyeL.TransformedWorldCFrame.Position + eyeR.TransformedWorldCFrame.Position) / 2 - Vector3.new(0, 0.12, 0))
+			or ((eyeL and eyeR) and (eyeL.TransformedWorldCFrame.Position + eyeR.TransformedWorldCFrame.Position) / 2 - Vector3.new(0, 0.2, 0))
 			or neck.TransformedWorldCFrame.Position:Lerp(head.TransformedWorldCFrame.Position, 0.35)
 		local fwd = body.CFrame.LookVector
 		return CFrame.lookAt(at, at + Vector3.new(fwd.X, 0, fwd.Z))
@@ -424,6 +453,7 @@ function Creature.start()
 			gait = "Reach"
 		end
 		local t = os.clock()
+		candle(gait, t)
 		if skin then
 			phase += speed * dt * Skin.phaseRate(gait)
 			-- (v112) the skinned body: smooth, every frame, blending from one gait into the next
@@ -439,7 +469,7 @@ function Creature.start()
 			if duckClock <= 0 then
 				duckClock = 0.1
 				rayParams.FilterDescendantsInstances = { model }
-				local top = root.Position.Y + 4.4 -- (the top of his head, hunched)
+				local top = root.Position.Y + 4.85 -- (the top of his hat)
 				local hit = workspace:Raycast(root.Position, Vector3.new(0, 5.4, 0), rayParams)
 					or workspace:Raycast(root.Position + root.CFrame.LookVector * 1.6, Vector3.new(0, 5.4, 0), rayParams)
 				duckWant = hit and math.clamp(top - hit.Position.Y + 0.35, 0, 3.0) or 0
@@ -450,7 +480,7 @@ function Creature.start()
 			local rel = root.CFrame:PointToObjectSpace(cam.CFrame.Position)
 			if dist < 45 and gait ~= "Chase" and gait ~= "Stunned" and rel.Z < 2 then
 				wantYaw = math.clamp(math.atan2(-rel.X, -rel.Z), -1.3, 1.3)
-				wantPitch = math.clamp(math.atan2(rel.Y - 3.6, math.sqrt(rel.X * rel.X + rel.Z * rel.Z)), -0.6, 0.5)
+				wantPitch = math.clamp(math.atan2(rel.Y - 3.9, math.sqrt(rel.X * rel.X + rel.Z * rel.Z)), -0.6, 0.5)
 			end
 			local kl = 1 - math.exp(-dt * 3.5)
 			look[1] += (wantYaw - look[1]) * kl
@@ -460,7 +490,7 @@ function Creature.start()
 			local opts = { Look = look, Duck = math.clamp(duck / 1.6, 0, 1.6), Scream = scream }
 			local P = Skin.sample(gait, phase, t, seed, opts)
 			if skinBlend < 1 then
-				skinBlend = math.min(1, skinBlend + dt / 0.3)
+				skinBlend = math.min(1, skinBlend + dt / (skinGait == "Bow" and 0.7 or 0.3)) -- (the bow is slow)
 				local w = skinBlend * skinBlend * (3 - 2 * skinBlend)
 				P = Skin.blend(Skin.sample(skinFromGait, phase, t, seed, opts), P, w)
 			end

@@ -1125,6 +1125,39 @@ function Kit.candle(parent, cf: CFrame, h: number, d: number, lit: boolean?)
 	return m
 end
 
+-- (v174) a brass candelabra: three tall candles on curved arms. Its light doesn't run on the house's power: after the
+-- blackout these are the pools of light left to run to (and to see him by)
+function Kit.candelabra(parent, cf: CFrame, h: number?)
+	local m = Kit.model(parent, "Candelabra")
+	local H = h or 1.9
+	Kit.lathe(m, "CandelabraFoot", cf, { { 0, 0.95 }, { 0.08, 0.9 }, { 0.16, 0.5 }, { 0.3, 0.24 }, { 0.42, 0.2 } }, C.Brass, M.Metal)
+	Kit.vcyl(m, "CandelabraStem", cf * CF(0, H * 0.45, 0), H * 0.75, 0.13, C.Brass, M.Metal)
+	Kit.ball(m, "CandelabraKnop", (cf * CF(0, H * 0.5, 0)).Position, 0.28, C.Brass, M.Metal)
+	for i = -1, 1 do
+		local x, y = i * 0.62, H * (i == 0 and 0.88 or 0.74)
+		if i ~= 0 then
+			-- (each arm in two straight runs, out and up: a curve from a step away)
+			Kit.vcyl(m, "CandelabraArm", cf * CF(x * 0.5, H * 0.56, 0) * ANG(0, 0, i * rad(-68)), 0.68, 0.09, C.Brass, M.Metal)
+			Kit.vcyl(m, "CandelabraArm", cf * CF(x, H * 0.67, 0), H * 0.16, 0.09, C.Brass, M.Metal)
+		end
+		Kit.vcyl(m, "CandelabraCup", cf * CF(x, y, 0), 0.12, 0.34, C.Brass, M.Metal)
+		local ch = i == 0 and 0.85 or 0.7
+		Kit.vcyl(m, "Candle", cf * CF(x, y + ch / 2, 0), ch, 0.19, C.Cream, M.Plastic)
+		local flame = Kit.ellipsoid(m, "Flame", cf * CF(x, y + ch + 0.17, 0), V(0.13, 0.32, 0.13), Color3.fromRGB(255, 190, 92), M.Neon)
+		flame.CastShadow = false
+		if i == 0 then
+			local glow = Instance.new("PointLight")
+			glow.Range = 15
+			glow.Brightness = 1.1
+			glow.Color = Color3.fromRGB(255, 164, 84)
+			glow.Shadows = true
+			glow.Parent = flame
+			CollectionService:AddTag(glow, "Flicker")
+		end
+	end
+	return m, H + 0.85
+end
+
 function Kit.vaseFlowers(parent, cf: CFrame, h: number, vaseColor: Color3, bloom: Color3, seed: number?)
 	local m = Kit.model(parent, "Flowers")
 	Kit.lathe(m, "Vase", cf, { { 0, h * 0.3 }, { h * 0.1, h * 0.36 }, { h * 0.5, h * 0.42 }, { h * 0.85, h * 0.22 }, { h, h * 0.26 } }, vaseColor, M.Glass, { Transparency = 0.15 })
@@ -2196,9 +2229,9 @@ function Kit.sconce(parent, cf: CFrame, shadeColor: Color3?)
 	Kit.lathe(m, "SconceShade", cf * CF(0, 0.15, -0.6), { { 0, 0.9 }, { 0.75, 0.6 } }, shadeColor or Color3.fromRGB(240, 222, 190), M.Fabric)
 	local bulb = Kit.ball(m, "SconceBulb", (cf * CF(0, 0.35, -0.6)).Position, 0.3, Color3.fromRGB(255, 206, 150), M.Neon)
 	local light = Instance.new("PointLight")
-	light.Range = 13
-	light.Brightness = 0.8
-	light.Color = Color3.fromRGB(255, 184, 116)
+	light.Range = 14
+	light.Brightness = 1.05
+	light.Color = Color3.fromRGB(255, 176, 104)
 	light.Shadows = false
 	light.Parent = bulb
 	return m, bulb, light

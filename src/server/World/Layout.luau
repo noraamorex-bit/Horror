@@ -164,7 +164,7 @@ Layout.FloorFinish = {
 		{ -40, -8, -30, 2, "Oak", "Planks", "WoodDark" }, -- living
 		{ -40, -8, 2, 30, "Tile", "Tile", "Marble" }, -- kitchen
 		{ 12, 40, -30, -10, "Walnut", "Planks", "Parquet" }, -- office
-		{ 12, 22, -10, 4, "Tile", "Tile", "TileWhite" }, -- bath
+		{ 12, 22, -10, 4, "Tile", "Tile", "Checker" }, -- bath
 		{ 22, 40, -10, 4, "Tile", "Tile", "Marble" }, -- mudroom
 		{ 12, 40, 4, 30, "Carpet", "Carpet", "Carpet" }, -- den
 	},

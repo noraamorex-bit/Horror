@@ -43,9 +43,10 @@ local function setupLighting()
 	(cc :: ColorCorrectionEffect).TintColor = Color3.fromRGB(235, 240, 255)
 	cc.Parent = Lighting
 	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
-	bloom.Intensity = 0.4
-	bloom.Size = 20
-	bloom.Threshold = 1.4
+	-- (v174: flames, bulbs and his lantern glow; nothing else reaches the threshold)
+	bloom.Intensity = 0.6
+	bloom.Size = 28
+	bloom.Threshold = 1.2
 	bloom.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
 	sky.StarCount = 0

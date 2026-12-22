@@ -176,7 +176,7 @@ Config.Intruder = {
 	SenseSpeed = 14,
 	SenseHoming = 10,
 	-- (v148) seen by the one he's about to run at: he stops dead and stares at them this long first (10-70 studs)
-	GlareFor = 1.3,
+	GlareFor = 1.5, -- (v174: long enough for the bow)
 	GlareSpot = 20, -- (v172) spotting someone from farther than this, he stares first...
 	GlareEvery = 45, -- ...at most this often for one player
 	-- (v127, the owner: "Make him constantly run after someone") between those, he never just patrols: with

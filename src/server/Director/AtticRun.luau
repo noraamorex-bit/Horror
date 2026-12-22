@@ -234,7 +234,7 @@ local function heComes(by: Player)
 		local I = ctx.Intruder
 		if I and I.climbInto then
 			-- his head and shoulders up through the hatch, a beat, then all of him
-			ctx.Audio.playAt("DeepGrowl", top, { Caption = false })
+			ctx.Audio.playAt("BoneRun", top, { Caption = false })
 			I.climbInto(top + Vector3.new(0, 0.2, 0), (ctx.Util.getRoot(target) :: BasePart).Position, target)
 			ctx.Director.logTruth("AtticHunt")
 			if ctx.Journey and ctx.Journey.event then

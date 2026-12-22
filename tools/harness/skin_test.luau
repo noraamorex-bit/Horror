@@ -1,9 +1,8 @@
--- skin_test (v112; v156: the gaunt man, 14 skinned pieces on a 55-bone biped): the skinned creature. The asset
--- (assets/Creature.rbxm) has its pieces, their colour map and its bones; SkinPose finds every joint and finger on it; every gait (and the
--- duck, the look, the scream, and a blend between any two gaits) gives a finite transform for
--- every bone; walking, his feet stay on the floor (neither floating nor sunk through it); on all
--- fours his head comes right down and his hands reach the floor; the scream opens the maw. The
--- game's scale matches the server's.
+-- skin_test (v112; v174: the Lodger, 4 skinned pieces on a 58-bone biped and his rigid props): the skinned creature. The asset
+-- (assets/Creature.rbxm) has its pieces, their colour maps, its bones and its props; SkinPose finds every joint and finger on it;
+-- every gait (and the duck, the look, the scream, and a blend between any two gaits) gives a finite transform for every bone;
+-- walking, his feet stay on the floor; he runs upright, his head never dropping; the head rides the head bone, the lantern hangs
+-- straight under his hand; the scream opens the maw. The game's scale matches the server's.
 local H = require("./env")
 local R = H.roblox
 local fs = require("@lune/fs")
@@ -15,28 +14,33 @@ local ok, err = pcall(function()
 	local model = R.deserializeModel(fs.readFile("../../assets/Creature.rbxm"))[1]
 	local body = model:FindFirstChild("Body")
 	assert(body and body.ClassName == "MeshPart", "the body is a MeshPart (the bones' holder)")
-	-- (v156, the owner: "Not so gory and regular humanoid looking but also really scary": a gaunt, starved man, 14 skinned pieces)
 	local pieces = 0
 	for _, p in model:GetChildren() do
 		if p.ClassName == "MeshPart" and p:GetAttribute("SkinPiece") then
 			pieces += 1
 			-- (v157: the texture on the MeshPart itself: a SurfaceAppearance made outside Studio drew nothing in the live game)
 			assert(not p:FindFirstChildOfClass("SurfaceAppearance"), p.Name .. ": no SurfaceAppearance")
-			assert(tostring(p.TextureContent):find("9324645994"), p.Name .. ": his colour map: " .. tostring(p.TextureContent))
+			if p.Name == "Coat" or p.Name == "Suit" then
+				assert(tostring(p.TextureContent):find("%d%d%d%d%d%d"), p.Name .. ": its colour map: " .. tostring(p.TextureContent))
+			end
 			local weld = p:FindFirstChildOfClass("WeldConstraint")
 			assert(weld and weld.Part0 == body, p.Name .. ": welded to the body")
 		end
 	end
-	assert(pieces == 14, "14 pieces: " .. pieces)
-	assert(not Rig.Masked, "no mask, his own face")
+	assert(pieces == 4, "4 pieces: " .. pieces)
+	assert(not Rig.Masked, "no old mask")
 	local bones = {}
 	for _, d in body:GetDescendants() do
 		if d.ClassName == "Bone" then bones[d.Name] = d end
 	end
 	local n = 0
 	for _ in bones do n += 1 end
-	assert(n == 55, "55 bones: " .. n)
+	assert(n == 60, "58 bones and his two eyes: " .. n)
+	local standing = Skin.restIn(bones[Skin.Joints.LFoot]).Position.Y
+	Skin.stretch(body)
+	assert(math.abs(Skin.restIn(bones[Skin.Joints.LFoot]).Position.Y - standing) < 1e-3, "drawn out, his soles stay where they were")
 	local rig = Skin.rig(body)
+	assert(#Skin.bindProps(rig, model) == 4, "the head, the maw, the collar and the lantern: " .. #rig.Props)
 	local fingers = 0
 	for _, list in rig.Fingers do fingers += #list end
 	assert(fingers >= 28, "the fingers: " .. fingers)
@@ -67,7 +71,13 @@ local ok, err = pcall(function()
 	end
 	local rest = world({})
 	local J = Skin.Joints
-	local U = Skin.Units -- (the gaits' measures were in the old mesh's units)
+	local U = Skin.Units -- (the gaits' measures were in the first mesh's units)
+	local top = 0
+	for _, e in rig.Props do
+		if e.Name == "Head" then top = (e.C0.Position.Y + e.Part.Size.Y / 2 + body.Size.Y / 2) * Skin.Scale end
+	end
+	print(string.format("the top of his head: %.2f studs", top))
+	assert(top > 9 and top < 9.8, "about nine and a half feet of him under the hat")
 	local standHead = rest[J.Head].Position.Y
 	-- (v156) at rest the biped's A-pose is turned into the old body's: arms hanging ~25 degrees out, not ~50
 	for _, sd in { "L", "R" } do
@@ -77,7 +87,7 @@ local ok, err = pcall(function()
 		print(string.format("rest: %s upper arm %.0f degrees from hanging straight down", sd, off))
 		assert(off > 15 and off < 38, sd .. " arm in the old rest pose")
 	end
-	local gaits = { "Idle", "Stare", "Walk", "Search", "Chase", "Reach", "Stunned", "Peek", "Leap", "Sit" }
+	local gaits = { "Idle", "Stare", "Walk", "Search", "Chase", "Reach", "Stunned", "Peek", "Leap", "Sit", "Bow" }
 	local samples = {}
 	for _, g in gaits do
 		samples[g] = {}
@@ -118,23 +128,35 @@ local ok, err = pcall(function()
 	print(string.format("walk: lower toe %.2f..%.2f (standing %.2f)", tlo, thi, toeFloor))
 	print(string.format("walk: lower ankle %.2f..%.2f (standing %.2f)", lo, hi, floor))
 	assert(tlo > toeFloor - 0.45 * U and lo > floor - 0.45 * U and hi < floor + 0.6 * U, "walking, his feet stay on the floor")
-	-- on all fours: the head down low, the hands near the floor
-	local headY, handY = -math.huge, math.huge
+	-- running: upright, his head level, never on all fours
+	local lowest, hiY = math.huge, -math.huge
 	for i = 0, 11 do
 		local w = world(Skin.get("Chase", i * math.pi / 6, i * 0.1, 1))
-		headY = math.max(headY, w[J.Head].Position.Y)
-		handY = math.min(handY, w[J.LHand].Position.Y, w[J.RHand].Position.Y)
+		lowest, hiY = math.min(lowest, w[J.Head].Position.Y), math.max(hiY, w[J.Head].Position.Y)
 	end
-	print(string.format("chase: head at most %.2f (standing %.2f), hands down to %.2f", headY, standHead, handY))
-	assert(headY < standHead - 2.5 * U, "on all fours his head comes right down")
-	assert(handY < floor + 1.6 * U, "his hands reach the floor")
-	-- the scream: his jaw drops open (v156: no maw any more)
-	local shut = world(Skin.get("Idle", 0, 0, 1))
-	local open = world(Skin.get("Idle", 0, 0, 1, { Scream = 1 }))
-	local function jawDrop(w) return w[J.Head]:PointToObjectSpace((w[J.Jaw] * R.CFrame.new(-6, 0, 0)).Position) end
-	local d0, d1 = jawDrop(shut), jawDrop(open)
-	print(string.format("scream: the jaw tip moves %.2f units", (d1 - d0).Magnitude))
-	assert((d1 - d0).Magnitude > 1.5, "the scream opens his jaw")
+	print(string.format("chase: head %.2f..%.2f (standing %.2f)", lowest, hiY, standHead))
+	assert(lowest > standHead - 3 * U and hiY - lowest < 1.6 * U, "he runs upright, the face level")
+	-- the props: in every gait the head sits on the head bone and the lantern hangs straight under his hand
+	for _, g in gaits do
+		for i = 0, 3 do
+			local pose = Skin.toPose(Skin.sample(g, i * 1.5, i * 0.7, 2, {}), 1)
+			local w = world(pose)
+			for e, cf in Skin.propFrames(rig, Skin.transforms(rig, pose), pose) do
+				assert(finite(cf), g .. ": " .. e.Name)
+				if e.Name == "Head" then
+					assert((cf.Position - w[J.Head].Position).Magnitude < 0.35, g .. ": the head on its bone")
+				elseif e.Name == "Lantern" then
+					local hand = w[J.RHand].Position
+					assert(hand.Y - cf.Position.Y > 0.25, g .. ": the lantern hangs below his hand")
+					assert((hand - cf.Position).Magnitude < 1.1, g .. ": within reach of it")
+				end
+			end
+		end
+	end
+	-- the scream: the maw opens down his face
+	local shut, open = Skin.maw(0), Skin.maw(1)
+	assert(shut.Y == 1 and open.Y > 8, "the scream opens the maw")
+	assert(Skin.toPose(Skin.sample("Idle", 0, 0, 1, { Scream = 1 }), 1).Maw == 1, "and the pose says so")
 end)
 if ok then
 	print("skin_test: all checks passed")
