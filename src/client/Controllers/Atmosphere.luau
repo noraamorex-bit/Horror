@@ -32,7 +32,72 @@ local LOBBY_VOLUMES = {
 	{ -130, 130, 270, 530 },
 }
 
+-- (v172) the winter event: the storm is snow. Flakes fall in a box that follows the camera outdoors, and in a few
+-- narrow ones along the house's sides, so there's snow past the windows from indoors (never in a room: the box is off then)
+local snow = false
+local flurry: ParticleEmitter? = nil
+local flurryPart: BasePart? = nil
+local BESIDE = {
+	{ -52, 80, -62, -41 }, -- the front yard, past the porch
+	{ -52, 80, 41, 58 },
+	{ -72, -56, -40, 40 }, -- (further off this side: the wind carries it back towards the wall)
+	{ 77, 90, -40, 40 },
+}
+
+local function flakes(size: Vector3, cf: CFrame, rate: number, fall: number): (BasePart, ParticleEmitter)
+	local p = Instance.new("Part")
+	p.Name = "Snow"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = size
+	p.CFrame = cf
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(236, 241, 250))
+	e.LightEmission = 0.25
+	e.LightInfluence = 0.55
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.05), NumberSequenceKeypoint.new(0.92, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	e.Size = NumberSequence.new(0.3, 0.26)
+	e.EmissionDirection = Enum.NormalId.Bottom
+	e.Speed = NumberRange.new(8.5, 12.5)
+	e.Lifetime = NumberRange.new(fall / 12.5, fall / 9)
+	e.SpreadAngle = Vector2.new(16, 16)
+	e.Acceleration = Vector3.new(0.9, 0, 0.5) -- (a wind across the street)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-60, 60)
+	e.Rate = rate
+	e.Parent = p
+	return p, e
+end
+
+local function buildSnow()
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local density = phone and 0.45 or 1
+	local folder = Instance.new("Folder")
+	folder.Name = "ClientRain"
+	folder.Parent = workspace
+	local p, e = flakes(Vector3.new(96, 1, 96), CFrame.new(0, 60, 0), 330 * density, 30)
+	p.Parent = folder
+	flurryPart, flurry = p, e
+	if ctx.Mode ~= "Lobby" then
+		for _, v in BESIDE do
+			local q = flakes(Vector3.new(v[2] - v[1], 1, v[4] - v[3]), CFrame.new((v[1] + v[2]) / 2, 32, (v[3] + v[4]) / 2), math.clamp((v[2] - v[1]) * (v[4] - v[3]) / 24, 30, 110) * density, 31)
+			q.Parent = folder
+		end
+	end
+end
+Atmosphere._snow = function()
+	return snow, flurryPart, flurry
+end
+
 local function buildRain()
+	if snow then
+		buildSnow()
+		return
+	end
 	-- phones get a lighter storm
 	local density = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and 0.45 or 1
 	local folder = Instance.new("Folder")
@@ -151,6 +216,9 @@ local function buildMist()
 	splash.EmissionDirection = Enum.NormalId.Top
 	splash.Rate = UserInputService.TouchEnabled and 70 or 160
 	splash.Parent = splashPart
+	if snow then
+		splash.Rate = 0 -- (snow doesn't splash)
+	end
 end
 
 function Atmosphere.lightning(intensity: number, thunderDelay: number)
@@ -200,6 +268,10 @@ function Atmosphere.lighten()
 end
 
 function Atmosphere.start()
+	local okW, W = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter"))
+	end)
+	snow = okW and W.live(workspace:GetServerTimeNow()) or false
 	buildRain()
 	buildMist()
 	-- (v107) a slow device (client Movement sets LowPerf): a thinner storm
@@ -288,13 +360,19 @@ function Atmosphere.start()
 		muffle.HighGain = inside and -14 or 0
 		muffle.MidGain = inside and -5 or 0
 		if rainSound then
-			rainSound.Volume = ctx.Sounds.volume("Rain", inside and 0.45 or 0.85)
+			rainSound.Volume = snow and 0 or ctx.Sounds.volume("Rain", inside and 0.45 or 0.85)
 		end
 		if rainWindow then
-			rainWindow.Volume = ctx.Sounds.volume("RainWindow", inside and 0.55 or 0)
+			rainWindow.Volume = snow and 0 or ctx.Sounds.volume("RainWindow", inside and 0.55 or 0)
 		end
 		if windSound then
-			windSound.Volume = ctx.Sounds.volume("Wind", inside and 0.1 or 0.25)
+			windSound.Volume = ctx.Sounds.volume("Wind", snow and (inside and 0.24 or 0.5) or (inside and 0.1 or 0.25))
+		end
+		-- the snow falls around whoever's looking; indoors it only falls past the windows
+		if flurryPart and flurry then
+			local at = cam.CFrame.Position + cam.CFrame.LookVector * Vector3.new(26, 0, 26)
+			flurryPart.CFrame = CFrame.new(at.X, cam.CFrame.Position.Y + 20, at.Z)
+			flurry.Enabled = not inside
 		end
 		-- warm indoors (ground floor and upstairs) while the lights are on
 		local floor = inside and ctx.Rooms.floorOf(cam.CFrame.Position)

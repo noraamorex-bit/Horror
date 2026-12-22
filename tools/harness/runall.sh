@@ -1,7 +1,8 @@
 #!/bin/bash
 # full harness suite (except the slow navsim ones); prints the last line of each
 cd "$(dirname "$0")"
-run() { out=$(timeout 600 /root/bin/lune run "$@" 2>&1 | grep -v TextChannels | tail -1); echo "$* :: $out"; }
+# (a test that fails can still print something after its FAIL line: that line wins)
+run() { all=$(timeout 600 /root/bin/lune run "$@" 2>&1 | grep -v TextChannels); bad=$(echo "$all" | grep -m1 " FAIL"); echo "$* :: ${bad:-$(echo "$all" | tail -1)}"; }
 for t in *_test.luau; do
   case $t in navgrid_test.luau|navai_test.luau) continue;; esac
   case $t in

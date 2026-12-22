@@ -52,6 +52,12 @@ function World.build()
 	if ctx.Halloween then
 		ctx.Halloween.place(f)
 	end
+	-- the winter event: snow outside, the tree in the living room, tonight's presents
+	if ctx.Winter then
+		for _, p in ctx.Winter.build(f) do
+			table.insert(refs.Dressing, p)
+		end
+	end
 	-- last: pull apart any surfaces that would flicker against each other
 	Depth.resolve(f)
 	-- nicer Creator Store models for the small props, loaded in the background

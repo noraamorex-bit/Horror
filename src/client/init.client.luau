@@ -16,6 +16,7 @@ ctx.Remotes = require(Shared.Remotes)
 ctx.Rooms = require(Shared.Rooms)
 ctx.Sounds = require(Shared.Sounds)
 ctx.Story = require(Shared.Story)
+require(Shared.Winter).apply(ctx.Story)
 ctx.Util = require(Shared.Util)
 ctx.WeaponFit = require(Shared.WeaponFit)
 ctx.CreaturePose = require(Shared.CreaturePose)
@@ -31,7 +32,7 @@ end
 ctx.Mode = mode
 
 local ORDER = if mode == "Lobby"
-	then { "UI", "ChatDodge", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "LobbyHub", "Admin", "Diagnostics", "ChatTags", "Creature", "Friends" }
+	then { "UI", "ChatDodge", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "Winter", "LobbyHub", "Admin", "Diagnostics", "ChatTags", "Creature", "Friends" }
 	else {
 		"UI", "ChatDodge", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Settings", "Atmosphere", "Dread", "Acoustics", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Troll", "Starter", "Gear", "NightVision",
 		"Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Diagnostics", "ChatTags",

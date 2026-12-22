@@ -1,4 +1,6 @@
+-- lune run dump_lobby.luau <out.json>
 local H = require("./env")
+local process = require("@lune/process")
 local roblox = H.roblox
 local ok, err = pcall(function()
 	local S = H.services
@@ -15,7 +17,7 @@ local ok, err = pcall(function()
 	local Lobby = H.load("Server/Lobby/LobbyServer")
 	Lobby.run(ctx)
 	local lobby = H.unwrap(H.workspaceRoot):FindFirstChild("Lobby")
-	require("./dump")(lobby, "../render/lobby.json")
+	require("./dump")(lobby, process.args[1] or "../render/lobby.json")
 end)
 print(ok and "LOBBY DUMP OK" or ("FAIL " .. tostring(err)))
 for _, e in H.errors do print(e) end

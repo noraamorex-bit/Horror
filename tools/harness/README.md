@@ -68,3 +68,7 @@ Extra harness checks (run with the lune harness, `env.luau` from the scratch har
   house's furniture; every stand-in has a Props entry; under 1,200 parts.
 - `env.luau` loads the code of the checkout it's run from (`tools/harness` inside it), so a git
   worktree tests its own changes.
+- `endless_test.luau`: ENDLESS: locked until you've finished a night, no way out, levels, supplies, captures, the revive, the pay.
+- `winter_test.luau`: the winter event: no rain left in the Story, presents (saved, merged, the rewards, one a day in the lobby), the snow and
+  what it leaves alone, the snowman's moves, the lights at the blackout, and nothing at all once it's over. dress, navai, leap, night and
+  zfight tests build the house with the event on. `stage_dump.luau <out> plain` leaves it out.

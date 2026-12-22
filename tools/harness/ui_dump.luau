@@ -49,7 +49,7 @@ ctx.Remotes = setmetatable({}, { __index = function(t, k)
 	rawset(t, k, r)
 	return r
 end })
-local ORDER = LOBBY and { "UI", "ChatDodge", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "LobbyHub" } or { "UI", "ChatDodge", "Input", "Notice", "Social", "Thoughts", "Effects", "Atmosphere", "Dread", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Starter", "Gear", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Intro", "Vote", "Friends", "Settings", "TVVoice", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Admin" }
+local ORDER = LOBBY and { "UI", "ChatDodge", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "Winter", "LobbyHub" } or { "UI", "ChatDodge", "Input", "Notice", "Social", "Thoughts", "Effects", "Atmosphere", "Dread", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Starter", "Gear", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Intro", "Vote", "Friends", "Settings", "TVVoice", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Admin" }
 local mods = {}
 for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 ctx.LobbyHubMod = mods.LobbyHub
@@ -80,6 +80,8 @@ if LOBBY then
 	elseif SCENE == "lobby_back" then
 		player:SetAttribute("StatNights", 6)
 		player:SetAttribute("StatEscapes", 2)
+		player:SetAttribute("StatEndless", 254)
+		player:SetAttribute("PresentDay", -1)
 		player:SetAttribute("Eco", '{"Daily":{"CanClaim":true},"Quests":[{"Text":"Survive a night","Progress":0,"Goal":1,"Coins":60,"Done":false}]}')
 		H.task.spawn(ctx.LobbyHubMod.welcomeBack)
 	elseif SCENE == "lobby_store" then
@@ -191,7 +193,23 @@ elseif SCENE == "captured" then
 	player:SetAttribute("Captured", true)
 	R.Notify.OnClientEvent:Fire("He's got you. STRUGGLE to get free, or wait for a friend.", "danger")
 end
-if SCENE == "card" or SCENE == "card_dead" then
+if SCENE == "vote" then
+	player:SetAttribute("StatNights", 6)
+	player:SetAttribute("StatEscapes", 2)
+	player:SetAttribute("StatEndless", 254)
+	R.Vote.OnClientEvent:Fire({ Normal = 1, Hard = 0, Nightmare = 0, Endless = 1, Total = 3, Left = 12, Mine = "Endless", CanSkip = true, Skip = 1, SkipNeed = 3 })
+elseif SCENE == "endless" then
+	player:SetAttribute("StatEndless", 254)
+	local ws = H.unwrap(H.workspaceRoot)
+	ws:SetAttribute("Endless", true)
+	ws:SetAttribute("EndlessLevel", 3)
+	ws:SetAttribute("EndlessStart", os.time() - 123)
+elseif SCENE == "card_endless" then
+	mods.Ending._showCard({
+		Headline = "3:47", Good = false, Line = "He got you on level 6.", Endless = { Seconds = 227, Text = "3:47", Level = 6, Best = 254, NewBest = false, Supplies = 2, World = 611 }, ReturnToLobby = true, RestartIn = 35,
+		Coins = { Total = 68, Lines = { { "Lasted 3:47", 38 }, { "Supplies x2", 30 } }, Balance = 1240, LevelBefore = 4, Level = 4, XP = 30, XPNext = 400, Gifts = { Tonight = 2, Total = 7, Next = "First Snow", NextAt = 10 } },
+	})
+elseif SCENE == "card" or SCENE == "card_dead" then
 	-- the result card after a night, as the server sends it (a win; or dead, with the revive offer)
 	local dead = SCENE == "card_dead"
 	mods.Ending._showCard({

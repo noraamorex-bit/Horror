@@ -195,7 +195,7 @@ function Escape.policeArrive()
 			task.wait(0.35)
 		end
 	end)
-	ctx.Remotes.Notify:FireAllClients("Red and blue light, through the rain.", "objective")
+	ctx.Remotes.Notify:FireAllClients(require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter")).text("Red and blue light, through the rain."), "objective")
 	local target = ctx.Layout.Outside.PoliceStop + Vector3.new(0, 2.5, 0)
 	local value = Instance.new("CFrameValue")
 	value.Value = CFrame.new(start)
@@ -675,6 +675,10 @@ function Escape.setupGarageDoor(door: BasePart, button: BasePart, cord: BasePart
 			ctx.Audio.caption("Nothing. The opener has no power. (There's a manual release cord on the rail.)", nil, nil, { player })
 			return
 		end
+		if ctx.Endless and ctx.Endless.active() then
+			ctx.Audio.caption(ctx.Story.Endless.Nailed, nil, nil, { player })
+			return
+		end
 		setOpen(not state.GarageOpen, 6)
 		ctx.Audio.playAt("GarageMotor", door.Position)
 		ctx.Noise.emit(door.Position, ctx.Config.Noise.GarageMotor, "Garage", player)
@@ -686,6 +690,10 @@ function Escape.setupGarageDoor(door: BasePart, button: BasePart, cord: BasePart
 		Distance = 9,
 	}, function(player)
 		if state.GarageOpen then
+			return
+		end
+		if ctx.Endless and ctx.Endless.active() then
+			ctx.Audio.caption(ctx.Story.Endless.Nailed, nil, nil, { player })
 			return
 		end
 		setOpen(true, 2.5)
@@ -774,7 +782,7 @@ function Escape.setupCar(carModel: Model, driverDoor: BasePart, seats: { Seat })
 		end
 		local act = ctx.Director.getAct()
 		if act ~= "SomeoneElse" and act ~= "Guest" then
-			ctx.Audio.caption("You have your learner's permit and a flood warning. Not tonight. Not unless you have to.", nil, nil, { player })
+			ctx.Audio.caption(require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter")).text("You have your learner's permit and a flood warning. Not tonight. Not unless you have to."), nil, nil, { player })
 			return
 		end
 		if not Escape.exitsOpen() then

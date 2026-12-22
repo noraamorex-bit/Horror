@@ -43,6 +43,16 @@ local ok, err = pcall(function()
 	assert(Stats.recordWin(p, 359) == true and p:GetAttribute("StatBest") == 359, "and under 6:00 counts too")
 	ctx.Director = nil
 	print("fastest ok")
+	-- ENDLESS (v172): the longest you lasted; only longer replaces it, a pass-panel night never counts
+	assert(p:GetAttribute("StatEndless") == nil or p:GetAttribute("StatEndless") == 0, "no record yet")
+	assert(Stats.recordEndless(p, 185.6) == true and p:GetAttribute("StatEndless") == 185, "the first is the record")
+	assert(Stats.recordEndless(p, 120) == false and p:GetAttribute("StatEndless") == 185, "shorter keeps it")
+	assert(Stats.recordEndless(p, 402) == true and p:GetAttribute("StatEndless") == 402, "longer beats it")
+	assert(Stats.recordEndless(p, 0) == false and Stats.recordEndless(p, "x") == false, "junk ignored")
+	ctx.Admin = { uncredited = function() return true end }
+	assert(Stats.recordEndless(p, 9999) == false and p:GetAttribute("StatEndless") == 402, "not on an admin panel night")
+	ctx.Admin = nil
+	print("endless ok")
 	-- out early (escaped while friends play on): the night counts now, and only once
 	local n0 = p:GetAttribute("StatNights")
 	local e0 = p:GetAttribute("StatEscapes")

@@ -18,6 +18,7 @@ local board = nil -- OrderedDataStore: nights survived, for the lobby leaderboar
 local fastBoard = nil -- OrderedDataStore: fastest win in seconds (lowest first; personal bests only since v126)
 -- (v126, the owner: "Why is the leaderboard only till 6:00 there's so many people with that": no night can end before the
 -- minimum night length, so every winner tied at the floor. The second sign ranks levels instead: XP = coins earned playing)
+local endlessBoard = nil -- OrderedDataStore: longest ENDLESS run, seconds, highest first (v172)
 local levelBoard = nil -- OrderedDataStore: coins earned playing (XP), highest first
 local levelWritten: { [number]: { V: number, T: number } } = {}
 
@@ -114,6 +115,7 @@ local function mirror(player: Player)
 	player:SetAttribute("StatBeam", beam)
 	player:SetAttribute("StatBest", d.Best > 0 and d.Best or nil)
 	player:SetAttribute("StatTips", d.Tips)
+	player:SetAttribute("StatEndless", (d.Endless or 0) > 0 and d.Endless or nil)
 	player:SetAttribute("ReviveCredits", d.ReviveCredits > 0 and d.ReviveCredits or nil)
 	player:SetAttribute("MonsterCredits", (d.MonsterCredits or 0) > 0 and d.MonsterCredits or nil)
 	player:SetAttribute("RocketCredits", (d.RocketCredits or 0) > 0 and d.RocketCredits or nil)
@@ -153,6 +155,7 @@ local function load(player: Player)
 			d.Referred = data.Referred == true
 			d.Beam = type(data.Beam) == "string" and data.Beam or "Classic"
 			d.Best = validBest(data.Best)
+			d.Endless = math.max(0, math.floor(tonumber(data.Endless) or 0))
 			d.ReviveCredits = math.max(0, math.floor(tonumber(data.ReviveCredits) or 0))
 			d.MonsterCredits = math.max(0, math.floor(tonumber(data.MonsterCredits) or 0))
 			d.RocketCredits = math.max(0, math.floor(tonumber(data.RocketCredits) or 0))
@@ -216,6 +219,7 @@ local function save(userId: number)
 						end
 						return math.max(a, b)
 					end)(),
+					Endless = math.max(tonumber(old.Endless) or 0, d.Endless or 0),
 					Settings = d.Settings,
 					ReviveCredits = d.ReviveCredits,
 					MonsterCredits = d.MonsterCredits,
@@ -449,6 +453,36 @@ function Stats.recordWin(player: Player, seconds: number): boolean
 					old = tonumber(old)
 					if old and old > 0 and old <= seconds then
 						return nil -- (keep the faster time already there)
+					end
+					return seconds
+				end)
+			end)
+		end)
+	end
+	return true
+end
+
+-- (v172) ENDLESS: how long they lasted. Their record, and the lobby's board. True for a new record
+function Stats.recordEndless(player: Player, seconds: number): boolean
+	local d = cache[player.UserId]
+	seconds = math.floor(tonumber(seconds) or 0)
+	if not d or seconds <= 0 or (ctx.Config and ctx.Config.Debug) or (ctx.Admin and ctx.Admin.uncredited(player)) then
+		return false
+	end
+	if seconds <= (d.Endless or 0) then
+		return false
+	end
+	d.Endless = seconds
+	mirror(player)
+	save(player.UserId)
+	if endlessBoard and not offBoards(player.UserId) then
+		local userId = player.UserId
+		task.spawn(function()
+			pcall(function()
+				endlessBoard:UpdateAsync("u" .. userId, function(old)
+					old = tonumber(old)
+					if old and old >= seconds then
+						return nil
 					end
 					return seconds
 				end)
@@ -769,6 +803,10 @@ function Stats.init(c)
 		return DataStoreService:GetOrderedDataStore("TopEarned_v1")
 	end)
 	levelBoard = ok5 and lds or nil
+	local ok6, eds = pcall(function()
+		return DataStoreService:GetOrderedDataStore("Endless_v1")
+	end)
+	endlessBoard = ok6 and eds or nil
 	local ok4, gds = pcall(function()
 		return DataStoreService:GetDataStore("Global_v1")
 	end)
@@ -796,7 +834,7 @@ local names: { [number]: string } = {}
 function Stats.top(n: number, which: string?)
 	local out = {}
 	local fastest = which == "Fastest"
-	local store_ = if fastest then fastBoard elseif which == "Level" then levelBoard else board
+	local store_ = if fastest then fastBoard elseif which == "Level" then levelBoard elseif which == "Endless" then endlessBoard else board
 	if not store_ then
 		return out
 	end

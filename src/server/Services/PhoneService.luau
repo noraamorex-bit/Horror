@@ -117,7 +117,7 @@ end
 
 local function canCall911(): boolean
 	local act = ctx.Director and ctx.Director.getAct()
-	return act == "SomeoneElse" or act == "Guest"
+	return (act == "SomeoneElse" or act == "Guest") and not workspace:GetAttribute("Endless")
 end
 
 -- start a 911 call on your cell (it connects only where there's a bar of signal)

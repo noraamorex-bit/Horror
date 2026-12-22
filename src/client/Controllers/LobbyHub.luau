@@ -95,6 +95,10 @@ local function backLines(player: Player): { string }
 		return HttpService:JSONDecode(eco)
 	end)
 	if ok and type(data) == "table" then
+		-- (v172) the winter event: the present under the tree
+		if ctx and ctx.Winter and ctx.Winter.waiting() then
+			table.insert(lines, "<font color=\"#b0dcff\"><b>🎁 TODAY'S PRESENT</b></font> is under the big tree")
+		end
 		if type(data.Daily) == "table" and data.Daily.CanClaim then
 			table.insert(lines, "<b>DAILY REWARD</b> ready: tap 🎁 on the right")
 		end
@@ -113,12 +117,18 @@ local function backLines(player: Player): { string }
 			table.insert(lines, string.format("<font color=\"#ffcd5a\"><b>CODE %s</b></font>  +%d coins and a title: tap 🎟️", c.Code, c.Coins or 0))
 		end
 	end
+	-- (v172) ENDLESS: the new mode, or the record to beat
+	if (tonumber(player:GetAttribute("StatNights")) or 0) >= 1 and #lines < 5 then
+		local best = tonumber(player:GetAttribute("StatEndless")) or 0
+		table.insert(lines, best > 0 and string.format("<b>ENDLESS</b>: your record is <b>%d:%02d</b>. Beat it", best // 60, best % 60)
+			or "NEW: <b>ENDLESS</b>. No police, no way out. How long can you last?")
+	end
 	if (tonumber(player:GetAttribute("StatEscapes")) or 0) >= 1 and #lines < 5 then
 		table.insert(lines, "<b>NIGHTMARE</b> is open to you: vote for it in the house, 2x coins")
 	end
 	-- (v141) survived one: a like, please (likes decide how often Roblox shows the game to others)
 	if (tonumber(player:GetAttribute("StatEscapes")) or 0) >= 1 and #lines < 5 then
-		table.insert(lines, "<font color=\"#ffcd5a\"><b>👍 LIKE</b></font> the game on its page: new codes at 50 likes")
+		table.insert(lines, "<font color=\"#ffcd5a\"><b>👍 LIKE</b></font> the game on its page: new codes at 250 likes")
 	end
 	return lines
 end

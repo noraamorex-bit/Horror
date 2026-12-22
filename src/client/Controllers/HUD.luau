@@ -746,10 +746,20 @@ local function update()
 	local clockBox = clockLabel.Parent :: GuiObject
 	clockBox.Visible = clockLabel.Visible or actLabel.Visible
 
+	-- (v172) ENDLESS: how long you've lasted, and how bad he is by now
+	local endlessStart = workspace:GetAttribute("EndlessStart")
+	if act == "Guest" and type(endlessStart) == "number" then
+		actLabel.Text = "ENDLESS  ·  LEVEL " .. tostring(workspace:GetAttribute("EndlessLevel") or 1)
+	end
+
 	-- police ETA (v125: then the last run for the front door, before the police come in)
 	local eta = workspace:GetAttribute("PoliceETA")
 	local finalEnd = workspace:GetAttribute("FinalRunEnd")
-	if type(finalEnd) == "number" then
+	if type(endlessStart) == "number" and not workspace:GetAttribute("EndingActive") then
+		local s = tonumber(player:GetAttribute("EndlessTime")) or math.max(0, workspace:GetServerTimeNow() - endlessStart)
+		local best = tonumber(player:GetAttribute("StatEndless")) or 0
+		etaLabel.Text = ctx.Util.formatSeconds(s) .. (best > 0 and (s > best and "  ★ RECORD" or ("  /  " .. ctx.Util.formatSeconds(best))) or "")
+	elseif type(finalEnd) == "number" then
 		local left = math.max(0, finalEnd - workspace:GetServerTimeNow())
 		etaLabel.Text = "GET OUT  " .. ctx.Util.formatSeconds(left)
 		local whole = math.ceil(left)

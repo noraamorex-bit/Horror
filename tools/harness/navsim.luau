@@ -310,7 +310,7 @@ local NavGrid
 function Sim.bodyBlocked(c, h, skip)
 	local hit = nil
 	candidates(c.X - h.X, c.X + h.X, c.Z - h.Z, c.Z + h.Z, function(rec)
-		if hit or rec.gone or not rec.collide or rec.group == "Doors" or rec.group == "Intruder" or (skip and skip[rec.id]) then return end
+		if hit or rec.gone or not rec.collide or rec.group == "Doors" or rec.group == "Intruder" or rec.group == "IntruderGhost" or (skip and skip[rec.id]) then return end
 		if rec.maxx >= c.X - h.X and rec.minx <= c.X + h.X and rec.maxy >= c.Y - h.Y and rec.miny <= c.Y + h.Y
 			and rec.maxz >= c.Z - h.Z and rec.minz <= c.Z + h.Z then
 			if NavGrid.boxHitsPart(c, h, rec.cf, rec.size) then hit = rec end
@@ -377,8 +377,26 @@ function Sim.step(dt)
 					local stepLen = math.min(speed * dt, to.Magnitude)
 					local dir = to.Unit
 					local half = V(1, 1, 1)
+					-- (v172) Roblox's Humanoid forces CanCollide back on for the Head, UpperTorso and LowerTorso every
+					-- frame, whatever the script set: only a collision group that hits nothing keeps them out of it.
+					-- (v171 and before: his head at 8.5-9.8 studs hit every 9.5 door frame, ~16 wedges a night live)
+					if w.Forced == nil then
+						w.Forced = {}
+						local real = H.unwrap(w.Model)
+						for _, n in { "Head", "UpperTorso", "LowerTorso" } do
+							local b = real:FindFirstChild(n)
+							if b and b.CollisionGroup ~= "IntruderGhost" then
+								local s = b.Size
+								table.insert(w.Forced, { V(0, b.CFrame.Position.Y - root.CFrame.Position.Y, 0), V(math.max(s.X, s.Z) / 2, s.Y / 2, math.max(s.X, s.Z) / 2) })
+							end
+						end
+					end
 					local function free(at)
-						return not Sim.bodyBlocked(at, half, w.Skip)
+						if Sim.bodyBlocked(at, half, w.Skip) then return false end
+						for _, f in w.Forced do
+							if Sim.bodyBlocked(at + f[1], f[2], w.Skip) then return false end
+						end
+						return true
 					end
 					local tries = { dir * stepLen, V(dir.X * stepLen, 0, 0), V(0, 0, dir.Z * stepLen) }
 					for _, mv in tries do

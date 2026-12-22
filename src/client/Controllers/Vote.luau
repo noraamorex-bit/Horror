@@ -1,7 +1,8 @@
 --[[
-	Vote — the CHOOSE MODE screen before the night: NORMAL, HARD or NIGHTMARE, everyone votes, the
+	Vote — the CHOOSE MODE screen before the night: NORMAL, HARD, NIGHTMARE or ENDLESS, everyone votes, the
 	counts update live, a countdown runs. The most votes wins (a tie goes to the easier one).
 	NIGHTMARE (v103) is locked until you've finished a night: caught once and you're dead, 2x coins.
+	ENDLESS (v172) too: no police, no way out, he gets worse; how long you lasted is your record.
 
 	The four roles and what each starts with show here for everyone (Story.Roles Gear); owners of
 	the "pick your role" pass tap one to play it tonight, anyone else gets the pass offered.
@@ -35,11 +36,13 @@ local lastBeep = -1
 local closing: thread? = nil
 
 local MODES = {
-	{ Key = "Normal", Text = "NORMAL", Size = 46, Sub = "The way the night is meant to be.", Color = Color3.fromRGB(245, 245, 245) },
-	{ Key = "Hard", Text = "HARD", Size = 46, Sub = "Faster, smarter, angrier. Batteries die sooner. Help takes longer.", Color = Color3.fromRGB(235, 45, 45) },
-	{ Key = "Nightmare", Text = "NIGHTMARE", Size = 30, Sub = "Caught once = dead. Almost as fast as your sprint. 2× COINS.", Color = Color3.fromRGB(150, 10, 20) },
+	{ Key = "Normal", Text = "NORMAL", Size = 34, Sub = "The way the night is meant to be.", Color = Color3.fromRGB(245, 245, 245) },
+	{ Key = "Hard", Text = "HARD", Size = 38, Sub = "Faster, smarter, angrier. Batteries die sooner. Help takes longer.", Color = Color3.fromRGB(235, 45, 45) },
+	{ Key = "Nightmare", Text = "NIGHTMARE", Size = 25, Sub = "Caught once = dead. Almost as fast as your sprint. 2× COINS.", Color = Color3.fromRGB(150, 10, 20) },
+	{ Key = "Endless", Text = "ENDLESS", Size = 30, Sub = "No police. No way out. How long can you last?", Color = Color3.fromRGB(255, 186, 72) },
 }
-local NIGHTMARE_LOCKED = "🔒 Finish a night first to unlock."
+local LOCKED = "🔒 Finish a night first to unlock."
+local NEEDS_NIGHT = { Nightmare = true, Endless = true }
 
 -- (NIGHTMARE: only once you've finished a night; the server checks too)
 local function nightmareOpen(): boolean
@@ -86,12 +89,14 @@ local function render(payload)
 		b.Stroke.Transparency = picked and 0 or 0.55
 		b.Frame.BackgroundTransparency = picked and 0.55 or 0.8
 	end
-	footer.Text = string.format("%d / %d voted", (payload.Normal or 0) + (payload.Hard or 0) + (payload.Nightmare or 0), payload.Total or #Players:GetPlayers())
-	local nm = boxes.Nightmare
-	if nm then
-		local sub = nm.Frame:FindFirstChild("Sub") :: TextLabel?
+	footer.Text = string.format("%d / %d voted", (payload.Normal or 0) + (payload.Hard or 0) + (payload.Nightmare or 0) + (payload.Endless or 0), payload.Total or #Players:GetPlayers())
+	local best = tonumber(player:GetAttribute("StatEndless")) or 0
+	for _, m in MODES do
+		local sub = NEEDS_NIGHT[m.Key] and boxes[m.Key].Frame:FindFirstChild("Sub") :: TextLabel?
 		if sub then
-			sub.Text = nightmareOpen() and MODES[3].Sub or NIGHTMARE_LOCKED
+			sub.Text = not nightmareOpen() and LOCKED
+				or (m.Key == "Endless" and best > 0 and "No police. No way out. Your record: " .. ctx.Util.formatSeconds(best))
+				or m.Sub
 		end
 	end
 	-- skip the build-up (only offered when everyone has played a night before)
@@ -149,13 +154,13 @@ local function close(result: string?, skip: boolean?)
 				m = mm
 			end
 		end
-		title.Text = m.Text .. " MODE"
+		title.Text = m.Key == "Endless" and "ENDLESS" or m.Text .. " MODE"
 		title.TextColor3 = m.Color
 		for _, mm in MODES do
 			boxes[mm.Key].Frame.Active = false
 			boxes[mm.Key].Frame.Visible = mm.Key == result
 		end
-		footer.Text = result == "Nightmare" and "Don't get caught. Not even once." or (result == "Hard" and "Good luck." or "Stay quiet. Stay together.")
+		footer.Text = result == "Endless" and "Every door is nailed shut. Last as long as you can." or result == "Nightmare" and "Don't get caught. Not even once." or (result == "Hard" and "Good luck." or "Stay quiet. Stay together.")
 		if skip then
 			footer.Text = "Skipping to the blackout."
 		end
@@ -198,8 +203,8 @@ local function build()
 	UI.new("UIStroke", { Thickness = 3, Color = Color3.new(0, 0, 0), Parent = title })
 
 	local row = UI.new("Frame", { Size = UDim2.new(1, 0, 0, 190), BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 5, Parent = col })
-	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 26), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
-	local W = 236
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+	local W = 181
 	for i, m in MODES do
 		local b = UI.new("TextButton", {
 			Name = m.Key,
@@ -219,12 +224,12 @@ local function build()
 		local name = UI.label({ Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 56), Text = m.Text, Font = Enum.Font.Arcade, TextSize = m.Size, TextColor3 = textColor, ZIndex = 6, Parent = b })
 		UI.new("UIStroke", { Thickness = 2, Color = Color3.new(0, 0, 0), Parent = name })
 		local count = UI.label({ Position = UDim2.fromOffset(0, 82), Size = UDim2.new(1, 0, 0, 36), Text = "(0)", Font = Enum.Font.Arcade, TextSize = 34, TextColor3 = textColor, ZIndex = 6, Parent = b })
-		UI.label({ Name = "Sub", Position = UDim2.new(0, 12, 0, 122), Size = UDim2.new(1, -24, 0, 60), Text = m.Sub, TextSize = 15, TextWrapped = true, TextColor3 = UI.Color.Dim, ZIndex = 6, Parent = b })
+		UI.label({ Name = "Sub", Position = UDim2.new(0, 12, 0, 122), Size = UDim2.new(1, -24, 0, 60), Text = m.Sub, TextSize = 14, TextWrapped = true, TextColor3 = Color3.fromRGB(214, 208, 198), ZIndex = 6, Parent = b })
 		b.Activated:Connect(function()
 			if not open or not b.Active then
 				return
 			end
-			if m.Key == "Nightmare" and not nightmareOpen() then
+			if NEEDS_NIGHT[m.Key] and not nightmareOpen() then
 				ctx.Effects.playSound("UIClick", nil, { Caption = false })
 				return
 			end

@@ -177,6 +177,8 @@ Config.Intruder = {
 	SenseHoming = 10,
 	-- (v148) seen by the one he's about to run at: he stops dead and stares at them this long first (10-70 studs)
 	GlareFor = 1.3,
+	GlareSpot = 20, -- (v172) spotting someone from farther than this, he stares first...
+	GlareEvery = 45, -- ...at most this often for one player
 	-- (v127, the owner: "Make him constantly run after someone") between those, he never just patrols: with
 	-- nothing else to do he's running after one of you again within PursueGap s, keeping on the same one for
 	-- up to PursueFor s (re-aiming as they move), then the one he went for longest ago. Hiding: he runs to
@@ -440,6 +442,28 @@ Config.Help = {
 	FinalRunGrace = 3, -- seconds after the door opens before he starts going for you
 }
 
+-- ENDLESS (v172, EndlessService): no police, no way out, he gets worse. For players who've finished a night
+Config.Endless = {
+	Grace = 12, -- seconds of dark before he comes
+	LevelTime = 45, -- a level every this many seconds
+	TopLevel = 10, -- by this level his numbers are NIGHTMARE's (level 1: Normal's)
+	TiedTime = 45, -- tied up this long: he comes back for you
+	SupplyFirst = 6,
+	SupplyEvery = 28,
+	MaxOut = 2, -- supplies waiting in the house at once
+	SupplyCoins = 6,
+	OpenNoise = 16, -- how far a supply box being opened is heard
+	Loot = {
+		{ Item = "EnergyDrink", Weight = 30 },
+		{ Item = "Firecracker", Weight = 28 },
+		{ Item = "PepperSpray", Weight = 24 },
+		{ Item = "Taser", Weight = 13 },
+		{ Item = "Rocket", Weight = 5 },
+	},
+	-- over his numbers at every level: a rescue buys seconds here, not a minute and a half
+	Intruder = { FreedGrace = 14, FreedLeaveAlone = 0, CaptiveGrace = 14, RetreatAfterCapture = 5, SenseFirst = 2 },
+}
+
 -- The Director: tension ceilings per act, seconds between scheduled events, storm cadence
 Config.Director = {
 	Ceiling = { Evening = 25, SmallThings = 65, SomeoneElse = 85, Guest = 100 },
@@ -451,6 +475,8 @@ Config.Director = {
 		Guest = { 45, 80 },
 	},
 	TensionDecay = 0.5, -- per second
+	-- (v172: 35; the logs: most who gave up on the blackout did it 20-80 s in, in the dark with nothing happening yet)
+	HuntDelay = 15, -- seconds from the blackout to the hunt
 	Lightning = { 20, 50 },
 	SmallThingsQuiet = 40, -- act II ends (after Min) once tension falls below this
 	BeatSpacing = 30, -- (v139: 25) a scripted scare waits this long after the last one (one thing at a time) (v126: 35)

@@ -125,7 +125,14 @@ end
 -- can someone who arrives now still join this night? The first two acts, until bedtime (the
 -- blackout comes soon after): late arrivals from the lobby (MatchService) and friends who follow
 function Director.lateJoinOpen(): boolean
+	if state.Endless then
+		return false
+	end
 	return state.Act == "Evening" or (state.Act == "SmallThings" and not state.BedtimeGiven and not state.SkipToBlackout)
+end
+
+function Director.isEndless(): boolean
+	return state.Endless == true
 end
 
 function Director.elapsedSeconds(): number
@@ -456,14 +463,17 @@ function Director.enterLobby()
 	workspace:SetAttribute("Difficulty", nil)
 	workspace:SetAttribute("AdminUsed", nil) -- (an admin panel pass night: AdminService.uncredited)
 	workspace:SetAttribute("Nightmare", nil)
+	workspace:SetAttribute("EndlessNight", nil)
 	workspace:SetAttribute("Act", "Lobby")
 	workspace:SetAttribute("ClockMinutes", ctx.Config.ClockStartMinutes)
 	broadcastLobby()
 end
 
-local function startGame(skipToBlackout: boolean?)
+local function startGame(skipToBlackout: boolean?, endless: boolean?)
 	state.Countdown = nil
-	state.SkipToBlackout = skipToBlackout == true
+	state.Endless = endless == true
+	workspace:SetAttribute("EndlessNight", endless == true or nil)
+	state.SkipToBlackout = skipToBlackout == true or endless == true
 	local participants = {}
 	for _, p in Players:GetPlayers() do
 		if #participants < ctx.Config.MaxPlayers and not p:GetAttribute("Leaving") then
@@ -512,7 +522,12 @@ local function startGame(skipToBlackout: boolean?)
 		ctx.Remotes.Intro:FireClient(p)
 	end
 	Director.startAct("Evening")
-	if state.SkipToBlackout then
+	if state.Endless then
+		-- (v172) ENDLESS: straight into the dark with him, no police, no way out
+		state.OkaforCalled = true
+		ctx.Endless.begin()
+		Director.startAct("Guest")
+	elseif state.SkipToBlackout then
 		-- they've seen the cozy part: straight to the night going wrong
 		Director.logTruthRaw("You skipped ahead to the blackout.")
 		Director.startAct("SomeoneElse")
@@ -523,8 +538,8 @@ end
 -- The difficulty vote: NORMAL, HARD or NIGHTMARE (v103: only for players who've finished a night),
 -- before the night starts (Config.Difficulty)
 ---------------------------------------------------------------------------
-local function tally(): (number, number, number, number)
-	local normal, hard, nightmare = 0, 0, 0
+local function tally(): (number, number, number, number, number)
+	local normal, hard, nightmare, endless = 0, 0, 0, 0
 	local v = state.Vote
 	for p, choice in (v and v.Votes) or {} do
 		if p.Parent then
@@ -532,16 +547,21 @@ local function tally(): (number, number, number, number)
 				hard += 1
 			elseif choice == "Nightmare" then
 				nightmare += 1
+			elseif choice == "Endless" then
+				endless += 1
 			else
 				normal += 1
 			end
 		end
 	end
-	return normal, hard, #Players:GetPlayers(), nightmare
+	return normal, hard, #Players:GetPlayers(), nightmare, endless
 end
 
 -- the most votes wins; a tie goes to the easier one
-local function voteWinner(normal: number, hard: number, nightmare: number): string
+local function voteWinner(normal: number, hard: number, nightmare: number, endless: number): string
+	if endless > hard and endless > normal and endless > nightmare then
+		return "Endless"
+	end
 	if nightmare > hard and nightmare > normal then
 		return "Nightmare"
 	end
@@ -590,7 +610,7 @@ local function sendVote(target: Player?)
 	if not v then
 		return
 	end
-	local normal, hard, total, nightmare = tally()
+	local normal, hard, total, nightmare, endless = tally()
 	local left = math.max(0, v.Ends - os.clock())
 	for _, p in target and { target } or Players:GetPlayers() do
 		ctx.Remotes.Vote:FireClient(p, {
@@ -598,6 +618,7 @@ local function sendVote(target: Player?)
 			Normal = normal,
 			Hard = hard,
 			Nightmare = nightmare,
+			Endless = endless,
 			Total = total,
 			Mine = v.Votes[p],
 			CanSkip = v.CanSkip or nil,
@@ -625,27 +646,27 @@ local function voteTick(): boolean
 		if os.clock() >= v.StartAt then
 			local skip = v.SkipResult == true
 			state.Vote = nil
-			startGame(skip)
+			startGame(skip, v.Result == "Endless")
 		end
 		return true
 	end
-	local normal, hard, total, nightmare = tally()
+	local normal, hard, total, nightmare, endless = tally()
 	if total == 0 then
 		state.Vote = nil -- everyone left: back to waiting
 		return false
 	end
-	if os.clock() < v.Ends and normal + hard + nightmare < total then
+	if os.clock() < v.Ends and normal + hard + nightmare + endless < total then
 		sendVote()
 		return true
 	end
 	-- the most votes wins (a tie goes to the easier one)
-	local diff = voteWinner(normal, hard, nightmare)
-	setDifficulty(diff)
+	local diff = voteWinner(normal, hard, nightmare, endless)
+	setDifficulty(diff == "Endless" and "Normal" or diff) -- (ENDLESS sets his numbers itself, level by level)
 	v.Result = diff
-	v.SkipResult = skipWins(total)
+	v.SkipResult = diff ~= "Endless" and skipWins(total)
 	v.StartAt = os.clock() + 2
 	for _, p in Players:GetPlayers() do
-		ctx.Remotes.Vote:FireClient(p, { Result = diff, Normal = normal, Hard = hard, Nightmare = nightmare, Total = total, Skip = v.SkipResult or nil })
+		ctx.Remotes.Vote:FireClient(p, { Result = diff, Normal = normal, Hard = hard, Nightmare = nightmare, Endless = endless, Total = total, Skip = v.SkipResult or nil })
 	end
 	return true
 end
@@ -779,7 +800,9 @@ function Director.startAct(name: string, cause: Player?)
 	end
 	local card = ctx.Story.Chapters[name]
 	local skipping = name == "Evening" and state.SkipToBlackout
-	if card and not skipping then
+	if state.Endless and name == "Guest" then
+		ctx.Remotes.Chapter:FireAllClients(ctx.Story.Endless.Card.Title, ctx.Story.Endless.Card.Sub)
+	elseif card and not skipping then
 		ctx.Remotes.Chapter:FireAllClients(card.Title, card.Sub)
 	end
 	ctx.Escape.refreshLandline()
@@ -1046,6 +1069,9 @@ function Director.startAct(name: string, cause: Player?)
 				lightsOut()
 			end
 		end)
+	elseif name == "Guest" and state.Endless then
+		ctx.Objectives.set({ "Endless" })
+		ctx.Intruder.setMode("Lurk") -- (Endless.tick sends him out Config.Endless.Grace s in)
 	elseif name == "Guest" then
 		ctx.Objectives.set({ AtticRun.callObjective(), "Neighbor", "Car", "Trap" }, { Neighbor = true, Car = true, Trap = true })
 		checkHeldItems()
@@ -1079,6 +1105,11 @@ function Director.adminStart(difficulty: string?): boolean
 		return false
 	end
 	state.Vote = nil
+	if difficulty == "Endless" then
+		setDifficulty("Normal")
+		startGame(false, true)
+		return true
+	end
 	setDifficulty(difficulty == "Nightmare" and "Nightmare" or (difficulty == "Hard" and "Hard" or "Normal"))
 	startGame()
 	return true
@@ -1318,7 +1349,8 @@ function Director.onDoorLockChanged(door, player: Player)
 end
 
 function Director.checkAllCaptured()
-	if state.Act == "Lobby" or state.Act == "Below" or ctx.Ending.isOver() then
+	-- (ENDLESS: no last chance and no secret ending; the tied-up have Config.Endless.TiedTime: Endless.tick)
+	if state.Act == "Lobby" or state.Act == "Below" or state.Endless or ctx.Ending.isOver() then
 		return
 	end
 	-- everyone (2+ players) tied up at once: not the end. The secret ending (FinaleService)
@@ -1391,6 +1423,9 @@ end
 
 -- everyone taken: with help on the way he slips out before it arrives; without, nobody comes
 function Director.lostEnding(): string
+	if state.Endless then
+		return "Endless"
+	end
 	return ctx.Escape.helpCalled() and "GotAway" or "GoneQuiet"
 end
 
@@ -1988,6 +2023,18 @@ local function actTick()
 	local actTime = os.clock() - state.ActStart
 	local cfg = actLimits(state.Act)
 	workspace:SetAttribute("ClockMinutes", Director.clockMinutes())
+	if state.Endless then
+		-- (no texts, no chatter, no acts, no dawn: the storm, him, and the clock)
+		state.Tension = math.max(0, state.Tension - ctx.Config.Director.TensionDecay)
+		workspace:SetAttribute("Tension", math.floor(state.Tension))
+		if os.clock() >= state.NextLightning then
+			local L = ctx.Config.Director.Lightning
+			state.NextLightning = os.clock() + L[1] + math.random() * (L[2] - L[1])
+			Director.lightning()
+		end
+		ctx.Endless.tick()
+		return
+	end
 	-- (texts wait for a quiet moment: nothing being said, no scare in the last few seconds, not
 	-- while Mom's own conversation is going)
 	ctx.Phone.update(state.Act, actTime, Director.isQuiet() and not state.MomTexting and os.clock() - (state.LastScareAt or -1e9) >= 6)
@@ -2149,11 +2196,11 @@ function Director.start()
 			end
 			return
 		end
-		if choice ~= "Normal" and choice ~= "Hard" and choice ~= "Nightmare" then
+		if choice ~= "Normal" and choice ~= "Hard" and choice ~= "Nightmare" and choice ~= "Endless" then
 			return
 		end
-		-- (NIGHTMARE is for people who know the house: finished a night first)
-		if choice == "Nightmare" and (tonumber(player:GetAttribute("StatNights")) or 0) < 1 then
+		-- (NIGHTMARE and ENDLESS are for people who know the house: finished a night first)
+		if (choice == "Nightmare" or choice == "Endless") and (tonumber(player:GetAttribute("StatNights")) or 0) < 1 then
 			return
 		end
 		v.Votes[player] = choice

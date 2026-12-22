@@ -60,7 +60,7 @@ function v1(text) {
   for (let i = 0; i < nv; i++) {
     const [p, n, t] = [nums[i * 3], nums[i * 3 + 1], nums[i * 3 + 2]];
     const s = old ? 0.5 : 1;
-    pos.set([p[0] * s, p[1] * s, p[2] * s], i * 3); nrm.set(n, i * 3); uv.set([t[0], 1 - t[1]], i * 2); idx[i] = i;
+    pos.set([p[0] * s, p[1] * s, p[2] * s], i * 3); nrm.set(n, i * 3); uv.set([t[0], t[1]], i * 2); idx[i] = i;
   }
   return finish(pos, nrm, uv, idx);
 }

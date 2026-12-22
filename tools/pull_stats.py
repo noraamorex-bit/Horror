@@ -437,8 +437,10 @@ def report_sales():
     print("\n== SALES (per UTC day: count x, Robux spent; from v98 also how often each was asked)")
     total = Counter()
     asks, sold = Counter(), Counter()
+    with ThreadPoolExecutor(8) as ex:
+        docs = dict(zip(days, ex.map(lambda day: entry("Sales_v1", day)["data"] or {}, days)))
     for day in days:
-        d = entry("Sales_v1", day)["data"] or {}
+        d = docs[day]
         buys = {k: v for k, v in d.items() if not k.startswith("Ask:")}
         row = ", ".join(f"{k} {v[0]}x {v[1]}R$" for k, v in sorted(buys.items(), key=lambda kv: -kv[1][1]))
         ask = ", ".join(f"{k[4:]} {v[0]}" for k, v in sorted(d.items(), key=lambda kv: -kv[1][0]) if k.startswith("Ask:"))

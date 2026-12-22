@@ -68,6 +68,13 @@ Props.Models = {
 	Toilet = { Id = 11456534986, Yaw = 0 }, -- "Meshes/toilet": a white porcelain toilet (one mesh; its spinning-gag movers stripped)
 	Chair = { Id = 17056776920, Yaw = 180 }, -- (the same wooden chair as the dining chairs)
 	OfficeChair = { Id = 17056797478, Yaw = 180 }, -- (Jamie's desk chair: the same as Dad's)
+	-- (v172, the winter event: World/Frost)
+	ChristmasTree = { Id = 8348481002, Yaw = 0 }, -- "Christmas tree": a real-looking fir, baubles, lights, a star, presents in front (its script stripped)
+	Snowman = { Id = 11901972106, Yaw = 180 }, -- "Snowman Mesh": lumpy, a red scarf, a battered top hat (built facing +Z)
+	Wreath = { Id = 574828008, Yaw = 0 }, -- a green wreath, baubles, a red bow (one mesh)
+	Present1 = { Id = 190791868, Yaw = 0 }, -- gingerbread wrapping, a red bow (one mesh each)
+	Present2 = { Id = 334718293, Yaw = 0 }, -- red and green stripes
+	Present3 = { Id = 6004679536, Yaw = 0 }, -- silver with gold stars
 	Loveseat = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- (Dad's office loveseat: the den's leather sofa)
 }
 
@@ -396,6 +403,14 @@ local function consider(inst: Instance)
 		if entry then
 			task.spawn(fit, inst, entry)
 		end
+	end
+end
+
+-- just this one thing and what's in it, once (the lobby's Christmas things: nothing else there is swapped)
+function Props.swap(root: Instance)
+	consider(root)
+	for _, d in root:GetDescendants() do
+		consider(d)
 	end
 end
 

@@ -35,6 +35,7 @@ local granted: { [Player]: boolean } = {} -- this night's coins already paid
 local chainPaid: { [Player]: boolean } = {} -- this night's streak already counted
 local achievedNight: { [Player]: boolean } = {} -- this night's titles already checked
 local candyNight: { [Player]: number } = {} -- Halloween candy found this night
+local giftNight: { [Player]: number } = {} -- winter presents found this night
 Economy.MaxStack = 5
 
 local function fresh()
@@ -52,11 +53,13 @@ local function fresh()
 		LevelPaid = -1, -- the highest level whose rewards were given (-1: never counted yet)
 		Chain = { At = 0, N = 0 }, -- the night streak: when the last night ended (unix), how many in a row
 		Candy = 0, -- Halloween 2026 candy found (Cat.Halloween)
+		Gifts = 0, -- winter 2026 presents (Cat.Winter)
+		Present = 0, -- the last day (Cat.day) you opened the present under the lobby's tree
 	}
 end
 
 local function freshPending()
-	return { Coins = 0, Items = {}, Earned = 0, Crates = 0, Candy = 0 }
+	return { Coins = 0, Items = {}, Earned = 0, Crates = 0, Candy = 0, Gifts = 0 }
 end
 
 -- a saved document, cleaned up (anything odd in it is dropped)
@@ -114,6 +117,8 @@ local function clean(data): any
 		d.Chain = { At = math.max(0, math.floor(tonumber(data.Chain.At) or 0)), N = math.max(0, math.floor(tonumber(data.Chain.N) or 0)) }
 	end
 	d.Candy = math.max(0, math.floor(tonumber(data.Candy) or 0))
+	d.Gifts = math.max(0, math.floor(tonumber(data.Gifts) or 0))
+	d.Present = math.max(0, math.floor(tonumber(data.Present) or 0))
 	return d
 end
 
@@ -180,6 +185,8 @@ local function mirror(player: Player)
 	player:SetAttribute("TitleColor", title and title.Color or nil)
 	player:SetAttribute("TrailId", d.Equip.Trail)
 	player:SetAttribute("Candy", d.Candy)
+	player:SetAttribute("Gifts", d.Gifts)
+	player:SetAttribute("PresentDay", d.Present)
 	-- the Starter Pack is on offer until it's bought (and once the product exists)
 	local st = ctx and ctx.Config and ctx.Config.Shop.Starter
 	player:SetAttribute("StarterOffer", (st and st.Id > 0 and not d.Owned.StarterPack) or nil)
@@ -236,6 +243,8 @@ local function merge(old, d, pend)
 	new.Chain = (d.Chain.At >= old.Chain.At) and table.clone(d.Chain) or old.Chain
 	-- candy only ever goes up: what was saved plus what this server found
 	new.Candy = old.Candy + (pend.Candy or 0)
+	new.Gifts = old.Gifts + (pend.Gifts or 0)
+	new.Present = math.max(old.Present, d.Present)
 	return new
 end
 
@@ -247,7 +256,7 @@ local function save(userId: number)
 	if not store then
 		return -- (no DataStore: Studio without API access; everything stays in memory)
 	end
-	local snap = { Coins = pend.Coins, Items = table.clone(pend.Items), Earned = pend.Earned, Crates = pend.Crates, Candy = pend.Candy }
+	local snap = { Coins = pend.Coins, Items = table.clone(pend.Items), Earned = pend.Earned, Crates = pend.Crates, Candy = pend.Candy, Gifts = pend.Gifts }
 	local result
 	local ok, err = pcall(function()
 		result = store:UpdateAsync("u" .. userId, function(old)
@@ -264,6 +273,7 @@ local function save(userId: number)
 	pend.Earned -= snap.Earned
 	pend.Crates -= snap.Crates
 	pend.Candy -= snap.Candy
+	pend.Gifts -= snap.Gifts
 	for k, v in snap.Items do
 		pend.Items[k] = (pend.Items[k] or 0) - v
 		if pend.Items[k] == 0 then
@@ -286,6 +296,8 @@ local function save(userId: number)
 		end
 		d.Receipts = r.Receipts
 		d.Candy = r.Candy + pend.Candy
+		d.Gifts = r.Gifts + pend.Gifts
+		d.Present = math.max(d.Present, r.Present)
 		if r.Chain.At > d.Chain.At then
 			d.Chain = r.Chain
 		end
@@ -467,6 +479,57 @@ end
 function Economy.candy(player: Player): number
 	local d = docs[player.UserId]
 	return d and d.Candy or 0
+end
+
+-- winter presents (WinterService), kept like the candy: 3 / 10 / 20 unlock the winter rewards while the event runs
+function Economy.addGifts(player: Player, n: number): number
+	local d, pend = docs[player.UserId], pending[player.UserId]
+	n = math.floor(n)
+	if not d or not pend or n <= 0 then
+		return d and d.Gifts or 0
+	end
+	d.Gifts += n
+	pend.Gifts += n
+	giftNight[player] = (giftNight[player] or 0) + n
+	if Cat.winterLive() then
+		for _, id in Cat.Winter.Steps do
+			local c = Cat.cosmetic(id)
+			if c and d.Gifts >= c.Gifts and not d.Owned[id] then
+				Economy.grantCosmetic(player, id)
+				ctx.Remotes.Notify:FireClient(player, "❄️ " .. c.Name .. " unlocked! (" .. string.lower(c.Kind == "Beam" and "flashlight colour" or c.Kind) .. ", from 🔦 in the lobby)", "done")
+				if ctx.Telemetry then
+					ctx.Telemetry.custom(player, "TitleEarned", 1, id)
+				end
+			end
+		end
+	end
+	mirror(player)
+	queueSave(player.UserId)
+	return d.Gifts
+end
+
+local function giftView(total: number, tonight: number): any
+	local nxt = Cat.nextGiftReward(total)
+	return { Tonight = tonight, Total = total, Next = nxt and nxt.Name or nil, NextAt = nxt and nxt.Gifts or nil }
+end
+
+function Economy.gifts(player: Player): number
+	local d = docs[player.UserId]
+	return d and d.Gifts or 0
+end
+
+-- the present under the lobby's tree: once a day. Returns what was in it, or nil (not loaded, opened already, over)
+function Economy.openPresent(player: Player): any
+	local d = docs[player.UserId]
+	local today = Cat.day()
+	if not d or not loaded[player.UserId] or not Cat.winterLive() or d.Present >= today then
+		return nil
+	end
+	d.Present = today
+	local p = Cat.presentOf(today)
+	Economy.addCoins(player, p.Coins, false, "TimedReward", "Present")
+	local total = Economy.addGifts(player, p.Gifts)
+	return { Coins = p.Coins, Gifts = p.Gifts, Name = p.Name, Total = total, Next = Cat.nextGiftReward(total) }
 end
 
 local function result(player: Player, payload)
@@ -759,10 +822,22 @@ function Economy.nightRewards(player: Player, info): any
 	else
 		granted[player] = true
 		local seconds = math.max(0, info.Seconds or 0)
-		if seconds >= N.MinSeconds then
+		if info.Endless then
+			-- (v172, ENDLESS: paid by the minute, and for every supply box)
+			local E = info.Endless
+			seconds = E.Seconds
+			info.Seconds = seconds
+			add("Lasted " .. (E.Text or ""), math.min(N.EndlessCap, seconds / 60) * N.EndlessPerMinute)
+			add("Supplies ×" .. E.Supplies, E.Supplies * ((ctx.Config.Endless and ctx.Config.Endless.SupplyCoins) or 0))
+			if E.NewBest and seconds >= N.MinSeconds then
+				add("New record", N.EndlessBest)
+			end
+		elseif seconds >= N.MinSeconds then
 			add("Played a night", N.Played)
 		end
-		add("Lasted " .. math.floor(seconds / 60) .. " min", math.min(N.MinuteCap, math.floor(seconds / 60)) * N.PerMinute)
+		if not info.Endless then
+			add("Lasted " .. math.floor(seconds / 60) .. " min", math.min(N.MinuteCap, math.floor(seconds / 60)) * N.PerMinute)
+		end
 		if info.Survived then
 			add("Survived", N.Survived)
 		end
@@ -777,6 +852,9 @@ function Economy.nightRewards(player: Player, info): any
 		-- Halloween: surviving the night is worth candy too
 		if info.Survived and Cat.halloweenLive() and docs[player.UserId] then
 			Economy.addCandy(player, Cat.Halloween.Survive)
+		end
+		if info.Survived and Cat.winterLive() and docs[player.UserId] then
+			Economy.addGifts(player, Cat.Winter.Survive)
 		end
 	end
 	local total = 0
@@ -871,6 +949,7 @@ function Economy.nightRewards(player: Player, info): any
 		Chain = chain, NextBonus = math.floor(Cat.chainBonus(chain + 1) * 100), ChainMinutes = math.floor(N.ChainWindow / 60),
 		-- (the card's Halloween line: candy tonight, in all, and the next reward)
 		Candy = Cat.halloweenLive() and d and candyView(d.Candy, candyNight[player] or 0) or nil,
+		Gifts = Cat.winterLive() and d and giftView(d.Gifts, giftNight[player] or 0) or nil,
 	}
 end
 
@@ -878,7 +957,12 @@ end
 function Economy.nightEnded(players: { Player }, kind: string, firsts: { [number]: boolean })
 	local story = ctx.Story and ctx.Story.Endings[kind]
 	local bad = story and story.Bad == true
+	-- (ENDLESS: a run of a few minutes counts as a night played, nothing else)
+	local endless = kind == "Endless"
 	for _, p in players do
+		if endless and (tonumber(p:GetAttribute("EndlessTime")) or 0) < 180 then
+			continue
+		end
 		Economy.track(p, "Nights", 1)
 		if workspace:GetAttribute("Difficulty") == "Hard" then
 			Economy.track(p, "HardNights", 1)
@@ -886,7 +970,7 @@ function Economy.nightEnded(players: { Player }, kind: string, firsts: { [number
 		if #players >= 2 then
 			Economy.track(p, "GroupNights", 1)
 		end
-		if p:GetAttribute("Escaped") or (not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured")) then
+		if not endless and (p:GetAttribute("Escaped") or (not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured"))) then
 			Economy.track(p, "Survived", 1)
 		end
 		if firsts[p.UserId] then
@@ -900,6 +984,7 @@ function Economy.resetNight()
 	chainPaid = {}
 	achievedNight = {}
 	candyNight = {}
+	giftNight = {}
 end
 
 ---------------------------------------------------------------------------

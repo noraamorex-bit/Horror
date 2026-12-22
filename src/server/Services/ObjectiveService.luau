@@ -109,6 +109,11 @@ local function make(id: string, optional: boolean?)
 	}
 end
 
+-- targets that moved while their objective was up (ENDLESS supplies)
+function Objectives.refresh()
+	broadcast()
+end
+
 -- a marker that's no longer needed (a note already read): gone from everyone's screen
 function Objectives.clearTarget(name: string)
 	if targets[name] then

@@ -75,6 +75,11 @@ Economy.Special = {
 	{ Id = "Beam_Pumpkin", Kind = "Beam", Name = "Pumpkin", Rarity = "Rare", Color = Color3.fromRGB(255, 132, 24), Event = "Halloween", Candy = 5, How = "Halloween: find 5 candy" },
 	{ Id = "Trail_CandyCorn", Kind = "Trail", Name = "Candy Corn", Rarity = "Epic", Color = Color3.fromRGB(255, 176, 40), Event = "Halloween", Candy = 15, How = "Halloween: find 15 candy" },
 	{ Id = "Title_TrickOrTreat", Kind = "Title", Name = "Trick or Treat", Rarity = "Legendary", Color = Color3.fromRGB(255, 140, 30), Event = "Halloween", Candy = 30, How = "Halloween: find 30 candy" },
+	-- the winter event (Economy.Winter): presents found in the house, or opened under the lobby's tree, unlock these
+	{ Id = "Beam_Aurora", Kind = "Beam", Name = "Northern Lights", Rarity = "Rare", Color = Color3.fromRGB(110, 255, 200), Event = "Winter", Gifts = 3, How = "Winter: find 3 presents" },
+	{ Id = "Trail_Snow", Kind = "Trail", Name = "First Snow", Rarity = "Epic", Color = Color3.fromRGB(236, 244, 255), Event = "Winter", Gifts = 10, How = "Winter: find 10 presents" },
+	{ Id = "Title_Naughty", Kind = "Title", Name = "Naughty List", Rarity = "Legendary", Color = Color3.fromRGB(235, 50, 60), Event = "Winter", Gifts = 20, How = "Winter: find 20 presents" },
+	{ Id = "Title_SnowedIn", Kind = "Title", Name = "Snowed In", Rarity = "Epic", Color = Color3.fromRGB(170, 215, 255), How = "Code SNOW (winter 2026)" },
 	-- a code (Economy.Codes): RELEASE, for the all-ages release (2 Nov 2026)
 	{ Id = "Title_DayOne", Kind = "Title", Name = "Day One", Rarity = "Epic", Color = Color3.fromRGB(255, 120, 110), How = "Code RELEASE (lobby: CODES)" },
 	-- earned by levelling up (Economy.Levels)
@@ -116,6 +121,43 @@ function Economy.nextCandyReward(candy: number): any
 		end
 	end
 	return nil
+end
+
+--[[
+	The winter event (v172, WinterService): snow, a lit tree, five presents hidden in the house every night
+	(Layout.CandySpots), two more for surviving, and one a day under the lobby's tree. Presents (saved) unlock the
+	winter cosmetics above at 3, 10 and 20. (Halloween's 5 / 15 / 30 were too many: of 239 who took candy, 25 reached 5.)
+]]
+Economy.Winter = {
+	Until = 1799150400, -- 5 Jan 2027, 12:00 UTC
+	PerNight = 5,
+	Survive = 2,
+	Coins = 5, -- in each present found in the house
+	Steps = { "Beam_Aurora", "Trail_Snow", "Title_Naughty" },
+	Daily = { Coins = 75, Gifts = 1 }, -- the present under the lobby's tree, once a day (UTC, like the daily reward)
+	-- (days that give more: days since 1970, UTC)
+	Special = {
+		[20811] = { Coins = 200, Gifts = 2, Name = "Christmas Eve" }, -- 24 Dec 2026
+		[20812] = { Coins = 300, Gifts = 3, Name = "Christmas" },
+		[20813] = { Coins = 300, Gifts = 3, Name = "Christmas" }, -- (the evening of the 25th in America)
+		[20819] = { Coins = 200, Gifts = 2, Name = "New Year" }, -- 1 Jan 2027
+	},
+}
+function Economy.winterLive(now: number?): boolean
+	return (now or os.time()) < Economy.Winter.Until
+end
+function Economy.nextGiftReward(gifts: number): any
+	for _, id in Economy.Winter.Steps do
+		local c = specialById(id)
+		if c and gifts < c.Gifts then
+			return c
+		end
+	end
+	return nil
+end
+-- what's in the present under the lobby's tree on `day`
+function Economy.presentOf(day: number): any
+	return Economy.Winter.Special[day] or Economy.Winter.Daily
 end
 
 --[[
@@ -195,6 +237,10 @@ Economy.Night = {
 	HardMultiplier = 1.5,
 	NightmareMultiplier = 2, -- (v103: instead of Hard's)
 	LuckyMultiplier = 1.5,
+	-- ENDLESS (v172): by the minute instead (up to EndlessCap minutes), plus Config.Endless.SupplyCoins a box
+	EndlessPerMinute = 10,
+	EndlessCap = 30,
+	EndlessBest = 25, -- a new personal record (2 minutes at least)
 	MinSeconds = 120, -- shorter than this (left early): only the minutes
 	-- Night streak: another night soon after the last one pays more (the 2nd +25%, the 3rd on +50%)
 	ChainWindow = 15 * 60, -- seconds from the end of one night to the start of the next
@@ -216,8 +262,20 @@ end
 Economy.Codes = {
 	{ Code = "RELEASE", Coins = 300, Title = "Title_DayOne" },
 	{ Code = "HIDE", Coins = 400 }, -- (v171) the 200 likes code (201 up on 17 Nov)
+	{ Code = "SNOW", Coins = 500, Title = "Title_SnowedIn", Until = 1799150400 }, -- (v172) the winter event
 }
 Economy.LikeMilestones = { 250, 500, 1000 } -- more likes on the page: the next code (the CODES panel says so)
+
+-- the code to show in the lobby: the newest one still working
+function Economy.newestCode(now: number?): any
+	for i = #Economy.Codes, 1, -1 do
+		local c = Economy.code(Economy.Codes[i].Code, now)
+		if c then
+			return c
+		end
+	end
+	return nil
+end
 
 -- the code `text` names (spaces and case don't matter), or nil
 function Economy.code(text: any, now: number?): any

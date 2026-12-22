@@ -82,6 +82,7 @@ local function fresh()
 		FinalNext = 0,
 		NextSense = nil, -- (v126) when he next sprints at someone's current position
 		SensedAt = {}, -- player -> when he last went for them that way
+		GlaredAt = {}, -- [Player] = when he last stared at them (v172)
 		NextPursue = 0, -- (v127) when he next starts running after someone
 		PursueTarget = nil,
 		PursueUntil = 0,
@@ -112,7 +113,15 @@ tune = function(): any
 	local d = workspace:GetAttribute("Difficulty") or "Normal"
 	local nightmare = workspace:GetAttribute("Nightmare") == true
 	local key = nightmare and d .. "+Nightmare" or d
-	if tunedFor ~= key or not tuned then
+	-- (v172) ENDLESS: his numbers for the level it's got to (EndlessService.curve)
+	local endless = ctx.Endless ~= nil and ctx.Endless.active()
+	if endless then
+		key = "Endless" .. ctx.Endless.level()
+	end
+	if endless and (tunedFor ~= key or not tuned) then
+		tunedFor = key
+		tuned = ctx.Endless.curve(ctx.Endless.level())
+	elseif tunedFor ~= key or not tuned then
 		tunedFor = key
 		tuned = table.clone(ctx.Config.Intruder)
 		local diff = ctx.Config.Difficulty and ctx.Config.Difficulty[d]
@@ -249,7 +258,7 @@ local function ensureModel()
 	S.Root.Anchored = true
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CollisionGroup = "Intruder"
+			d.CollisionGroup = d == S.Root and "Intruder" or "IntruderGhost" -- (DoorService: only the root box bumps into things)
 		end
 	end
 	S.Nav = Navigator.new(ctx, S.Humanoid, S.Root)
@@ -838,6 +847,32 @@ local function startChase(target: Player)
 	ctx.Audio.caption("[Heavy footsteps - running at you]", pos(), 60)
 end
 
+-- (v148, the owner: "Make the whole experience much scarier") if they can see him from a way off, he stops dead,
+-- turns his face to them and stares (Config.Intruder.GlareFor), a low growl... then he comes.
+-- (v172: the logs had 0.01 stares a player, because only the loud half-minute run could start one and by then he was
+-- nearly always already running at somebody: now the moment he first spots someone, or picks them to run after, can
+-- too; each player at most every GlareEvery seconds)
+local function glare(target: Player, every: number?): boolean
+	local I = tune()
+	local r = rootOf(target)
+	if not (r and S.Head and I.GlareFor) or S.State == "Glare" or now() - (S.GlaredAt[target] or -1e9) < (every or 0) then
+		return false
+	end
+	local dist = (r.Position - pos()).Magnitude
+	if dist <= (I.GlareMin or 10) or dist >= (I.GlareMax or 70) or not Perception.playerSees(target, S.Head.Position, S.Model) then
+		return false
+	end
+	S.GlaredAt[target] = now()
+	setState("Glare", { Target = target, Until = now() + I.GlareFor })
+	S.Nav:stop()
+	faceToward(r.Position)
+	ctx.Audio.playAt("DeepGrowl", S.Head.Position, { Caption = false })
+	if ctx.Journey then
+		ctx.Journey.count(target, "Glared")
+	end
+	return true
+end
+
 local function engage(visible: { Player }): boolean
 	if #visible == 0 or now() < S.ChaseCooldownUntil then
 		return false
@@ -845,6 +880,11 @@ local function engage(visible: { Player }): boolean
 	local target = pickTarget(visible)
 	if not target then
 		return false
+	end
+	local r = rootOf(target)
+	if r and S.Mode == "Hunt" and not S.FinalRun and figure() and (r.Position - pos()).Magnitude > (tune().GlareSpot or 20)
+		and glare(target, tune().GlareEvery or 45) then
+		return true
 	end
 	startChase(target)
 	return true
@@ -1917,7 +1957,7 @@ charge = function(at: Vector3, who: Player?, quiet: boolean?)
 		S.Data.Searching = false
 		return
 	end
-	setState("Charge", { Pos = at, Source = who })
+	setState("Charge", { Pos = at, Source = who, Quiet = quiet })
 	S.LastContact = now()
 	S.HuntTarget = who
 	if who then
@@ -3098,17 +3138,7 @@ local function senseTick(): boolean
 		if not r then
 			return false
 		end
-		-- (v148, the owner: "Make the whole experience much scarier") if they can see him, he stops dead first,
-		-- turns his face to them and stares (Config.Intruder.GlareFor), a low growl... then he comes
-		local dist = (r.Position - pos()).Magnitude
-		if S.Head and I.GlareFor and dist > (I.GlareMin or 10) and dist < (I.GlareMax or 70) and Perception.playerSees(best, S.Head.Position, S.Model) then
-			setState("Glare", { Target = best, Until = now() + I.GlareFor })
-			S.Nav:stop()
-			faceToward(r.Position)
-			ctx.Audio.playAt("DeepGrowl", S.Head.Position, { Caption = false })
-			if ctx.Journey then
-				ctx.Journey.count(best, "Glared")
-			end
+		if glare(best) then -- (the stare first, if they can see him)
 			return true
 		end
 		charge(runAim(best, r.Position), best)
@@ -3200,6 +3230,9 @@ local function pursueTick(): boolean
 	local r = rootOf(who)
 	if not r then
 		return false
+	end
+	if glare(who, I.GlareEvery or 45) then
+		return true
 	end
 	charge(runAim(who, r.Position), who, true)
 	-- (v135) a quiet run, but never a silent one: a growl where he is, if they're close enough to hear it
@@ -3334,7 +3367,11 @@ local function think(dt: number)
 	-- moment and the logs show 0.00 surprises per player from then on: the closet ambush and "behind you"
 	-- never happened)
 	-- (v142: from any state the pursuit could take him from, not just Patrol / Search: see SURPRISE)
-	if S.Mode == "Hunt" and PURSUE_FREE[state] and #visible == 0 and not S.FinalRun and trySurprise() then
+	-- (v172: 0.14 begun a player, still: since v149 he's never idle, always on one of those quiet runs. A due surprise
+	-- takes him off one now, if nobody's watching him and he isn't nearly there: he never gets to them... until he does)
+	if S.Mode == "Hunt" and #visible == 0 and not S.FinalRun and now() >= (S.NextSurprise or math.huge)
+		and (PURSUE_FREE[state] or (state == "Charge" and S.Data.Quiet and minPlayerDistance(pos()) > 18))
+		and not Perception.anyoneSees(pos() + V(0, 4, 0), S.Model) and trySurprise() then
 		return
 	end
 	-- (v127) and in between, he's always running after one of you
@@ -3669,7 +3706,7 @@ function Intruder.navStats(): { [string]: number }?
 end
 
 function Intruder.trap(): boolean
-	if not Intruder.isInBasement() or S.State == "Trapped" or S.State == "Gone" then
+	if not Intruder.isInBasement() or S.State == "Trapped" or S.State == "Gone" or (ctx.Endless and ctx.Endless.active()) then
 		return false
 	end
 	setState("Trapped", {})

@@ -161,7 +161,7 @@ function Neighborhood.build(ctx, root: Instance)
 		l.Parent = b
 		CollectionService:AddTag(l, "Flicker")
 	end
-	Kit.roadSign(f, F(-215, 0.63, -123.5, PZ) * CF(0, -3.4, 0), "ROAD CLOSED\nFLOODING", Color3.fromRGB(230, 120, 30), Color3.fromRGB(20, 20, 20), 6, 2.4)
+	Kit.roadSign(f, F(-215, 0.63, -123.5, PZ) * CF(0, -3.4, 0), require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter")).text("ROAD CLOSED\nFLOODING"), Color3.fromRGB(230, 120, 30), Color3.fromRGB(20, 20, 20), 6, 2.4)
 	-- a stalled car, water to its doors
 	Kit.sedan(f, F(-218, 0.8, -168, NZ) * ANG(0, 0.3, 0.04), Color3.fromRGB(60, 70, 80))
 

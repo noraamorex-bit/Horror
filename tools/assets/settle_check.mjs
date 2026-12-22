@@ -71,7 +71,7 @@ await browser.close();
 out.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
 let fails = 0;
 for (const r of out) {
-  const bad = Math.abs(r.gap) > 0.06 || Math.abs(r.topGap) > 0.08;
+  const bad = r.key !== "Wreath" && (Math.abs(r.gap) > 0.06 || Math.abs(r.topGap) > 0.08); // (the wreath hangs on a wall)
   if (bad) fails++;
   console.log(`${bad ? 'FAIL' : '  ok'} gap ${r.gap.toFixed(2).padStart(6)}  ${r.key.padEnd(16)} #${r.hid} at (${r.at.map(v => v.toFixed(1)).join(', ')})  bottom ${r.bottom.toFixed(2)} base ${r.base.toFixed(2)}${r.topGap ? '  top gap ' + r.topGap.toFixed(2) : ''}  old settle ${r.dy == null ? '-' : r.dy.toFixed(2)}`);
 }

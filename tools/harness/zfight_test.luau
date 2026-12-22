@@ -17,6 +17,10 @@ local ok, err = pcall(function()
 	ctx.Objectives = H.load("Server/Services/ObjectiveService")
 	ctx.Director = { getAct = function() return "Evening" end, logTruth = function() end, onDiscovery = function() end }
 	ctx.World = H.load("Server/World/World")
+	-- (the winter event on, whatever today is: its tree, presents and snow are in the way of everything)
+	H.load("RS/Shared/Economy").Winter.Until = os.time() + 86400
+	ctx.Winter = H.load("Server/Services/WinterService")
+	ctx.Winter.init(ctx)
 	ctx.Director.think = function() end
 	ctx.Director.onItem = function() end
 	ctx.Director.onHide = function() end

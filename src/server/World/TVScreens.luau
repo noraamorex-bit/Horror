@@ -16,6 +16,8 @@
 local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
+local Winter = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter")) -- (the storm is snow while the winter event runs)
+
 local TVScreens = {}
 
 local IMG = {
@@ -159,7 +161,7 @@ local function buildNews(root: Frame, clock: () -> string)
 	local clockLabel = text(breaking, { Position = px(440, 0), Size = px(106, 40), Text = clock(), Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Right, Max = 24 })
 	local tickerBar = box(f, px(0, 286), px(560, 54), WHITE)
 	tickerBar.ClipsDescendants = true
-	local tickerText = "LAST SEEN DRIVING A GRAY PANEL VAN  ·  DO NOT APPROACH  ·  REPORT SIGHTINGS: (555) 0142  ·  FLASH FLOOD WARNING UNTIL 6 AM  ·  CREEK ROAD CLOSED  ·  "
+	local tickerText = "LAST SEEN DRIVING A GRAY PANEL VAN  ·  DO NOT APPROACH  ·  REPORT SIGHTINGS: (555) 0142  ·  " .. Winter.text("FLASH FLOOD WARNING") .. " UNTIL 6 AM  ·  CREEK ROAD CLOSED  ·  "
 	-- one long line at a fixed size (scaled text would wrap and shrink to nothing)
 	local tickerWidth = 2600
 	pcall(function()
@@ -205,7 +207,7 @@ local function buildWeather(root: Frame)
 	-- the weather presenter, standing at the left of the map
 	presenter(f, px(-40, 40), px(260, 200), WEATHER_LADY)
 	local warn = box(f, px(0, 236), px(560, 46), RED)
-	text(warn, { Position = px(14, 0), Size = px(532, 46), Text = "FLASH FLOOD WARNING", Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, Max = 34 })
+	text(warn, { Position = px(14, 0), Size = px(532, 46), Text = Winter.text("FLASH FLOOD WARNING"), Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, Max = 34 })
 	local sub = box(f, px(0, 282), px(560, 58), BLACK, 0.15)
 	text(sub, { Position = px(14, 4), Size = px(532, 50), Text = "Hollis County until 6 AM · Creek Road closed · 4 more inches tonight", Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Max = 22 })
 	return f
@@ -260,7 +262,7 @@ end
 local function buildAlert(root: Frame)
 	local f = box(root, px(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(150, 16, 20))
 	text(f, { Position = px(20, 30), Size = px(520, 60), Text = "EMERGENCY ALERT SYSTEM", Font = Enum.Font.GothamBlack, Max = 44 })
-	text(f, { Position = px(20, 120), Size = px(520, 70), Text = "FLASH FLOOD WARNING", Font = Enum.Font.GothamBlack, Max = 52 })
+	text(f, { Position = px(20, 120), Size = px(520, 70), Text = Winter.text("FLASH FLOOD WARNING"), Font = Enum.Font.GothamBlack, Max = 52 })
 	text(f, { Position = px(20, 210), Size = px(520, 90), Text = "HOLLIS COUNTY · UNTIL 6 AM\nAVOID ALL TRAVEL", Font = Enum.Font.GothamBold, Max = 30 })
 	return f
 end

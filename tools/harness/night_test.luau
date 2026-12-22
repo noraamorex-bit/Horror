@@ -17,6 +17,10 @@ local ok, err = pcall(function()
 		table.insert(names, key)
 	end
 	ctx.World = H.load("Server/World/World")
+	-- (the winter event on, whatever today is: its tree, presents and snow are in the way of everything)
+	H.load("RS/Shared/Economy").Winter.Until = os.time() + 86400
+	ctx.Winter = H.load("Server/Services/WinterService")
+	ctx.Winter.init(ctx)
 	ctx.Director = H.load("Server/Director/Director")
 	ctx.Intruder = H.load("Server/Intruder/Intruder")
 	for _, k in { "World", "Director", "Intruder" } do table.insert(names, k) end

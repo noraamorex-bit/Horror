@@ -47,6 +47,11 @@ local function howText(def): string
 			return string.format("🍬 %d/%d candy (Halloween)", tonumber(player:GetAttribute("Candy")) or 0, def.Candy)
 		end
 		return "Halloween 2026 event"
+	elseif def.Event == "Winter" then
+		if Cat.winterLive(workspace:GetServerTimeNow()) then
+			return string.format("🎁 %d/%d presents (winter event)", tonumber(player:GetAttribute("Gifts")) or 0, def.Gifts)
+		end
+		return "Winter 2026 event"
 	end
 	return (def.Level and ("Reach level " .. def.Level)) or def.How or "Found in crates"
 end
@@ -171,7 +176,7 @@ function Locker.start()
 		for _, c in list do
 			if c.Kind == "Beam" then
 				order += 1
-				makeRow(P.Pages.Beam, order, { Id = c.Id, Name = c.Name, Color = c.Color, Rarity = c.Rarity, Rainbow = c.Rainbow, Crate = true, How = c.How, Event = c.Event, Candy = c.Candy }, "Beam")
+				makeRow(P.Pages.Beam, order, { Id = c.Id, Name = c.Name, Color = c.Color, Rarity = c.Rarity, Rainbow = c.Rainbow, Crate = true, How = c.How, Event = c.Event, Candy = c.Candy, Gifts = c.Gifts }, "Beam")
 			end
 		end
 	end
@@ -188,7 +193,7 @@ function Locker.start()
 			end
 		end
 	end
-	for _, a in { "Eco", "StatBeam", "StatReferrals", "StatReferred", "Pass_Colours", "Pass_Supporter", "Pass_VIP", "Candy" } do
+	for _, a in { "Eco", "StatBeam", "StatReferrals", "StatReferred", "Pass_Colours", "Pass_Supporter", "Pass_VIP", "Candy", "Gifts" } do
 		player:GetAttributeChangedSignal(a):Connect(function()
 			if P.Frame.Visible then
 				refresh()

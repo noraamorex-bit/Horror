@@ -12,7 +12,8 @@ local process = require("@lune/process")
 local MODE = process.args[1] or "sweep"
 local SEED = tonumber(process.args[2] or "7")
 math.randomseed(SEED)
-local CACHE = "/tmp/claude-0/-home-user-Horror/e0d7b3ed-0289-5d75-b841-90320013b441/scratchpad/navgrid_cache.json"
+-- (the house survey is built fresh unless NAVGRID_CACHE names a file; a kept one goes stale when the house changes)
+local CACHE = require("@lune/process").env.NAVGRID_CACHE
 local Enum = H.roblox.Enum
 local R = H.roblox
 local V = R.Vector3.new
@@ -42,6 +43,10 @@ for _, name in ORDER do
 	table.insert(names, key)
 end
 ctx.World = H.load("Server/World/World")
+-- (the winter event on, whatever today is: its tree, presents and snow are in the way of everything)
+H.load("RS/Shared/Economy").Winter.Until = os.time() + 86400
+ctx.Winter = H.load("Server/Services/WinterService")
+ctx.Winter.init(ctx)
 ctx.Director = H.load("Server/Director/Director")
 ctx.Intruder = H.load("Server/Intruder/Intruder")
 for _, k in { "World", "Director", "Intruder" } do table.insert(names, k) end

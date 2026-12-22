@@ -95,7 +95,7 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   JOIN ▶" card at the top of the lobby (MatchService `friendHouse`, `FriendNights_v1`); the house reads "Bo is in the lobby:
   they can join you" (the quick quitters were players going back for a friend the countdown left behind).
 - **Codes (v138**, the owner: "Like ratio is really low... 'Use Code RELEASE'"): 🎟️ CODES dock icon + a gold "USE CODE: RELEASE"
-  chip under the coins (the newest code: **HIDE** = 400 coins since v171, for 200 likes; next at 250 · 500 · 1,000); RELEASE = 300 coins + the title Day One, once per player (server `EconomyService.redeem`, `Economy.Codes`).
+  chip under the coins (the newest code: **HIDE** = 400 coins since v171, for 200 likes; **SNOW** = 500 coins + Snowed In until 5 Jan; next at 250 · 500 · 1,000); RELEASE = 300 coins + the title Day One, once per player (server `EconomyService.redeem`, `Economy.Codes`).
   The panel asks for a 👍 ("new codes at 50 · 100 · 250 likes"); nothing is gated on liking (Roblox can't check it and doesn't
   allow rewards for votes). Next code: add to `Economy.Codes` when the likes reach a milestone.
 - **Lobby look (v138**, "heavily rework the UI... particularly lobby"): dark glass, hairlines, the typewriter face for panel titles
@@ -283,6 +283,12 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   charcoal body, brighter face glow + a cold chest light, a faint outline/fill in the house (client
   Highlight, occluded, not in the lobby), and the dark house after the blackout is moonlit
   (Atmosphere OUTAGE_AMBIENT). Don't make him or the blackout pitch black again.
+- **ENDLESS mode (v172)**: a fourth vote box for anyone who's finished a night ("No police. No way out. How long can you last?").
+  Straight into the dark, every outside door nailed shut, him 12 s later; a level every 45 s, his numbers sliding from Normal's to
+  NIGHTMARE's by level 10; supplies (coins + something to use on him) with a "!" to draw you out of the wardrobe; tied up 45 s, then he
+  comes back; caught again = out. Your time is your record (`StatEndless`, `Endless_v1` board, on the TOP LEVELS sign by turns), on the
+  card and the lobby's welcome-back card; pays 10 coins a minute (30 at most) + 25 for a record. No endings, no secret ending, no Okafor.
+  `EndlessService`, `Config.Endless`, test `endless_test`.
 - **NIGHTMARE mode** (v103, the owner asked whether a much harder monster would sell more revives:
   forced difficulty would mostly add quits; an opt-in mode instead): a third vote box, locked until
   you've finished a night (the server checks too); Hard plus `Config.Difficulty.Nightmare.Intruder`
@@ -387,6 +393,13 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   (`Surp` Behind / Closet).
 
 **World**
+- **Winter event (v172**, until 5 Jan 2027 12:00 UTC, `Economy.Winter.Until`; then everything goes back by itself): the storm is snow
+  (client `Atmosphere`; every rain / flood line says snow: shared `Winter`, applied to Story on both sides; a new line about the rain:
+  winter_test catches it), white ground and roofs, lights on the eaves, one line of long footprints across the lawn that stops at our
+  wall (`World/Frost`), a lit tree in the living room and five stockings on the mantel (four of ours, and a fifth), a snowman on the lawn that
+  stands nearer the house every act and is never seen moving, the dead tree lighting up once in the hunt. **Five presents hidden in the
+  house every night** (+2 for surviving; 3 / 10 / 20 unlock Northern Lights, First Snow, Naughty List) and **one a day under the lobby's
+  big tree** (75 coins; more on 24-26 Dec and 1 Jan). `WinterService`, client `Winter`, test `winter_test`. Next holiday: copy this pattern.
 - **v146 (the owner, a screenshot of him as a dark statue: "Now the map is too brown. Tone it down. Also many models still
   floating/pushed into ground. Check each one and improve. Also the models are still blocky/squares. Make them proper models.")**:
   walnut only in the den, Dad's office and on the doors; the halls sage-grey damask over slate-green panels with cream trim, cream
@@ -990,6 +1003,8 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   behind the long curtain (x -37.4) through the gap, he crawls across the rug; peek round it: him by the coffee table, back turned; his
   head turns to the curtain; back behind it; one more peek... his face right there (22.15 s; shoot the scare from the leaned-out
   position or the curtain blocks it) → RUN. Glitch "he was at the window". Caption: `he was at the window game in comments`.
+- **Winter store art (v172)**: `reel_source/art172/` (scene.py + run.sh + post.py; needs `S`, see run.sh): real avatars in Santa hats, him,
+  the snowy house → `icon_winter_*.png`, `thumbnail_winter_1/2.png`. (`tools/assets/mesh.mjs`: version 1 meshes' V was upside down.)
 - **Third format: the "story" reel** (`reel33`, `someone_lives_story_1.mp4`, 19 Oct; the owner: "different
   style now (same sound but better writing)", not Part 11): a first-person story in short typed lines
   over found footage, on **#2's track and slot lengths**. Lowercase serif captions (Libre Baskerville)
@@ -1044,6 +1059,22 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **22 Dec (v172 = place version 172)**, published; the owner, after a month away: "update the game and make major improvements. Update
+  and improve everything." Live before it: 0 playing, 746,220 visits, 10,175 favorites, 230 up / 262 down (47%). Lobby visits a day 2,516
+  (17 Nov) → 240-362 (Dec); ~100 R$ a day in December, 13,488 since 18 Nov; bought / asked held up (WeaponRoll 156/643, JumpscareAll
+  463/4,746, BecomeHim 161/1,877), so it's **traffic, not prices: none changed**. Logs since 4 Dec: 65% brand new, ~1% back another day,
+  ANOTHER NIGHT 15% / 21%, first-nighters quit mid-night 50%, bunched 20-80 s into the blackout (dark, him not there yet); the stare
+  fired 0.01 / player, surprises 0.14 begun / 0.03 landed. Done: **ENDLESS mode**, **the winter event** (both below), he's in the
+  house 15 s after the blackout (`Director.HuntDelay`, was 35), the stare before every kind of loud run, surprises may cut into a quiet
+  chase, his wedging in doorways fixed (his head hit every door frame: `IntruderGhost` collision group), code SNOW. Test fix: a failing test could print past its FAIL line
+  and look fine (lobby_client_test did): `runall.sh` now shows the FAIL. The free badge quota can't be read with this key ("Scope not
+  authorized"), so no winter badge. **For the owner** (the key can't): paste `marketing/attic/description.txt`, upload
+  `icon_winter_512.png` + `thumbnail_winter_1.png` / `_2.png`, title `[❄️ WINTER] someone lives in our attic. [HORROR]`. **After 5 Jan:
+  put the usual icon, title and description back** (the game's winter turns itself off; the description names SNOW and the event).
+  Can't see the real client: check on a phone the snow (thick enough, not in the rooms), the tree and snowman models loading, the
+  present's sign in the lobby, four vote boxes, ENDLESS's clock at the top. Next: `--since=172 --from=2026-12-22`: ENDLESS runs per
+  veteran and their length, returning players, quits 20-80 s into the blackout, `Gift` / `Present`, stare and surprises per player.
 
 - **17 Nov (v171 = place version 171, reels 78-79 = #5-#6 of the new run)**, the owner: "Analyze all game and gamepass statistics and
   improve each. Give ways to increase player count", then "Player count dipped a lot (peaked at 1350 now 30)". **The cliff**: lobby
@@ -1885,7 +1916,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 171; the notes' "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 172; the notes' "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680

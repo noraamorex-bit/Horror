@@ -192,6 +192,10 @@ Story.Tasks = {
 		{ Key = "Free", Text = "Cut them loose in the boiler room", Target = "Boiler" },
 	} },
 	Survive = { Title = "Survive until the police arrive" },
+	-- (v172) ENDLESS: the clock's on the HUD; the supplies are what to move for
+	Endless = { Title = "Stay alive", Steps = {
+		{ Key = "Supplies", Text = "Grab supplies: coins, and something to use on him", Target = { "Supply1", "Supply2" } },
+	} },
 	GetOut = { Title = "GET OUT", Steps = {
 		{ Key = "Out", Text = "The police are out front. Run for the front door", Target = "Door_FrontDoor" },
 	} },
@@ -1033,6 +1037,37 @@ Story.EndingHints = {
 	GotAway = "Help is on the way. Don't let him take everyone before it arrives.",
 }
 
+-- ENDLESS (v172, EndlessService): not a story ending, a record
+Story.Endless = {
+	Card = { Title = "ENDLESS", Sub = "How long can you last?" },
+	Nailed = "Nailed shut. From the outside.",
+	Tied = "He'll be back for me. %d seconds to get loose.",
+	-- (his level, said as it goes up: the second level's line first; the last one stays)
+	Levels = {
+		"He's hunting.",
+		"He's faster now.",
+		"He knows the house better than you.",
+		"He can hear you breathing.",
+		"He's done playing.",
+		"He won't lose you again.",
+		"He's everywhere.",
+		"RUN.",
+		"Nobody lasts this long.",
+	},
+	Ending = { Title = "ENDLESS", Short = "The house goes quiet again.", Bad = true },
+}
+-- the line under YOU LASTED 6:42
+function Story.endlessLine(r: any, clock: (number) -> string): string
+	if r.NewBest then
+		return "Level " .. r.Level .. ".  ★ NEW RECORD"
+	end
+	local best = tonumber(r.Best) or 0
+	if best > r.Seconds then
+		return "Level " .. r.Level .. ".  Your record: " .. clock(best) .. ". " .. clock(best - r.Seconds) .. " short."
+	end
+	return "Level " .. r.Level .. "."
+end
+
 -- the headline on your own result card, by how your night ended
 Story.Results = {
 	Survived = { Title = "YOU SURVIVED", Good = true },
@@ -1048,6 +1083,7 @@ Story.DeathTips = {
 	Call = "Calling 911 is loud and he comes running. The second the call goes through, hide. The shower curtain is right there.",
 	-- (v157) out the front door is the only way out when the police come
 	FinalRun = "When the police pull up, the front door opens: RUN for it. Anyone still inside when they come in, he takes.",
+	Tied = "Tied up, he comes back for you. Mash STRUGGLE the whole time, or have a friend cut you loose.",
 	Default = "Listen for his footsteps: the closer he is, the louder they get. Hide before he turns the corner.",
 }
 -- the one line under it when you're out before the night is over (co-op)

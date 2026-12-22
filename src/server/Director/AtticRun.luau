@@ -58,7 +58,7 @@ function AtticRun.reset()
 end
 
 function AtticRun.enabled(): boolean
-	return cfg().Enabled ~= false
+	return cfg().Enabled ~= false and not (ctx.Endless and ctx.Endless.active())
 end
 
 -- the call from the window has dropped and the booster is still out

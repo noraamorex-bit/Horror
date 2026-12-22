@@ -293,6 +293,9 @@ local function showCard(opts)
 		end)
 		local why = opts.ReviveIn and "Back on your feet, far from him. The night goes on."
 			or "Your friends are still in there. Get back in and help them."
+		if opts.Endless then
+			why = "Back on your feet and the clock keeps running. (Your record is the run up to here.)"
+		end
 		UI.label({ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = why, TextSize = 15, TextColor3 = UI.Color.Dim, Parent = panel })
 		if opts.ReviveIn then
 			-- the last one standing: the night waits a moment for a revive
@@ -300,7 +303,7 @@ local function showCard(opts)
 			task.spawn(function()
 				local left = opts.ReviveIn
 				while left > 0 and screen.Parent do
-					countdown.Text = "The night ends in " .. left .. "s"
+					countdown.Text = (opts.Endless and "The run ends in " or "The night ends in ") .. left .. "s"
 					task.wait(1)
 					left -= 1
 				end
@@ -332,7 +335,7 @@ local function showCard(opts)
 	end
 	if opts.WinTime then
 		-- (v153: the time is on the ending's line)
-	elseif opts.Duration then
+	elseif opts.Duration and not opts.Endless then
 		line({ Text = "Night lasted " .. tostring(opts.Duration), TextSize = 14, TextColor3 = UI.Color.Dim })
 	end
 	-- the night's coins: the total counts up, the reasons underneath (EconomyService.nightRewards)
@@ -436,7 +439,7 @@ local function showCard(opts)
 	end
 	local function againButton(parent: Instance, primary: boolean, order: number)
 		local again
-		again = button(parent, saidAgain and "WAITING FOR FRIENDS..." or "ANOTHER NIGHT", primary, order, function()
+		again = button(parent, saidAgain and "WAITING FOR FRIENDS..." or (opts.Endless and "GO AGAIN" or "ANOTHER NIGHT"), primary, order, function()
 			if saidAgain then
 				return
 			end
@@ -571,6 +574,17 @@ local function showCard(opts)
 			TextColor3 = Color3.fromRGB(255, 150, 50),
 		})
 	end
+	-- the winter event: the presents you found tonight, and what's next
+	if type(coins) == "table" and type(coins.Gifts) == "table" then
+		local c = coins.Gifts
+		line({
+			Text = string.format("🎁 +%d presents tonight  ·  %d in all", tonumber(c.Tonight) or 0, tonumber(c.Total) or 0)
+				.. (c.Next and string.format("  ·  %s at %d", tostring(c.Next), tonumber(c.NextAt) or 0) or ""),
+			Font = UI.Font.Bold,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(176, 220, 255),
+		})
+	end
 	-- invite / favorite, and the countdown
 	order += 1
 	local social = UI.new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Parent = col })
@@ -589,7 +603,7 @@ local function showCard(opts)
 			local left = opts.RestartIn
 			while left > 0 and screen.Parent do
 				-- (v152: nobody is carried into another night they didn't ask for)
-				countdown.Text = opts.ReturnToLobby and (saidAgain and ("Next night in " .. left .. "s") or ("Back to the lobby in " .. left .. "s   ·   ANOTHER NIGHT to stay" .. (streakBonus > 0 and (" (+" .. streakBonus .. "% coins)") or ""))) or ("The house resets in " .. left .. "s")
+				countdown.Text = opts.ReturnToLobby and (saidAgain and ("Next night in " .. left .. "s") or ("Back to the lobby in " .. left .. "s   ·   " .. (opts.Endless and "GO AGAIN" or "ANOTHER NIGHT") .. " to stay" .. (streakBonus > 0 and (" (+" .. streakBonus .. "% coins)") or ""))) or ("The house resets in " .. left .. "s")
 				task.wait(1)
 				left -= 1
 			end
@@ -722,6 +736,7 @@ local function onResult(payload)
 		ReviveIn = payload.ReviveIn,
 		Spectate = payload.CanSpectate,
 		BeHim = payload.CanBeHim,
+		Endless = payload.Endless,
 		ReturnToLobby = payload.ReturnToLobby,
 		Coins = payload.Coins,
 		AdminNight = payload.AdminNight,
@@ -779,7 +794,9 @@ local function onEnding(payload)
 		end
 		local newEnding = nil
 		local found, total = player:GetAttribute("StatEndings"), player:GetAttribute("StatEndingTotal")
-		if table.find(payload.FirstFor or {}, player.UserId) then
+		if payload.Endless then
+			newEnding = nil
+		elseif table.find(payload.FirstFor or {}, player.UserId) then
 			newEnding = "NEW ENDING FOUND" .. (found and total and ("  ·  " .. found .. " / " .. total) or "")
 		elseif found and total and found < total then
 			-- (v155, players: "Make different endings", "maybe more endings?": there are ten; say so, and how to find the next)
@@ -789,7 +806,8 @@ local function onEnding(payload)
 		showCard({
 			Headline = payload.Headline,
 			Good = payload.Good,
-			EndingTitle = payload.Title,
+			EndingTitle = not payload.Endless and payload.Title or nil,
+			Endless = payload.Endless,
 			Line = payload.Short,
 			NewEnding = newEnding,
 			Duration = payload.Duration,

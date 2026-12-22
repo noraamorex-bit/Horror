@@ -52,7 +52,7 @@ function Admin.isAdmin(player: Player): boolean
 end
 
 -- what a pass holder can't use (the owner's "coins part and some other unfair stuff")
-local OWNER_ONLY = { coins = true, candy = true, pass = true, give = true, becomehim = true, rocketcredit = true, revivecredit = true, weaponroll = true }
+local OWNER_ONLY = { coins = true, candy = true, gifts = true, pass = true, give = true, becomehim = true, rocketcredit = true, revivecredit = true, weaponroll = true }
 -- (v163) only the owner: who's a tester
 local OWNER_STRICT = { testers = true, testeradd = true, testerremove = true }
 -- what changes the night for everyone in it
@@ -124,7 +124,7 @@ local COMMANDS = {}
 -- the night -------------------------------------------------------------------
 COMMANDS.start = function(player, arg)
 	if ctx.Director.adminStart(arg) then
-		return "Night started (" .. ((arg == "Hard" or arg == "Nightmare") and arg or "Normal") .. ")."
+		return "Night started (" .. ((arg == "Hard" or arg == "Nightmare" or arg == "Endless") and arg or "Normal") .. ")."
 	end
 	return "A night is already running."
 end
@@ -339,6 +339,16 @@ COMMANDS.candy = function(player, arg)
 	end
 	local n = math.clamp(math.floor(tonumber(arg) or 1), 1, 100)
 	return string.format("+%d candy. You have %d.", n, E.addCandy(player, n))
+end
+
+-- winter presents for yourself: "gifts 5"
+COMMANDS.gifts = function(player, arg)
+	local E = ctx.Economy
+	if not E or not E.addGifts then
+		return "No presents here."
+	end
+	local n = math.clamp(math.floor(tonumber(arg) or 1), 1, 100)
+	return string.format("+%d presents. You have %d.", n, E.addGifts(player, n))
 end
 
 -- the shop (SHOP tab): switch any pass on or off for yourself (this server only, nothing is bought

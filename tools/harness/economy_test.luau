@@ -264,6 +264,26 @@ local ok, err = pcall(function()
 	assert(saved.u77.Chain.N == 4 and E._docs[77].Chain.N == 4, "merge keeps the latest streak")
 	assert(E.owns(p, "Title_NightOwl"), "three nights in a row: Night Owl")
 	print("streak ok")
+	-- v172, ENDLESS: by the minute (up to the cap), nothing for "surviving a night", a record pays extra
+	do
+		local had = E._docs[77].Chain
+		ctx.Config = ctx.Config or H.load("RS/Shared/Config")
+		E.resetNight()
+		local re = E.nightRewards(p, { Endless = { Seconds = 300, Text = "5:00", Supplies = 0, NewBest = true } })
+		local by = {}
+		for _, l in re.Lines do by[tostring(l.Text)] = l.Amount end
+		assert(by["Lasted 5:00"] == 5 * Cat.Night.EndlessPerMinute and by["New record"] == Cat.Night.EndlessBest, "five minutes and a record")
+		assert(by["Played a night"] == nil and by["Survived"] == nil, "none of a night's lines")
+		E.resetNight()
+		local rl = E.nightRewards(p, { Endless = { Seconds = 7200, Text = "120:00", Supplies = 0 } })
+		for _, l in rl.Lines do
+			if tostring(l.Text) == "Lasted 120:00" then
+				assert(l.Amount == Cat.Night.EndlessCap * Cat.Night.EndlessPerMinute, "capped")
+			end
+		end
+		E._docs[77].Chain = had
+		print("endless pay ok")
+	end
 	-- v108, the 2x Coins pass: the whole night's pay again, as its own line
 	do
 		p:SetAttribute("Pass_DoubleCoins", true)

@@ -1231,3 +1231,37 @@ in the game changed, so Roblox's recommendations stopped sending players. A bug 
   starts. The lobby server saves it as a roll credit (`Stats.addRollCredit`), shown as a number on the icon (`RollCredits`
   attribute). Never shown where PolicyService restricts paid random items. Test: lobby_client_test.
 - **Code HIDE** (400 coins) for passing 200 likes; the CODES panel's next milestones are 250 · 500 · 1,000.
+
+## ENDLESS (v172)
+
+Why: the story is good once or twice; about 1 player in 100 came back another day and 15% pressed ANOTHER NIGHT. ENDLESS is the
+reason to play again: a time to beat.
+
+- A fourth box in the vote, open to anyone who's finished a night (the server checks). It wins only with more votes than each other box.
+- The power's out, every outside door is nailed shut, no texts, no police, no Mrs. Okafor, no attic call. He comes after
+  `Config.Endless.Grace` (12 s). A level every `LevelTime` (45 s); his numbers slide from Normal's (1) to NIGHTMARE's (`TopLevel` 10).
+- Supplies: up to two boxes out at once on the checked candy spots, far from everyone, each with a "!": 6 coins and an energy drink,
+  firecrackers, pepper spray, a taser or (5%) a rocket. Opening one is heard.
+- Caught: 45 s to struggle free or be freed, then he's back. Caught again: out. The run ends when nobody's left. A revive carries on,
+  but the record is the run up to the capture.
+- Pay: 10 coins a minute (30 minutes at most), 25 for a new record (2 minutes at least). Record: `StatEndless`, the `Endless_v1` board.
+
+## Into the hunt sooner (v172)
+
+Most who gave up on the blackout did it 20-80 s in, alone in the dark before he'd come. `Config.Director.HuntDelay` 35 → 15 s. He stops
+and stares before every loud run (it had fired 0.01 times a player), and a due surprise may cut into a quiet chase.
+His wedging (~16 a night): Roblox's Humanoid keeps turning collisions back on for his head and torso, and his head ran into every door
+frame and arch. Everything of his but the root box is now in the `IntruderGhost` collision group (DoorService), which touches nothing.
+
+## Winter event (v172, until 5 Jan 2027 12:00 UTC)
+
+- `Economy.Winter`: presents (`Gifts`, saved like the Halloween candy). Five a night in the house (`Layout.CandySpots`), two for surviving,
+  one a day under the lobby's tree (`Present` = the day it was last opened). 3 / 10 / 20: Northern Lights (flashlight), First Snow (trail),
+  Naughty List (title). Code SNOW: 500 coins + the title Snowed In.
+- `World/Frost`: a pass over the finished world by part name: snow on lawns, roofs (a slab on top: the attic still sees wood), trees, cars; ice
+  for puddles and the flooded road; fallen leaves, pumpkins and mums gone. Also the tree, snowman, presents, stockings, lights, icicles and
+  footprints; `World/Props` swaps in Creator Store models for the tree, snowman, wreath and presents.
+- `shared/Winter`: every rain / flood line becomes snow, once, at start-up on both sides.
+- The snowman stands nearer the house each act, only while nobody's outside. No sound, no pointer: acts I-II stay quiet. In the hunt the
+  dead tree lights up once for ~2.6 s, with a few notes of the music box, when someone's in the room.
+- Client: flakes in a box that follows the camera outdoors, and in four bands past the windows; no rain sound, more wind.

@@ -205,6 +205,20 @@ function Capture.kill(player: Player): boolean
 	return true
 end
 
+-- (v172, ENDLESS) tied up too long: he's back for you, and that's that
+function Capture.finish(player: Player): boolean
+	local data = captives[player]
+	if data then
+		captives[player] = nil
+		slots[data.Slot] = nil
+		if data.Prompt then
+			data.Prompt:Destroy()
+		end
+		ctx.PlayerState.setFrozen(player, false)
+	end
+	return Capture.kill(player)
+end
+
 -- back from the dead (ReviveService): a clean slate for the rest of the night
 function Capture.revived(player: Player)
 	player:SetAttribute("Dead", nil)

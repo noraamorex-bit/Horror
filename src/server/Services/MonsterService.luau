@@ -107,6 +107,10 @@ function Monster.canBuy(p: Player): (boolean, string?)
 	if not (act == "Evening" or act == "SmallThings" or act == "SomeoneElse" or act == "Guest") then
 		return false, "Only during a night."
 	end
+	-- (ENDLESS is against him, for a record)
+	if workspace:GetAttribute("Endless") then
+		return false, "Not in ENDLESS."
+	end
 	if workspace:GetAttribute("EndingActive") or (ctx.Ending and ctx.Ending.isOver()) then
 		return false, "The night is over."
 	end

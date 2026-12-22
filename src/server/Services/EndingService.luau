@@ -72,6 +72,9 @@ function Ending.revived(player: Player)
 	reviveUntil = 0
 	seq += 1
 	doneSeq[player] = nil
+	if ctx.Endless and ctx.Endless.active() then
+		ctx.Endless.unstamp(player)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -112,6 +115,10 @@ local function shotsFor(kind: string)
 		Dawn = {
 			{ From = look(V(-46, 7, -100), houseFront), To = look(V(-20, 9, -86), houseFront), Time = 6, Dawn = true },
 		},
+		-- (v172, ENDLESS: one short look at the house, then your time: the next run is the point)
+		Endless = {
+			{ From = look(V(-30, 8, -96), houseFront), To = look(V(-14, 11, -78), attic), Time = 3 },
+		},
 		GoneQuiet = {
 			{ From = look(V(-30, 8, -96), houseFront), To = look(V(-8, 12, -70), attic), Time = 6 },
 		},
@@ -145,6 +152,9 @@ end
 
 -- nobody left in the house: which ending is it?
 local function earlyKind(): string
+	if ctx.Director.isEndless and ctx.Director.isEndless() then
+		return "Endless"
+	end
 	local car, door, police = false, false, false
 	for _, p in ctx.Util.sessionPlayers() do
 		local where = p:GetAttribute("Escaped")
@@ -176,6 +186,10 @@ function Ending.playerDone(player: Player, outcome: string, where: string?)
 		return
 	end
 	ended[player] = outcome
+	local endless = ctx.Endless ~= nil and ctx.Endless.active()
+	if endless then
+		ctx.Endless.stamp(player)
+	end
 	if ctx.Journey then
 		ctx.Journey.event(player, "Out", outcome .. (where and ("_" .. where) or ""))
 	end
@@ -183,10 +197,10 @@ function Ending.playerDone(player: Player, outcome: string, where: string?)
 		ctx.Telemetry.ended(player, outcome .. (where and ("_" .. where) or ""))
 	end
 	-- (their night counts now, in case they leave before the others finish)
-	if ctx.Stats and ctx.Stats.recordOut then
+	if ctx.Stats and ctx.Stats.recordOut and not endless then
 		pcall(ctx.Stats.recordOut, player, outcome ~= "Died")
 	end
-	if ctx.Badges then
+	if ctx.Badges and not endless then
 		ctx.Badges.award(player, "FirstNight")
 	end
 	seq += 1
@@ -217,9 +231,11 @@ function Ending.playerDone(player: Player, outcome: string, where: string?)
 		local R = ctx.Story.Results
 		local res = outcome == "Died" and R.Died or R.Escaped
 		local winTime = outcome ~= "Died" and player:GetAttribute("WinTime") or nil
-		-- your coins for the night (the bonus for a new ending comes with the ending itself)
+		local lasted = endless and ctx.Endless.result(player) or nil
+		-- your coins for the night (the bonus for a new ending comes with the ending itself).
+		-- (ENDLESS pays with the ending: a revive can still make it a longer run)
 		local coins = nil
-		if ctx.Economy then
+		if ctx.Economy and not endless then
 			local ok, c = pcall(ctx.Economy.nightRewards, player, {
 				Seconds = ctx.Director.elapsedSeconds and ctx.Director.elapsedSeconds() or 0,
 				Survived = outcome ~= "Died",
@@ -230,9 +246,10 @@ function Ending.playerDone(player: Player, outcome: string, where: string?)
 			Outcome = outcome,
 			Time = winTime and ctx.Util.formatSeconds(winTime) or nil,
 			NewBest = player:GetAttribute("NewBest") == true,
-			Title = res.Title,
+			Title = lasted and ("YOU LASTED " .. lasted.Text) or res.Title,
 			Good = res.Good,
-			Line = ctx.Story.ResultLines[outcome == "Died" and "Died" or (where or "Car")],
+			Line = lasted and ctx.Story.endlessLine(lasted, ctx.Util.formatSeconds) or ctx.Story.ResultLines[outcome == "Died" and "Died" or (where or "Car")],
+			Endless = lasted,
 			CanRevive = canRevive,
 			ReviveIn = (canRevive and reviveUntil > os.clock()) and math.ceil(reviveUntil - os.clock()) or nil,
 			RevivePrice = ctx.Config.Shop.Revive and ctx.Config.Shop.Revive.Price or nil,
@@ -279,11 +296,18 @@ function Ending.trigger(kind: string)
 	if ctx.Journey then
 		ctx.Journey.ending(kind)
 	end
-	local story = ctx.Story.Endings[kind]
+	local endless = kind == "Endless"
+	local story = if endless then ctx.Story.Endless.Ending else ctx.Story.Endings[kind]
 	if ctx.Intruder then
 		ctx.Intruder.stop()
 	end
 	local bad = story.Bad == true
+
+	if endless then
+		for _, p in ctx.Util.sessionPlayers() do
+			ctx.Endless.stamp(p)
+		end
+	end
 
 	-- fates (kept as attributes: stats and badges read them)
 	for _, p in ctx.Util.sessionPlayers() do
@@ -309,7 +333,9 @@ function Ending.trigger(kind: string)
 	end
 
 	-- badges (Config.Badges; 0 = not set up yet)
-	if ctx.Badges then
+	if endless then
+		-- (not an ending of the story: no badge, no "endings found", no night survived)
+	elseif ctx.Badges then
 		ctx.Badges.onEnding(kind)
 	else
 		local badges = ctx.Config.Badges or {}
@@ -329,7 +355,7 @@ function Ending.trigger(kind: string)
 	-- fastest wins: everyone still standing at a good ending (escapers were timed on the way out)
 	local seconds = ctx.Director.elapsedSeconds and math.floor(ctx.Director.elapsedSeconds()) or 0
 	for _, p in credited do
-		if not bad and not p:GetAttribute("Escaped") and not p:GetAttribute("Dead") and seconds > 0 then
+		if not bad and not endless and not p:GetAttribute("Escaped") and not p:GetAttribute("Dead") and seconds > 0 then
 			p:SetAttribute("WinTime", seconds)
 			if ctx.Stats and ctx.Stats.recordWin(p, seconds) then
 				p:SetAttribute("NewBest", true)
@@ -339,7 +365,7 @@ function Ending.trigger(kind: string)
 
 	-- saved stats; who saw this ending for the first time
 	local firstFor = {}
-	if ctx.Stats then
+	if ctx.Stats and not endless then
 		local ok, firsts = pcall(ctx.Stats.recordNight, credited, kind)
 		if ok then
 			for userId in firsts do
@@ -359,7 +385,8 @@ function Ending.trigger(kind: string)
 		for _, p in credited do
 			local ok, c = pcall(ctx.Economy.nightRewards, p, {
 				Seconds = seconds2,
-				Survived = p:GetAttribute("Escaped") ~= nil or (not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured")),
+				Endless = endless and ctx.Endless.result(p) or nil,
+				Survived = not endless and p:GetAttribute("Escaped") ~= nil or (not endless and not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured")),
 				NewEnding = firstSet[p.UserId] == true,
 				Secret = story.Secret == true and not bad and not p:GetAttribute("Dead"),
 			})
@@ -387,13 +414,15 @@ function Ending.trigger(kind: string)
 			ctx.Telemetry.ended(p, kind)
 		end
 		local res = resultFor(p, kind, bad)
+		local lasted = endless and p:GetAttribute("InGame") and ctx.Endless.result(p) or nil
 		ctx.Remotes.Ending:FireClient(p, {
 			Kind = kind,
 			FirstFor = firstFor,
-			Headline = res.Title,
-			Good = res.Good,
+			Headline = lasted and ("YOU LASTED " .. lasted.Text) or res.Title,
+			Good = if lasted then (lasted.NewBest or lasted.Seconds >= 180) else res.Good,
 			Title = story.Title,
-			Short = story.Short,
+			Short = lasted and ctx.Story.endlessLine(lasted, ctx.Util.formatSeconds) or story.Short,
+			Endless = lasted,
 			Bad = bad,
 			Shots = shots,
 			Car = car,

@@ -1,4 +1,4 @@
--- lune run stage_dump.luau <out.json>   (from tools/harness)
+-- lune run stage_dump.luau <out.json> [plain]   (from tools/harness; plain: without the winter event)
 -- The built house for tools/assets/stage.mjs: every visible part (as the reel renderer's dump,
 -- plus "ph" = the Props key of the furniture it belongs to) and every placeholder Props would swap:
 -- its key, its upright frame and its box in that frame (the same maths as World/Props fit()).
@@ -25,6 +25,10 @@ local ok, err = pcall(function()
 	ctx.Director = { getAct = function() return "Evening" end, logTruth = function() end, onDiscovery = function() end, think = function() end, onItem = function() end, onHide = function() end }
 	ctx.World = H.load("Server/World/World")
 	ctx.Halloween = H.load("Server/Services/HalloweenService") -- (its candies and lanterns while the event runs)
+	if process.args[2] ~= "plain" then
+		ctx.Winter = H.load("Server/Services/WinterService") -- (snow, the tree, the presents, while that event runs)
+		ctx.Winter.init(ctx)
+	end
 	for _, k in { "Audio", "Noise", "Interaction", "Inventory", "Power", "Doors", "Hiding", "Escape", "Capture", "PlayerState", "Phone", "Halloween", "World", "Objectives" } do
 		ctx[k].init(ctx)
 	end

@@ -41,7 +41,7 @@ Codes._used = used -- (tests)
 
 -- the code we show (the newest one still working)
 local function featured(): any
-	return Cat and Cat.code(Cat.Codes[#Cat.Codes] and Cat.Codes[#Cat.Codes].Code)
+	return Cat and Cat.newestCode()
 end
 Codes.featured = featured
 

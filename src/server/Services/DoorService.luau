@@ -20,6 +20,16 @@ pcall(function()
 	PhysicsService:RegisterCollisionGroup("Intruder")
 	PhysicsService:CollisionGroupSetCollidable("Doors", "Intruder", false)
 end)
+-- (v172) everything of his but the root box: collides with nothing at all. Roblox's Humanoid turns CanCollide
+-- back on for a Head, UpperTorso and LowerTorso every frame, whatever the rig says, and his head (8.5 to 9.8
+-- studs up) ran into every 9.5-stud door frame and arch: ~16 wedges and 8 hidden "slips" a night in the logs,
+-- none in the harness until navsim did the same
+pcall(function()
+	PhysicsService:RegisterCollisionGroup("IntruderGhost")
+	for _, g in PhysicsService:GetRegisteredCollisionGroups() do
+		PhysicsService:CollisionGroupSetCollidable("IntruderGhost", g.name, false)
+	end
+end)
 
 local Doors = {}
 local ctx
@@ -262,7 +272,21 @@ function Doors.slamShut(door)
 	ctx.Noise.emit(door.Position, ctx.Config.Noise.DoorSlam, "Intruder")
 end
 
+-- (v172) ENDLESS: every way out of the house is nailed shut
+local function nailed(door, player: Player): boolean
+	if door.Exterior and ctx.Endless and ctx.Endless.active() then
+		ctx.Audio.playAt("DoorRattle", door.Position, { Caption = false })
+		ctx.Noise.emit(door.Position, ctx.Config.Noise.Door, "Rattle", player)
+		ctx.Audio.caption(ctx.Story.Endless.Nailed, nil, nil, { player })
+		return true
+	end
+	return false
+end
+
 function Doors.tryOpen(door, player: Player)
+	if nailed(door, player) then
+		return
+	end
 	if door.Locked then
 		-- thumb-turn locks open from either side for players except keyed locks
 		ctx.Audio.playAt("DoorRattle", door.Position, { Caption = false })
@@ -281,7 +305,7 @@ function Doors.tryOpen(door, player: Player)
 end
 
 function Doors.toggleLock(door, player: Player)
-	if door.IsOpen then
+	if door.IsOpen or nailed(door, player) then
 		return
 	end
 	if door.LockType == "Key" and not hasKey(player, door) then

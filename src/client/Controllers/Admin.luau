@@ -123,6 +123,7 @@ RENDER.NIGHT = function()
 	btn(r1, "Start: Normal", function() send("start", "Normal") end)
 	btn(r1, "Start: Hard", function() send("start", "Hard") end)
 	btn(r1, "Start: Nightmare", function() send("start", "Nightmare") end)
+	btn(r1, "Start: Endless", function() send("start", "Endless") end)
 	section("JUMP TO ACT", 3)
 	local r2 = row(4)
 	for _, a in info.Acts do
@@ -219,11 +220,11 @@ RENDER.COINS = function()
 			status.Text = "Type a number."
 		end
 	end)
-	-- Halloween candy (saved like the real thing: unlocks the Halloween rewards)
-	section("HALLOWEEN CANDY", 5)
+	-- winter presents (saved like the real thing: unlocks the winter rewards)
+	section("WINTER PRESENTS", 5)
 	local r3 = row(6)
 	for _, n in { 1, 5, 10 } do
-		btn(r3, "+" .. n .. " 🍬", function() send("candy", tostring(n)) end)
+		btn(r3, "+" .. n .. " 🎁", function() send("gifts", tostring(n)) end)
 	end
 	status.Text = "You have " .. fmt(tonumber(player:GetAttribute("Coins")) or 0) .. " coins."
 end

@@ -435,7 +435,8 @@ local function build(root: Folder)
 		end)
 	end
 	-- two boards beside the queue circles (top 10, refreshed): nights survived, and fastest wins
-	local function leaderboard(name: string, at: Vector3, heading: string, empty: string, which: string?)
+	-- (v172) turns: other lists this board shows by turns, { { heading, empty, which } }
+	local function leaderboard(name: string, at: Vector3, heading: string, empty: string, which: string?, turns: { { string } }?)
 		-- (the survivors' board is a little taller: the top 10, and a line about the secret ending)
 		local tall = which == nil
 		local h = tall and 8 or 7
@@ -493,8 +494,24 @@ local function build(root: Folder)
 			footer = f
 		end
 		task.spawn(function()
+			local first = which
+			local shown = 0
+			local cached: { [string]: { any } } = {}
 			while sign.Parent do
-				local top = ctx.Stats and ctx.Stats.top(10, which) or {}
+				if turns then
+					local n = shown % (#turns + 1)
+					local turn = n > 0 and turns[n] or { heading, empty, first :: string }
+					title.Text, body.Text, which = turn[1], turn[2], turn[3]
+				end
+				-- (a board with turns flips every 15 s but asks the store no more often than the others: 90 s)
+				local key = tostring(which)
+				local kept = cached[key]
+				if not kept or os.clock() - kept[1] >= 85 then
+					kept = { os.clock(), ctx.Stats and ctx.Stats.top(10, which) or {} }
+					cached[key] = kept
+				end
+				shown += 1
+				local top = kept[2]
 				local found = footer and ctx.Stats and ctx.Stats.global and ctx.Stats.global("SecretFound")
 				if footer and found then
 					footer.Text = found > 0 and string.format("Secret ending: found by %d player%s", found, found == 1 and "" or "s") or "Secret ending: found by nobody yet"
@@ -502,19 +519,20 @@ local function build(root: Folder)
 				if #top > 0 then
 					local lines = {}
 					for i, e in top do
-						local value = if which == "Fastest" then ctx.Util.formatSeconds(e.Value)
+						local value = if which == "Fastest" or which == "Endless" then ctx.Util.formatSeconds(e.Value)
 							elseif which == "Level" then ("LV " .. tostring((Cat.levelOf(e.Value)))) else tostring(e.Value)
 						table.insert(lines, string.format("%d.  %s  —  %s", i, e.Name, value))
 					end
 					body.Text = table.concat(lines, "\n")
 				end
-				task.wait(90)
+				task.wait(turns and 15 or 90)
 			end
 		end)
 	end
 	leaderboard("SurvivorBoard", V(-39, 7, -13), "NIGHTS SURVIVED", "Survive a night to get on the board.", nil)
 	-- (v126: was FASTEST WINS; every win sat at the night's minimum length, so the board was a list of ties)
-	leaderboard("LevelBoard", V(-39, 7, 1), "TOP LEVELS", "Play a night to earn XP.", "Level")
+	leaderboard("LevelBoard", V(-39, 7, 1), "TOP LEVELS", "Play a night to earn XP.", "Level",
+		{ { "LONGEST ENDLESS", "Nobody yet. Finish a night, then vote ENDLESS.", "Endless" } })
 	Kit.hydrant(root, CFrame.new(ORIGIN + V(-34, 0.75, 22.5)))
 	for i, t in { { -48, -50 }, { 58, -52 }, { -58, 2 }, { 62, 4 }, { -118, 8 }, { 118, 10 }, { -20, 70 }, { 40, 72 }, { -90, 72 } } do
 		if i % 3 == 0 then
@@ -1099,6 +1117,8 @@ function LobbyServer.run(c)
 	root.Name = "Lobby"
 	root.Parent = workspace
 	build(root)
+	-- (v172) the winter event: snow, lights, the big tree and its present a day
+	require(script.Parent.Parent.Services.WinterService).lobby(ctx, root, ORIGIN)
 
 	-- now and then a light comes on in the dark upstairs window, and someone is standing in it
 	if haunt then
