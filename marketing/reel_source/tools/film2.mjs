@@ -504,7 +504,8 @@ for (const fr of spec.frames) {
     window.HEMI.color.setHex(fr.lightning ? 0xb8c8ff : 0x8fa4c8);
     window.HEMI.intensity += (fr.lightning || 0) * 2.2;
     for (const l of window.LAMPS) l.intensity = (fr.lamps ?? 0) * l.userData.b * 22;
-    for (const l of window.XL) l.intensity = (fr.xl ?? 1) * l.userData.b;
+    // (reel 82) fr.xli: { index: factor }: the shot's lights one by one (a row of candles going out)
+    window.XL.forEach((l, i) => { l.intensity = (fr.xl ?? 1) * ((fr.xli && fr.xli[i]) ?? 1) * l.userData.b; });
     const fl = fr.flash;
     if (fl && fl.i > 0) {
       window.FLASH.intensity = fl.i; window.FLASH.angle = fl.angle || 0.42;

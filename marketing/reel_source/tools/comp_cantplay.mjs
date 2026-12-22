@@ -8,7 +8,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const FPS = 30, NF = edit.frames.length;
 const FD = '/mnt/skills/examples/canvas-design/canvas-fonts/';
 const font = (f) => 'data:font/ttf;base64,' + fs.readFileSync(FD + f).toString('base64');
-const maskImg = 'data:image/png;base64,' + fs.readFileSync(new URL('../reel4/mask_card.png', import.meta.url)).toString('base64');
+const maskImg = 'data:image/png;base64,' + fs.readFileSync(new URL((edit.text && edit.text.polaroid) || '../reel4/mask_card.png', import.meta.url)).toString('base64');
 
 const NUM = edit.num ?? 2, NEXT = edit.next ?? '';
 const T = Object.assign({ hook4: '(bring a friend. or two.)', stamp: 'found this upstairs', squad: '1 - 4 players', goal: 'survive the night', nextSize: 72 }, edit.text || {});
@@ -222,7 +222,7 @@ window.setFrame = (f, fr, cuts) => {
   if (fr.jolt != null && fr.jolt < 3) fl = Math.max(fl, 0.2 * (1 - fr.jolt / 3));
   $('flash').style.opacity = fl;
   let bk = 0;
-  if (t < 0.15) bk = 1 - seg(t, 0, 0.15);
+  if (t < 0.15) bk = 0.45 * (1 - seg(t, 0, 0.15)); // (reel 82: never a black first frame, it's what people scroll past)
   if (t > 29.2) bk = seg(t, 29.2, 29.5);
   $('black').style.opacity = bk;
   const d = gi.data;

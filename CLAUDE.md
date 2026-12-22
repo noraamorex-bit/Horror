@@ -841,6 +841,13 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   "christmas eve: the tree turned itself on." (it flickers on; a music box Jingle Bells) → "there's someone behind it." (he rises behind
   the tree, leans out; the lunge on 22.15 s) → RUN out into the snow. Caption: `he's home for christmas 👀 game in comments`. film2 gained
   `fr.snow` { n, b } (falling flakes, never indoors) and `spec.neon`; comp_cantplay takes `fr.bright` on the card / end card too.
+  Reel 82 = **#8** (`cant_play_alone_8_v4.mp4`, 22 Dec; the owner: "like the original one not the one we just did"), the first #N reel with the
+  Lodger and the marble hall: five candles, and **the viewer can count them**: "night 24: the power went out." → "so we lit five candles." →
+  "we put them down the hall." → "3 am. i counted six." (one more flame, higher up, hanging in the dark) → "the sixth one was moving." (his
+  lantern; his shoes past a candle) → "then they went out. one by one." → "only his was left." (he bows, it goes out, his face on 22.15 s) →
+  RUN; end card "count them again...". Caption: `we only lit five candles 👀 game in comments`. film2 gained `fr.xli` { index: factor } (a
+  shot's lights one by one); `reel82/post.py` puts the glow round flames; comp_cantplay's first frame isn't black any more, and `text.polaroid` puts his real face on the card (`reel82/face_card.png`: use it from now on). Its
+  clip filter multiplies by 1.45 unless edit.py sets `bright` (~1.1 for the fx renders, or the marble burns out).
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
@@ -1100,6 +1107,9 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **22 Dec (reel 82)**: #8 of the new run, five candles (see Marketing). No game change. Next: its views against #7 (Christmas) and the trailer;
+  if people comment counts, make another one the viewer can check (count, spot the change). Next reel: #9.
 
 - **22 Dec (v175 = place version 175)**, published; the join-the-community window at the start of a night (see Lobby, v175). Can't see the
   real client; the owner is in the community, so they never see it: a friend who isn't has to check it. Next: `--since=175`:
