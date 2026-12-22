@@ -111,6 +111,15 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   strangers, nobody's told to follow a short group. You go in with who's on your circle; Roblox friends (the JOIN card) and invites
   still come in. Don't turn it back on without the owner.
 
+- **Join the community (v175**, the owner: "Make a join the community pop up in game"): the owner's Roblox community **AlderLane Games**
+  (id 974539287, `Config.Community`). **Roblox's own join window opens by itself as the night starts** (the owner: "Cant you just do this
+  Roblox prompt automatically. And I want it to pop up right when they start playing (after teleport)"): no card of ours before it; after
+  the opening shot, never on a night that starts in the dark. A 👥 JOIN icon beside 🏆 ⚙️ and a "Join us" pill (in the result card's Favorite
+  pill's place) until they're in. At most every 3 days, 4 times in all, never to members; +100 coins once (Roblox's advice: keep
+  join rewards small, badly timed asks earn dislikes). Server `CommunityService`, client `Community`, saved `Comm` in Economy_v1, test
+  `community_test`. The game itself is still on the owner's account (advice given: transfer it in January, not at Christmas; it may cost the
+  1,000 R$ all-ages fee again).
+
 **HUD / text**
 - Monochrome, bold but smaller text on dark boxes. One message at a time — never several in a couple of
   seconds; lines must not arrive late or out of order.
@@ -1092,6 +1101,10 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
 
 ## Where we left off (update this at the end of every session)
 
+- **22 Dec (v175 = place version 175)**, published; the join-the-community window at the start of a night (see Lobby, v175). Can't see the
+  real client; the owner is in the community, so they never see it: a friend who isn't has to check it. Next: `--since=175`:
+  `asked to join the community` / joined in the lobby and the nights (and act I quits in the first 30 s against v174: if they rise, move the window later).
+
 - **22 Dec (v174 = place version 174, reel 81 = the trailer)**, published; the owner, with another game's trailer: "Try making a reel based on this
   flow... I like this map design much better and the graphics look really good. And my games monster is just a typical zombie I want some
   sophistication. So improve the map and the monster, and then make the reel." Done: the Lodger (The intruder, v174), the grand house (World,
@@ -1961,7 +1974,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 174; the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 175; "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680

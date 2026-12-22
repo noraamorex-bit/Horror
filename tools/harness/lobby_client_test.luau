@@ -23,6 +23,7 @@ local ok, err = pcall(function()
 	S.StarterGui = { SetCoreGuiEnabled = function() end, SetCore = function() end }
 	S.RunService.IsServer = function() return false end
 	-- (v123) Roblox's feedback window, opened from the lobby's mailbox
+	S.GroupService = {} -- (v175: the community's join window, below)
 	local feedbackAsked = 0
 	S.SocialService = setmetatable({ PromptFeedbackSubmissionAsync = function() feedbackAsked += 1 end }, { __index = function() return function() return nil end end })
 
@@ -39,7 +40,7 @@ local ok, err = pcall(function()
 		return r
 	end })
 	-- (the client's lobby list, init.client.luau; the owner's panel too)
-	local ORDER = { "UI", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "LobbyHub", "Admin" }
+	local ORDER = { "UI", "Input", "Notice", "Social", "Community", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "LobbyHub", "Admin" }
 	player:SetAttribute("IsAdmin", true)
 	player:SetAttribute("Coins", 1234)
 	player:SetAttribute("Candy", 7)
@@ -137,6 +138,43 @@ local ok, err = pcall(function()
 	H.wrap(H.unwrap(card):FindFirstChild("Play")).Activated:Fire()
 	assert(sent[#sent] == "QuickPlay" and not card.Parent, "PLAY: into a circle, card gone")
 	print("welcome back ok")
+	-- (v175, the owner: "Make a join the community pop up in game") Roblox's own window by itself as the night starts, only
+	-- for someone who isn't in it and is due an ask, after any card that's up, never on a night that starts in the dark
+	do
+		local C = ctx.Community
+		local windows, answer = 0, "None"
+		S.GroupService.PromptJoinAsync = function(_, id)
+			windows += 1
+			assert(id == ctx.Config.Community.Id and id > 0, "the owner's community")
+			return roblox.Enum.GroupMembershipStatus and roblox.Enum.GroupMembershipStatus[answer] or { Name = answer }
+		end
+		local function count(k) local n = 0; for _, x in sent do if x == k then n += 1 end end; return n end
+		local W = H.unwrap(H.workspaceRoot)
+		W:SetAttribute("Act", "Evening")
+		local n0 = count("Community")
+		player:SetAttribute("InCommunity", true)
+		player:SetAttribute("CommunityAsk", true)
+		assert(not C.nightStart() and not C.outside(), "a member isn't asked")
+		player:SetAttribute("InCommunity", false)
+		player:SetAttribute("CommunityAsk", nil)
+		assert(not C.nightStart() and C.outside(), "asked not long ago: no window (the icon still shows)")
+		player:SetAttribute("CommunityAsk", true)
+		W:SetAttribute("Act", "Guest")
+		assert(not C.nightStart() and windows == 0 and count("Community") == n0, "a night that starts in the dark: no window")
+		W:SetAttribute("Act", "Evening")
+		ctx.Notice.show({ Title = "x", Body = "x" })
+		assert(C.nightStart() and windows == 0, "a card is up: after it")
+		for _, d in H.unwrap(pg):GetDescendants() do
+			if d:IsA("TextButton") and d.Text == "OK" and d.Visible then H.wrap(d).Activated:Fire() end
+		end
+		H.task.wait(0.1)
+		assert(windows == 1 and count("Community") == n0 + 1, "the night starts: Roblox's window by itself, and the server's told, got " .. windows)
+		W:SetAttribute("Act", nil)
+		assert(H.unwrap(pg):FindFirstChild("Join", true), "the icon beside the trophy")
+		player:SetAttribute("InCommunity", nil)
+		player:SetAttribute("CommunityAsk", nil)
+		print("community window ok")
+	end
 	-- (v155, players: "dont teleport us in", "do not make us spawn in a game") a notice with a second button: that button (and the
 	-- close key) only closes it; PLAY still queues
 	do

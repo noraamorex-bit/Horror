@@ -590,7 +590,9 @@ local function showCard(opts)
 	local social = UI.new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Parent = col })
 	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = social })
 	if ctx.Social then
-		for _, kind in { "invite", "favorite", "feedback", "remind" } do
+		-- (v175: "Join us" in the Favorite pill's place until you're in the community: the row fits four)
+		local second = ctx.Community and ctx.Community.outside() and "community" or "favorite"
+		for _, kind in { "invite", second, "feedback", "remind" } do
 			local b = ctx.Social.button(social, kind)
 			b.TextSize = 13
 			b.Size = UDim2.fromOffset(0, 28)

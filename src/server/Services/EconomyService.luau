@@ -54,6 +54,7 @@ local function fresh()
 		Chain = { At = 0, N = 0 }, -- the night streak: when the last night ended (unix), how many in a row
 		Candy = 0, -- Halloween 2026 candy found (Cat.Halloween)
 		Gifts = 0, -- winter 2026 presents (Cat.Winter)
+		Comm = { At = 0, N = 0 }, -- (v175) asked to join the community: when last (unix), how many times
 		Present = 0, -- the last day (Cat.day) you opened the present under the lobby's tree
 	}
 end
@@ -119,6 +120,9 @@ local function clean(data): any
 	d.Candy = math.max(0, math.floor(tonumber(data.Candy) or 0))
 	d.Gifts = math.max(0, math.floor(tonumber(data.Gifts) or 0))
 	d.Present = math.max(0, math.floor(tonumber(data.Present) or 0))
+	if type(data.Comm) == "table" then
+		d.Comm = { At = math.max(0, math.floor(tonumber(data.Comm.At) or 0)), N = math.max(0, math.floor(tonumber(data.Comm.N) or 0)) }
+	end
 	return d
 end
 
@@ -245,6 +249,7 @@ local function merge(old, d, pend)
 	new.Candy = old.Candy + (pend.Candy or 0)
 	new.Gifts = old.Gifts + (pend.Gifts or 0)
 	new.Present = math.max(old.Present, d.Present)
+	new.Comm = { At = math.max(old.Comm.At, d.Comm.At), N = math.max(old.Comm.N, d.Comm.N) }
 	return new
 end
 
@@ -298,6 +303,7 @@ local function save(userId: number)
 		d.Candy = r.Candy + pend.Candy
 		d.Gifts = r.Gifts + pend.Gifts
 		d.Present = math.max(d.Present, r.Present)
+		d.Comm = { At = math.max(d.Comm.At, r.Comm.At), N = math.max(d.Comm.N, r.Comm.N) }
 		if r.Chain.At > d.Chain.At then
 			d.Chain = r.Chain
 		end
@@ -530,6 +536,35 @@ function Economy.openPresent(player: Player): any
 	Economy.addCoins(player, p.Coins, false, "TimedReward", "Present")
 	local total = Economy.addGifts(player, p.Gifts)
 	return { Coins = p.Coins, Gifts = p.Gifts, Name = p.Name, Total = total, Next = Cat.nextGiftReward(total) }
+end
+
+-- (v175) the community (CommunityService): the asks and the one thank-you, saved with the coins
+function Economy.communityReady(player: Player): boolean
+	return loaded[player.UserId] == true
+end
+
+function Economy.communityDue(player: Player, conf): boolean
+	local d = docs[player.UserId]
+	return d ~= nil and loaded[player.UserId] == true and d.Comm.N < conf.AskMax and os.time() - d.Comm.At >= conf.AskEvery
+end
+
+function Economy.communityAsked(player: Player)
+	local d = docs[player.UserId]
+	if d and loaded[player.UserId] then
+		d.Comm = { At = os.time(), N = d.Comm.N + 1 }
+		queueSave(player.UserId)
+	end
+end
+
+function Economy.communityJoined(player: Player, coins: number): boolean
+	local d = docs[player.UserId]
+	if not d or not loaded[player.UserId] or d.Owned.Community then
+		return false
+	end
+	d.Owned.Community = true
+	Economy.addCoins(player, coins, false, "Onboarding", "Community")
+	ctx.Remotes.Community:FireClient(player, coins)
+	return true
 end
 
 local function result(player: Player, payload)

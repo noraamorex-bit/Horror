@@ -558,6 +558,10 @@ Config.Badges = {
 -- the friend gets Welcome coins (StatsService checkReferral; on top of the flashlight colours)
 Config.Referral = { Coins = 200, Welcome = 100 }
 
+-- (v175) the owner's Roblox community: Roblox's join window opens as a night starts (CommunityService, client Community). Coins: a small
+-- thank-you, once per player. AskEvery: seconds between two asks; AskMax: asks in all, then never again
+Config.Community = { Id = 974539287, Name = "AlderLane Games", Coins = 100, AskEvery = 3 * 86400, AskMax = 4 }
+
 Config.Shop = {
 	Passes = {
 		-- (14 Oct: the owner wants Robux for all-ages access. Every pass does more now, the pepper spray

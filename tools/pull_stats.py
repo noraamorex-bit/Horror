@@ -193,6 +193,10 @@ def report_lobby(lobby):
     # (v123) the feedback mailbox (the messages themselves are in Creator Hub → Audience → Feedback)
     fb = [v for v in visits if v.get("Feedback")]
     print(f"  opened the feedback mailbox (v123+): {len(fb)} visits")
+    # (v175) the community's join card (CommunityService); in the house it's the night log's Comm events
+    ca = [v for v in visits if v.get("CommAsked")]
+    cj = [v for v in visits if v.get("CommJoined")]
+    print(f"  asked to join the community (v175+): {len(ca)} visits, joined: {len(cj)}")
     # (v124) a Roblox friend's house offered in the lobby (FriendSeen), and JOIN pressed (FriendJoin)
     fs = [v for v in visits if v.get("FriendSeen")]
     fj = [v for v in visits if v.get("FriendJoin")]
@@ -259,6 +263,10 @@ def report_nights(nights):
             beforeQuit = sum(1 for t, r in zip(firsts, out) if t is not None and t <= r[2]["Out"]["t"])
             print(f"      room scares/player {sum(appar.values()) / n:.2f} (act I sightings {appar.get('First', 0)})  surprises begun/player "
                   f"{sum(surp.values()) / n:.2f} {dict(surp)}  quitters who'd seen a room scare first: {beforeQuit} of {len(out)}")
+        # (v175) the join window after a survived night
+        comm = Counter(ev[2] for r in group for ev in r[2].get("Ev") or [] if ev[1] == "Comm" and len(ev) > 2)
+        if comm:
+            print(f"      asked to join the community: {comm.get('Asked', 0)}, joined: {comm.get('Joined', 0)}")
         # (v148) his stare before a loud run, at someone who could see him
         glared = sum((r[2].get("Glared") or 0) for r in group)
         if glared:

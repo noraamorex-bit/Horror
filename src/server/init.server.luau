@@ -83,9 +83,14 @@ local Journey = require(Services.JourneyService)
 Journey.init(ctx)
 Journey.start()
 
+-- (v175) the owner's Roblox community: who's in it, who may be asked to join (both places)
+local Community = require(Services.CommunityService)
+Community.init(ctx)
+
 -- Lobby servers: queue circles that teleport groups into their own game server
 local mode = ctx.Mode.get()
 workspace:SetAttribute("Mode", mode)
+Community.start()
 
 -- (v163) the owner's testers: full admin panel + every pass (both places, before the shop grants passes)
 local Testers = require(Services.TesterService)

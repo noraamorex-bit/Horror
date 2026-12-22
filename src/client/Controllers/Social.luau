@@ -97,7 +97,7 @@ function Social.maybeAskFavorite()
 	Social.favorite()
 end
 
--- a pill button; `kind` = "invite" | "favorite" | "remind"
+-- a pill button; `kind` = "invite" | "favorite" | "remind" | "feedback" | "community"
 function Social.button(parent: Instance, kind: string, props): TextButton
 	local UI = ctx.UI
 	local isInvite = kind == "invite"
@@ -109,7 +109,7 @@ function Social.button(parent: Instance, kind: string, props): TextButton
 		Size = UDim2.fromOffset(0, 34),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = isInvite and (Social.bonus() > 0 and ("Invite  ·  +" .. Social.bonus() .. " coins") or "Invite friends")
-			or (isRemind and "🔔 Remind me" or (isFeedback and "📝 Feedback" or "Favorite")),
+			or (kind == "community" and ("👥 Join us  ·  +" .. ctx.Config.Community.Coins .. " coins")) or (isRemind and "🔔 Remind me" or (isFeedback and "📝 Feedback" or "Favorite")),
 		Font = Enum.Font.GothamMedium,
 		TextSize = 15,
 		TextColor3 = Color3.fromRGB(235, 232, 226),
@@ -134,6 +134,10 @@ function Social.button(parent: Instance, kind: string, props): TextButton
 			end
 			b.Text = "📝 Thanks!"
 			b.AutoButtonColor = false
+		elseif kind == "community" then
+			if ctx.Community.outside() then
+				ctx.Community.prompt()
+			end
 		elseif isInvite then
 			Social.invite()
 		elseif isRemind then
@@ -143,6 +147,14 @@ function Social.button(parent: Instance, kind: string, props): TextButton
 			Social.favorite()
 		end
 	end)
+	if kind == "community" then
+		player:GetAttributeChangedSignal("InCommunity"):Connect(function()
+			if player:GetAttribute("InCommunity") == true and b.Parent then
+				b.Text = "👥 You're in!"
+				b.AutoButtonColor = false
+			end
+		end)
+	end
 	if isRemind then
 		-- (only when Roblox will actually show the prompt: not opted in yet, allowed for this account)
 		b.Visible = false

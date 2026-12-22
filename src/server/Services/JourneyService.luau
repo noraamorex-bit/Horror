@@ -366,6 +366,8 @@ local function lobbyLeave(p: Player)
 		Feedback = s.Feedback,
 		FriendSeen = s.FriendSeen,
 		FriendJoin = s.FriendJoin,
+		CommAsked = s.CommAsked, -- (v175) asked to join the community, and did
+		CommJoined = s.CommJoined,
 		Present = s.Present, -- (v172) opened the present under the tree
 		Perf = perfOf(p),
 	})

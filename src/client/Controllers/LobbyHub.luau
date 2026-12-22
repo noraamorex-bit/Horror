@@ -369,7 +369,17 @@ function LobbyHub.start()
 		return b
 	end
 	local endingsBtn = iconButton("Endings", "🏆", 1)
-	local settingsBtn = iconButton("Settings", "⚙️", 2)
+	-- (v175) the community, until you're in it
+	local joinBtn = iconButton("Join", "👥", 2)
+	local function joinShown()
+		joinBtn.Visible = ctx.Community ~= nil and ctx.Community.outside()
+	end
+	joinBtn.Activated:Connect(function()
+		ctx.Community.prompt()
+	end)
+	player:GetAttributeChangedSignal("InCommunity"):Connect(joinShown)
+	joinShown()
+	local settingsBtn = iconButton("Settings", "⚙️", 3)
 	settingsBtn.Activated:Connect(function()
 		if ctx.Settings then
 			ctx.Settings.open()

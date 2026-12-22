@@ -1284,3 +1284,12 @@ frame and arch. Everything of his but the root box is now in the `IntruderGhost`
 - Marble checker (`Textures.Checker`) in the ground hall and bathroom; darker parquet upstairs.
 - `Kit.candelabra(parent, cf, h)`: three candles, one flickering shadow-casting light, off the house's power: islands of light in the blackout.
 - The mirrors hang on the taller tiles (Interior: MasterBath, HallBath), so the steamed writing stays in the open.
+
+## Join the community (v175)
+
+The owner's Roblox community (AlderLane Games, `Config.Community`). `CommunityService` (both places) asks Roblox who's in it
+(`InCommunity`; unknown shows nothing) and whether they may be asked (`CommunityAsk`: 3 days since the last ask, 4 in all, saved as `Comm`
+with their coins). Roblox's own join window opens by itself as a night starts, once the opening shot is over and you're in your own eyes
+(not on ENDLESS or skip-to-the-blackout nights: he's seconds away there). A 👥 icon (lobby) and a "Join us" pill
+(result card) stay until they're in. Joining is always Roblox's own window (`PromptJoinAsync`); the server checks it
+(`GetGroupsAsync`, uncached) before the one-time 100 coins.

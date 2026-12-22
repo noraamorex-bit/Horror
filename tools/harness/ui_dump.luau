@@ -36,6 +36,7 @@ S.RunService.IsServer = function() return false end
 
 H.services.HttpService = { JSONEncode = function(_, v) return serde.encode("json", v) end, JSONDecode = function(_, v) return serde.decode("json", v) end }
 local LOBBY = string.sub(SCENE, 1, 5) == "lobby" -- (lobby, lobby_codes, lobby_queue, lobby_back, lobby_endings)
+player:SetAttribute("InCommunity", false) -- (v175: the Join icon and pill)
 player:SetAttribute("StarterOffer", true) -- (v120: the Starter Pack on the side, while it's on offer)
 local ctx: any = { Player = player, Mode = LOBBY and "Lobby" or "Game" }
 ctx.Config = H.load("RS/Shared/Config")
@@ -49,7 +50,7 @@ ctx.Remotes = setmetatable({}, { __index = function(t, k)
 	rawset(t, k, r)
 	return r
 end })
-local ORDER = LOBBY and { "UI", "ChatDodge", "Input", "Notice", "Social", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "Winter", "LobbyHub" } or { "UI", "ChatDodge", "Input", "Notice", "Social", "Thoughts", "Effects", "Atmosphere", "Dread", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Starter", "Gear", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Intro", "Vote", "Friends", "Settings", "TVVoice", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Admin" }
+local ORDER = LOBBY and { "UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "Winter", "LobbyHub" } or { "UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Thoughts", "Effects", "Atmosphere", "Dread", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Starter", "Gear", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Intro", "Vote", "Friends", "Settings", "TVVoice", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Admin" }
 local mods = {}
 for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 ctx.LobbyHubMod = mods.LobbyHub
