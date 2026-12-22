@@ -111,7 +111,7 @@ def s_bow(i, k):
     c0 = [1.6, 5.6, -21.0]
     if i < 50:
         e = ease((i - 6) / 26)
-        return dict(DARK, exposure=1.35, lantern=26, xl=flick(i), cam=cam(lerp(c0, [1.6, 5.6, -19.8], i / 50), [1.5, 6.4, 4], 56, i)), \
+        return dict(DARK, exposure=1.35, lantern=26, glow=2.2, xl=flick(i), cam=cam(lerp(c0, [1.6, 5.6, -18.6], i / 50), [1.5, 6.3, 4], 47 - 6 * ease(i / 50), i)), \
             him(BP, facing(BP, c0), "Bow", t=1 + i / FPS, K=e)
     j = i - 50                                            # the lights go; he's running
     if j < 5: return dict(DARK, exposure=0.02, lantern=0, xl=0, cam=cam([1.6, 5.6, -19.8], [1.5, 6.4, 4], 56, i, 0)), None

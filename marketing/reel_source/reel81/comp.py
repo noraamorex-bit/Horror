@@ -33,12 +33,12 @@ def textlayer(lines):
     return t[..., :3], t[..., 3:], np.clip(np.maximum(sh * 1.6 + sh2 * .9, 0) + band, 0, .92)[..., None], gl[..., None]
 Y = 1240
 CAPS = [  # (from, to, layer lines)
-    (10, 84, [(420, "A NEW ROBLOX", 96, .09), (532, "HORROR GAME", 96, .09)]),
+    (1, 84, [(420, "A NEW ROBLOX", 96, .09), (532, "HORROR GAME", 96, .09)]),
     (95, 161, [(Y, "YOU'RE HOME ALONE", 80, .08), (Y + 96, "FOR THE NIGHT", 80, .08)]),
     (172, 238, [(Y, "YOUR ONLY TASK:", 80, .08), (Y + 96, "SURVIVE THE NIGHT", 80, .08)]),
     (244, 279, [(Y + 60, "DON'T GO UP", 84, .08), (Y + 160, "TO THE ATTIC", 84, .08)]),
     (283, 317, [(Y, "DON'T FOLLOW", 84, .08), (Y + 100, "THE LIGHT", 84, .08)]),
-    (324, 367, [(Y + 60, "AND IF HE", 84, .08), (Y + 160, "BOWS TO YOU...", 84, .08)]),
+    (324, 367, [(1470, "AND IF HE", 84, .08), (1570, "BOWS TO YOU...", 84, .08)]),
     (399, 432, [(Y + 100, "RUN", 150, .22)]),
     (437, 470, [(Y + 130, "HE THINKS", 84, .08), (Y + 230, "YOU'RE FAMILY", 84, .08)]),
     (478, 546, [(1500, "SOMEONE LIVES", 108, .06), (1622, "IN OUR ATTIC", 108, .06)]),
@@ -101,7 +101,7 @@ for f in range(A, B + 1, STEP):
             if j == 0: img = img * .4 + .6
             red = .34 * (.5 + .5 * math.cos(j * 2.4)); img = img * (1 - red * np.array([0, .9, .9])) + red * np.array([.10, 0, 0])
             s = 7; img = np.stack([np.roll(img[..., 0], s, 1), img[..., 1], np.roll(img[..., 2], -s, 1)], 2)
-        if f < 12: img = img * smooth(f / 12) if f else img * 0
+        if f < 10: img = img * (.6 + .4 * smooth(f / 10))      # (never a black first frame: it is what people scroll past)
         for (a, b, lines) in CAPS:
             if a <= f <= b:
                 img = over(img, a, lines, min(smooth((f - a) / (12 if b - a > 40 else 7)), smooth((b + 1 - f) / 6)))
