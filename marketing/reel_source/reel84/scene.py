@@ -73,11 +73,11 @@ def s_under(i, k):
     return dict(DARK, shot="morn", ambient=0.10, exposure=1.3, lantern=0, show=BULBS + UNDER, cam=cam(lerp([-20.6, 4.6, -13.2], [-19.6, 4.2, -12.4], ease(k)), [-12.8, 2.4, -10.8], 54, i)), None
 shot("under", 36, s_under)
 def s_tag(i, k):
-    return dict(DARK, shot="morn", ambient=0.10, exposure=1.3, lantern=0, show=BULBS + UNDER, cam=cam(lerp([-17.9, 3.1, -9.9], [-17.0, 2.8, -9.6], ease(k)), [-14.6, 1.6, -9.75], 40, i, 0.3)), None
+    return dict(DARK, shot="morn", ambient=0.10, exposure=1.3, lantern=0, show=BULBS + UNDER, cam=cam(lerp([-17.9, 3.1, -9.9], [-17.0, 2.8, -9.6], ease(k)), [-14.6, 1.05, -9.75], 46, i, 0.3)), None
 shot("tag", 36, s_tag)
 # 2. "wrapped in our own wallpaper."
 def s_wall(i, k):
-    return dict(DARK, shot="console", ambient=0.10, exposure=1.35, lantern=0, show=CONS, cam=cam(lerp([-2.0, 20.6, -15.4], [-2.7, 20.3, -15.6], ease(k)), [-7.6, 19.6, -16.1], 52, i, 0.3)), None
+    return dict(DARK, shot="console", ambient=0.10, exposure=1.35, lantern=0, show=CONS, cam=cam(lerp([-2.0, 20.6, -15.4], [-2.7, 20.3, -15.6], ease(k)), [-7.6, 18.75, -16.1], 54, i, 0.3)), None
 shot("wall", 33, s_wall)
 # 3. "inside: a photo. of me, asleep."
 def s_open(i, k):

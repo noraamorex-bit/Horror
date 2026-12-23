@@ -22,8 +22,8 @@ SLOTS = [
 ]
 def bright(x, q):                                      # (the clip filter adds its own contrast; its default 1.45 burns the lights out)
     if x == "rise": return 1.3 if q < 39 else 1.05
-    return {"under": 1.35, "tag": 1.5, "wall": 1.3, "open": 1.15, "photo": 1.0, "glove": 1.0, "match": 1.25, "bed": 1.45, "big": 1.6, "bigtag": 1.5,
-            "breath": 1.55, "gap": 1.45, "lid": 1.4, "run": 1.2}.get(x, 1.2)
+    return {"under": 1.35, "tag": 1.5, "wall": 1.3, "open": 1.15, "photo": 1.0, "glove": 1.0, "match": 1.25, "bed": 1.45, "big": 2.1, "bigtag": 1.6,
+            "breath": 1.9, "gap": 1.45, "lid": 1.7, "run": 1.2}.get(x, 1.2)
 CAM = {}
 out, lens = [], []
 for names, section, cap in SLOTS:
@@ -45,6 +45,7 @@ for names, section, cap in SLOTS:
             x, a, q, _ = seq[i]
             src = a + q
         fr = {"src": f"{S}/{R}/post/{src:04d}.png", "section": section, "cap": cap, "k": i / max(1, n - 1), "i": i}
+        if section == "hook": fr["bright"] = 1.75
         if section == "card": fr["bright"] = 1.0
         if section == "end": fr["bright"] = 0.9
         if section == "clip":

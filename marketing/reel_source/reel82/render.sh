@@ -19,4 +19,4 @@ for j in range(K): json.dump(dict(sp,frames=fr[j*n//K:(j+1)*n//K]),open(f'{W}/sp
 PY
 for j in $(seq 0 $((K-1))); do node film2.mjs $STAGE $W/creature_frames.json $W/spec_$j.json $W/raw > $W/film_$j.log 2>&1 & done; wait
 grep -ih "error" $W/film_*.log | head -5; ls $W/raw | wc -l
-[ -n "$A" ] && python3 $HERE/sheet.py $W/raw $W/sheet.png ${COLS:-10}
+if [ -n "$A" ]; then python3 $HERE/sheet.py $W/raw $W/sheet.png ${COLS:-10}; fi
