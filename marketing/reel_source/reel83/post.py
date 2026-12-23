@@ -10,6 +10,7 @@ for n in names[J::K]:
     img = np.asarray(im, np.float32) / 255
     s = np.asarray(im.resize((W // 4, H // 4), Image.BOX), np.float32) / 255
     hi = s * np.clip((s.max(2, keepdims=True) - .74) / .24, 0, 1)
+    if int(n[:4]) < 105: hi = hi * .22                  # (the moon: a soft edge, not a fog over him)
     h8 = Image.fromarray((np.clip(hi, 0, 1) * 255).astype(np.uint8)); q = W / 1080
     up = lambda x: np.asarray(x.resize((W, H), Image.BICUBIC), np.float32) / 255
     b = up(h8.filter(ImageFilter.GaussianBlur(5 * q))) * .42 + up(h8.filter(ImageFilter.GaussianBlur(20 * q))) * np.array([.75, .46, .24], np.float32)

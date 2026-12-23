@@ -18,7 +18,7 @@ from xmas import *
 R = Reel(); shot = R.shot
 RIDGE = 43.2                                                                 # the snow on the roof's ridge (along x, z 0)
 BULBS, FIRE = tree_bulbs(), fire()
-_n0 = len(extras); MX, MY = -13.0, 196.0
+_n0 = len(extras); MX, MY = -13.0, 168.0
 ex({"shape": "ball", "pos": [MX, MY, 330], "s": [172, 172, 172], "col": [226, 222, 206], "emissive": [236, 226, 200], "ei": 0.85, "rough": 1.0})
 for dx, dy, r in ((-22, 26, 34), (24, -2, 40), (-10, -24, 26), (30, 36, 20), (-44, -4, 20)): ex({"shape": "ball", "pos": [MX + dx, MY + dy, 330 - math.sqrt(86 ** 2 - dx * dx - dy * dy) + 5], "s": [r, r * 0.9, 14], "col": [186, 180, 168], "emissive": [196, 186, 168], "ei": 0.62, "rough": 1.0})
 MOONB = group(_n0)
@@ -53,7 +53,7 @@ def cosy(i, sh="cosy", bulbs=True, **o):
 # hook / the end card's background: he walks our roof
 def s_hook(i, k):
     p = [lerp([-19.5], [-7.5], k)[0], RIDGE, 0.0]
-    return dict(ROOF, shot="roof", lantern=60, glow=0, cam=cam(lerp([-13, 22.5, -64], [-13, 22.5, -58], ease(k)), [-13, 42.5, 0], 46, i, 0.6), show=MOONB), him(p, -math.pi / 2, "Walk", phase=k * 3.5 * TAU, t=i / FPS)
+    return dict(ROOF, shot="roof", lantern=60, glow=0, cam=cam(lerp([-13, 22.5, -64], [-13, 22.5, -58], ease(k)), [-13, 30.6, 0], 46, i, 0.6), show=MOONB), him(p, -math.pi / 2, "Walk", phase=k * 3.5 * TAU, t=i / FPS)
 shot("hook", 105, s_hook)
 def s_card(i, k):
     return cosy(i, cam=cam(lerp([-19.5, 7.0, -7.6], [-23.5, 6.6, -8.4], ease(k)), [-36.6, 5.4, -9.6], 62, i)), None
@@ -82,7 +82,7 @@ def s_crumbs(i, k):
     return cosy(i, "crumbs", False, cam=cam(lerp([-32.5, 5.0, -7.8], [-32.9, 4.6, -7.6], ease(k)), [-34.5, 3.2, -6.85], 40, i, 0.3), exposure=1.45), None
 shot("crumbs", 30, s_crumbs)
 def s_answer(i, k):
-    return cosy(i, "crumbs", False, cam=cam(lerp([-32.3, 4.3, -6.6], [-32.75, 4.05, -6.5], ease(k)), [-34.09, 3.5, -6.33], 36, i, 0.3), exposure=1.45), None
+    return cosy(i, "crumbs", False, cam=cam(lerp([-32.3, 4.3, -6.6], [-32.55, 4.12, -6.55], ease(k)), [-34.09, 3.42, -6.33], 38, i, 0.3), exposure=1.45), None
 shot("answer", 30, s_answer)
 # 4. "then the bells came upstairs."
 def stair(z): return 2.1 + (z + 5.3) / 1.6 * 1.0
@@ -105,11 +105,11 @@ def under(i, on, shoes=False, **o): return dict(dict(DARK, shot="room", exposure
 def s_sweep(i, k):
     x = -8.35; z = 21.7 + 2.3 * ease(k * 1.2)                                  # the light comes along the gap
     w = 4.7 * max(0.05, ease(k * 1.2))
-    return under(i, True, cam=cam(lerp([-24.5, U + 3.4, 21.0], [-23.0, U + 3.2, 21.4], ease(k)), [-8, U + 3.0, 24], 50, i), extrasOver={str(UNDER[0]): {"pos": [x, U + 0.07, z]}}), None
+    return under(i, True, cam=cam(lerp([-24.5, U + 3.4, 21.0], [-23.0, U + 3.2, 21.4], ease(k)), [-8, U + 1.3, 24], 50, i), extrasOver={str(UNDER[0]): {"pos": [x, U + 0.07, z]}}), None
 shot("sweep", 30, s_sweep)
 # 6. "then they stopped. at my door."
 def s_stop(i, k):
-    return under(i, True, True, cam=cam(lerp([-18.5, U + 2.0, 22.6], [-16.6, U + 1.7, 23.0], ease(k)), [-8, U + 2.2, 24], 46, i, 0.3), ambient=0.12, extrasOver={str(UNDER[0]): {"pos": [-8.35, U + 0.07, 24.0]}}), None
+    return under(i, True, True, cam=cam(lerp([-18.5, U + 2.0, 22.6], [-16.6, U + 1.7, 23.0], ease(k)), [-8, U + 0.55, 24], 46, i, 0.3), ambient=0.12, extrasOver={str(UNDER[0]): {"pos": [-8.35, U + 0.07, 24.0]}}), None
 shot("stop", 30, s_stop)
 def s_ajar(i, k):
     return dict(DARK, shot="room", exposure=1.7, door=-0.42 * ease((i - 3) / 24), xli={"2": flick(i)}, cam=cam(lerp([-12.4, U + 4.9, 28.4], [-12.0, U + 4.9, 28.2], k), [-8, U + 5.0, 25.0], 62, i)), None

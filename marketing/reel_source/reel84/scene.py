@@ -63,7 +63,7 @@ def lift(i, a, show=(), **o):                                                   
 
 def s_hook(i, k):
     a = 0.075 * (ease((i - 34) / 14) - ease((i - 66) / 4)) + 0.11 * ease((i - 80) / 14)
-    return lift(i, a, cam=cam(lerp([-28.5, 6.4, -14.6], [-24.6, 6.0, -12.4], ease(k)), [-12.7, 4.6, -7.9], 58, i)), None
+    return lift(i, a, cam=cam(lerp([-28.5, 6.4, -14.6], [-24.6, 6.0, -12.4], ease(k)), [-12.7, 1.4, -8.2], 60, i)), None
 shot("hook", 105, s_hook)
 def s_card(i, k):
     return dict(DARK, shot="morn", ambient=0.10, exposure=1.3, lantern=0, show=BULBS + UNDER, cam=cam(lerp([-22.6, 6.2, -10.4], [-20.2, 5.8, -10.6], ease(k)), [-11.6, 4.9, -11.4], 60, i)), None

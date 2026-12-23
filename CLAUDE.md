@@ -863,7 +863,8 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   / From: me") → "wrapped in our own wallpaper." → "inside: a photo. of me, asleep." (he's in it, by the bed: so who took it?) → "it was taken
   last night." → "then we saw the big one." → "it was breathing." (his face in the gap) → "don't open it." (the lid goes up, he rises) → RUN.
   Caption: `don't open the last present 👀 game in comments`. New shared tools: **`tools/xmas.py`** (a reel's `Reel` class, lights, tree, box);
-  film2 extras take `text` / `img` / `wrap`, avatars `rot`; `reel84/photo.py` makes the photo; `FESTIVE=1` skin_frames, `BOX=1` stage_dump.
+  film2 extras take `text` / `img` / `wrap`, avatars `rot`; `reel84/photo.py` makes the photo; `FESTIVE=1` skin_frames, `BOX=1` stage_dump. **Keep the picture clear of the words**: the hook
+  title covers y 0.34-0.68 of the frame, captions y 0.73-0.82: put him, faces and written props above or below them.
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
