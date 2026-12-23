@@ -234,13 +234,7 @@ function Exterior.build(ctx, root: Instance, refs)
 	Kit.boardFence(f, V(66.5, 0.5, 6), V(70, 0.5, 6), 6, fenceColor)
 	-- patio off the back door with a grill and chairs
 	box("Patio", -30, 0.5, 34, -10, 0.7, 46, Color3.fromRGB(150, 140, 128), M.Slate)
-	local grill = Kit.model(f, "Grill")
-	Kit.ellipsoid(grill, "GrillBowl", CF(-13, 3.4, 42), V(2.2, 1.6, 2.2), C.Black, KM.Metal)
-	Kit.ellipsoid(grill, "GrillLid", CF(-13, 3.8, 42), V(2.1, 1.4, 2.1), Color3.fromRGB(30, 30, 32), KM.Metal)
-	for k = 0, 2 do
-		local a = k / 3 * math.pi * 2
-		Kit.box(grill, "GrillLeg", CF(-13 + math.cos(a) * 0.7, 1.8, 42 + math.sin(a) * 0.7) * ANG(math.sin(a) * 0.15, 0, -math.cos(a) * 0.15), V(0.12, 2.6, 0.12), C.Black, KM.Metal)
-	end
+	local grill = Kit.standin(f, "GasGrill", F(-13, 0.7, 42, PZ), V(3.8, 3.7, 2.5))
 	Kit.collider(grill, CF(-13, 2.2, 42), V(2.2, 3.4, 2.2))
 	for i = 0, 1 do
 		Kit.chair(f, F(-24 + i * 4, 0.7, 42, NZ), Color3.fromRGB(236, 232, 224), Color3.fromRGB(60, 90, 120))

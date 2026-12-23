@@ -341,9 +341,9 @@ function Dress.build(ctx, root: Instance): { BasePart }
 		Kit.collider(garage, F(41.8, G, 1.6, PX) * CF(0, 1.35, 0), V(2.6, 2.7, 1.8))
 		-- a shelf on the back wall over the bins
 		local shelfY = G + 6.0
-		Kit.box(garage, "WallShelf", CF(48.6, shelfY, 5.05), V(4.6, 0.18, 0.86), Kit.C.WoodLight, KM.Wood)
+		Kit.box(garage, "WallShelf", CF(48.6, shelfY, 4.93), V(4.6, 0.18, 0.86), Kit.C.WoodLight, KM.Wood)
 		for _, x in { 46.8, 50.4 } do
-			Kit.box(garage, "ShelfBracket", CF(x, shelfY - 0.4, 5.38), V(0.14, 0.62, 0.2), Color3.fromRGB(70, 70, 74), KM.Metal)
+			Kit.box(garage, "ShelfBracket", CF(x, shelfY - 0.4, 5.26), V(0.14, 0.62, 0.2), Color3.fromRGB(70, 70, 74), KM.Metal)
 		end
 		Kit.paintCan(garage, F(47.3, shelfY + 0.09, 5.05, NZ), Color3.fromRGB(230, 228, 220))
 		Kit.paintCan(garage, F(48.3, shelfY + 0.09, 5.0, NZ), Color3.fromRGB(150, 60, 50))

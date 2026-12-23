@@ -243,6 +243,42 @@ Sounds.Library.Presence = { Id = "rbxassetid://9112795295", Volume = 1.4, Looped
 Sounds.Library.WoodSplinter = { Id = "rbxassetid://9126239755", Volume = 1, Gain = 3, Range = 90, Caption = "[Wood splintering somewhere in the house]" }
 Sounds.Library.DistantShriek = { Id = "rbxassetid://9125361248", Volume = 1, Gain = 4, Pitch = 0.7, Range = 220, Caption = "[An inhuman shriek, somewhere in the house]" }
 
+-- (v179, the owner: "Make it scarier with more sound effects") the house itself (client HouseVoice), more noises off, and what comes
+-- with him. All ProSoundEffects / APM, licensed for every experience; Gains from tools/audio_audit.py
+local L = Sounds.Library
+-- waterphones, one by turns: as he sees you and bows
+L.Waterphone1 = { Id = "rbxassetid://9120574812", Volume = 0.8, Range = 110 }
+L.Waterphone2 = { Id = "rbxassetid://9120574965", Volume = 0.8, Range = 110 }
+L.Waterphone3 = { Id = "rbxassetid://9120575145", Volume = 0.8, Range = 110 }
+L.Waterphone4 = { Id = "rbxassetid://9120575390", Volume = 0.8, Range = 110 }
+-- three soft knocks on the door you're hiding behind
+L.PoliteKnock = { Id = "rbxassetid://9120918534", Volume = 0.8, Range = 45, Caption = "[A polite knock]" }
+-- the rooms, each with a sound of its own in the dark
+L.CellarDrips = { Id = "rbxassetid://9126190654", Volume = 0.5, Gain = 1.8, Looped = true, Range = 46 }
+L.TapDrip = { Id = "rbxassetid://9126190860", Volume = 0.3, Looped = true, Range = 26 }
+L.AtticWind = { Id = "rbxassetid://9114228832", Volume = 0.5, Looped = true, Range = 60 }
+L.HallWind = { Id = "rbxassetid://9114057104", Volume = 0.3, Gain = 8, Looped = true, Range = 44 }
+-- an old valve radio finding him between the stations
+L.RadioTuning = { Id = "rbxassetid://9112851664", Volume = 0.6, Looped = true, Range = 48, Caption = "[An old radio hisses to life]" }
+-- noises off
+L.PipeGroan1 = { Id = "rbxassetid://9125667610", Volume = 0.8, Range = 80, Length = 7, Caption = "[The pipes groan]" }
+L.PipeGroan2 = { Id = "rbxassetid://9125667565", Volume = 0.8, Gain = 2, Range = 80, Length = 7, Caption = "[The pipes groan]" }
+L.HullBuckle1 = { Id = "rbxassetid://9119387876", Volume = 0.8, Gain = 8, Range = 90, Length = 6 }
+L.HullBuckle2 = { Id = "rbxassetid://9119387133", Volume = 0.8, Gain = 6, Range = 90, Length = 6 }
+L.BeamThud1 = { Id = "rbxassetid://9120885468", Volume = 0.9, Range = 90 }
+L.BeamThud2 = { Id = "rbxassetid://9120885223", Volume = 0.9, Range = 90 }
+L.WallBumps = { Id = "rbxassetid://9113135641", Volume = 0.8, Gain = 1.6, Range = 80, Length = 7, Caption = "[Something moving inside the wall]" }
+L.LongDoor1 = { Id = "rbxassetid://9120838480", Volume = 0.8, Range = 80, Length = 7, Caption = "[A door, opening very slowly]" }
+L.LongDoor2 = { Id = "rbxassetid://9114145202", Volume = 0.8, Gain = 5, Range = 80, Length = 6, Caption = "[A door, opening very slowly]" }
+L.ChairScrape = { Id = "rbxassetid://9113776775", Volume = 0.8, Range = 80, Caption = "[A chair dragged across the floor]" }
+L.ChainRattle = { Id = "rbxassetid://9113763820", Volume = 0.8, Range = 80, Length = 4 }
+L.WhisperWind1 = { Id = "rbxassetid://9125440130", Volume = 0.6, Gain = 7, Range = 70, Length = 8, Caption = "[Whispering, from nowhere]" }
+L.WhisperWind2 = { Id = "rbxassetid://9125440141", Volume = 0.6, Gain = 8, Range = 70, Length = 8, Caption = "[Whispering, from nowhere]" }
+L.OverheadCreak = { Id = "rbxassetid://9120829698", Volume = 0.8, Range = 50, Length = 2.5 }
+-- the piano (Director.Piano): Satie's first Gymnopédie, slow and flat, and a hand coming down on the keys
+L.PianoGhost = { Id = "rbxassetid://9045766377", Volume = 0.6, Pitch = 0.84, Range = 95, Caption = "[Someone is playing the piano]" }
+L.PianoSlam = { Id = "rbxassetid://9120219400", Volume = 1, Gain = 3.5, Pitch = 0.42, Range = 120, Length = 2.6, Caption = "[The piano stops]" }
+
 function Sounds.get(name: string)
 	return Sounds.Library[name]
 end

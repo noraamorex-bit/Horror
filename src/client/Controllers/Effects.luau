@@ -410,7 +410,8 @@ function Effects.shake(mag: number, duration: number)
 end
 
 -- a figure only you can see (built locally, gone in a moment). Returns the model (v139: the room scare moves it).
-function Effects.figure(cf: CFrame, duration: number, gait: string?): Model?
+-- (v179: `gait` can be a function of the time that gives the gait and its options)
+function Effects.figure(cf: CFrame, duration: number, gait: any): Model?
 	-- him: a copy of the real thing, posed (staring, head laid over, by default) and twitching
 	-- in stop-motion while it's there (the old block man if he isn't loaded)
 	local real = ctx.Util.creature()
@@ -441,15 +442,19 @@ function Effects.figure(cf: CFrame, duration: number, gait: string?): Model?
 			local jaws = Pose and Pose.jawMeshes(copy) or {}
 			local function pose()
 				local tt = os.clock() - t0 + 0.6
-				if ctx.Creature and ctx.Creature.poseCopy(copy, gait or "Stare", tt, seed) then
+				local g, o = gait or "Stare", nil
+				if type(gait) == "function" then
+					g, o = gait(tt)
+				end
+				if ctx.Creature and ctx.Creature.poseCopy(copy, g, tt, seed, o) then
 					return
 				end
-				local P = Pose and Pose.get(gait or "Stare", 0, tt, seed) or {}
+				local P = Pose and Pose.get(g, 0, tt, seed) or {}
 				for name, m in motors do
 					m.Transform = P[name] or CFrame.identity
 				end
 				if Pose then
-					Pose.setJaw(jaws, Pose.jaw(gait or "Stare", tt, seed))
+					Pose.setJaw(jaws, Pose.jaw(g, tt, seed))
 				end
 			end
 			pose()
@@ -623,6 +628,80 @@ function Effects.unbox(cf: CFrame)
 	end)
 end
 
+--[[
+	(v179) Someone at the piano (server Director/Piano). "Play": he's on the stool, his back to the room, playing. "Turn": the music has
+	stopped; his head comes round to you, the wrong way and too far; a blink of dark and he's on his feet between you and the piano; the
+	lunge, the snap, and the stool's empty. "Gone": he isn't there any more.
+]]
+Effects.PianoTurn = 0.45
+Effects.PianoStare = 0.75
+local atPiano: { Fig: Model?, Turn: number?, Yaw: number }? = nil
+function Effects.piano(kind: string, cf: CFrame?)
+	local me = atPiano
+	if kind == "Play" then
+		if me and me.Fig then
+			me.Fig:Destroy()
+		end
+		if typeof(cf) ~= "CFrame" then
+			return
+		end
+		local now = { Fig = nil :: Model?, Turn = nil :: number?, Yaw = 0 }
+		atPiano = now
+		now.Fig = Effects.figure(cf, 70, function(_: number)
+			if not now.Turn then
+				return "Piano", nil
+			end
+			-- (in five jerks)
+			local k = math.min(1, (os.clock() - now.Turn) / Effects.PianoTurn)
+			k = math.ceil(k * 5) / 5
+			return "Sit", { Look = { now.Yaw * k / 0.85, 0 } }
+		end)
+		return
+	end
+	atPiano = nil
+	local fig = me and me.Fig
+	if kind ~= "Turn" or typeof(cf) ~= "CFrame" or apparitionBusy or not me then
+		if fig then
+			fig:Destroy()
+		end
+		return
+	end
+	apparitionBusy = true
+	local set = flashlightSwitch()
+	task.spawn(function()
+		local ok = pcall(function()
+			local cam = workspace.CurrentCamera
+			local eye = cam and cam.CFrame.Position or cf.Position
+			local rel = cf:PointToObjectSpace(eye)
+			-- (left is +; never quite all the way round)
+			me.Yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -2.5, 2.5)
+			me.Turn = os.clock()
+			Effects.playSound("BoneCrack2", cf.Position + Vector3.new(0, 4, 0), { Volume = 0.8, Caption = false })
+			task.wait(Effects.PianoTurn + Effects.PianoStare)
+			set(false)
+			if fig then
+				fig:Destroy()
+			end
+			task.wait(0.16)
+			-- on his feet, most of the way to you
+			eye = cam and cam.CFrame.Position or eye
+			local to = Vector3.new(eye.X - cf.Position.X, 0, eye.Z - cf.Position.Z)
+			local d = to.Magnitude
+			local at = cf.Position + (d > 0.1 and to.Unit * math.max(0, math.min(d * 0.6, d - 5.5)) or Vector3.zero)
+			local up = Effects.figure(CFrame.new(at) * CFrame.Angles(0, math.atan2(-to.X, -to.Z), 0), 1.2, "Reach")
+			set(true)
+			Effects.playSound("Stinger", nil, { Volume = 0.55, Caption = false })
+			task.wait(0.3)
+			lungeAndSnap(up, at + Vector3.new(0, 6, 0), 4.5, set)
+		end)
+		set(true)
+		apparitionBusy = false
+		if not ok then
+			warn("[Effects] the piano didn't finish")
+		end
+	end)
+end
+
 local function buildVignette()
 	local UI = ctx.UI
 	local holder = UI.new("Frame", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = ctx.UI.Edges, ZIndex = 0 })
@@ -674,6 +753,7 @@ function Effects.start()
 	ctx.Remotes.Figure.OnClientEvent:Connect(Effects.figure)
 	ctx.Remotes.Apparition.OnClientEvent:Connect(Effects.apparition)
 	ctx.Remotes.GiftBox.OnClientEvent:Connect(Effects.unbox)
+	ctx.Remotes.Piano.OnClientEvent:Connect(Effects.piano)
 	ctx.Remotes.PlaySound.OnClientEvent:Connect(Effects.playSound)
 	ctx.Remotes.Zap.OnClientEvent:Connect(function(from, to, hit)
 		if typeof(from) == "Vector3" and typeof(to) == "Vector3" then

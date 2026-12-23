@@ -25,6 +25,7 @@ export async function loadProps(stage, cache) {
         execFileSync('/root/bin/lune', ['run', path.join(here, 'inspect.luau'), path.join(cache, id + '.bin'), js], { stdio: 'pipe', cwd: repo });
       }
       models[id] = JSON.parse(fs.readFileSync(js, 'utf8'));
+      if (h.entry.MeshOnly) models[id].Parts = models[id].Parts.filter(p => p.MeshId || (p.Special && p.Special.MeshId)); // (World/Props MeshOnly)
     } catch (e) { console.log('model', id, 'failed:', String(e.message).slice(0, 200)); models[id] = null; }
   }
   const meshIds = new Set(), texIds = new Set();

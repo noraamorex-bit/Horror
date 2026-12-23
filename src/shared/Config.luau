@@ -499,6 +499,8 @@ Config.Director = {
 	QuietActs = { Evening = true, SmallThings = true },
 	Ambient = { Thunderclap = true, DogBark = true },
 	Apparition = { Chance = 0.45, Cooldown = 55, Spacing = 10, NotBefore = 25, HuntChance = 0.25, HuntCooldown = 100, HuntFar = 45, FirstAt = 55 }, -- (v148 FirstAt 90 -> 55: act I quits peak 1-3 min in)
+	-- (v179) the piano plays in the dark (Director/Piano): from this many s into the hunt, for so long, and the moment you get to look
+	Piano = { From = 30, For = 44, Look = 0.7, Calm = 10 },
 	CeilingSteps = 20, -- (v113) seconds into the Evening: footsteps cross the ceiling over someone
 }
 

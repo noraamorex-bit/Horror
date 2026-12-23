@@ -526,7 +526,7 @@ function Kit.bed(parent, cf: CFrame, w: number, l: number, duvet: Color3, frameC
 	return m, frame
 end
 
-function Kit.wardrobe(parent, cf: CFrame, w: number, d: number, color: Color3)
+function Kit.wardrobe(parent, cf: CFrame, w: number, d: number, color: Color3, plain: boolean?)
 	local m = Kit.model(parent, "Wardrobe")
 	local h = 8.6
 	local dark = darker(color, 0.1)
@@ -538,6 +538,22 @@ function Kit.wardrobe(parent, cf: CFrame, w: number, d: number, color: Color3)
 	Kit.box(m, "Plinth", cf * CF(0, 0.25, -0.05), V(w + 0.1, 0.5, d + 0.05), dark, M.Wood)
 	Kit.box(m, "Crown", cf * CF(0, h + 0.12, -0.05), V(w + 0.45, 0.25, d + 0.3), dark, M.Wood)
 	Kit.soft(m, "CrownLip", cf * CF(0, h + 0.3, -0.08), V(w + 0.6, 0.14, d + 0.4), 0.06, color, M.Wood)
+	-- (v179) an armoire, not a cupboard: a stepped pediment with a carved boss on the cornice, half-round pilasters
+	-- up the corners with turned finials (`plain`: the attic's two, under the slope of the roof)
+	if not plain then
+		local fz = -d / 2 - 0.1
+		Kit.box(m, "Pediment", cf * CF(0, h + 0.62, fz + 0.1), V(w * 0.72, 0.5, 0.22), color, M.Wood)
+		Kit.box(m, "Pediment", cf * CF(0, h + 1.0, fz + 0.1), V(w * 0.4, 0.34, 0.2), color, M.Wood)
+		Kit.box(m, "PedimentCap", cf * CF(0, h + 1.2, fz + 0.08), V(w * 0.44, 0.1, 0.3), dark, M.Wood)
+		Kit.ellipsoid(m, "PedimentBoss", cf * CF(0, h + 0.74, fz - 0.02), V(0.62, 0.62, 0.2), dark, M.Wood)
+		Kit.ellipsoid(m, "PedimentBoss", cf * CF(0, h + 0.74, fz - 0.1), V(0.28, 0.28, 0.12), C.Brass, M.Metal)
+		for _, s in { -1, 1 } do
+			local x = s * (w / 2 - 0.02)
+			Kit.vcyl(m, "Pilaster", cf * CF(x, h / 2 + 0.25, -d / 2 + 0.02), h - 0.5, 0.26, dark, M.Wood)
+			Kit.vcyl(m, "FinialNeck", cf * CF(s * (w / 2 + 0.02), h + 0.48, -d / 2), 0.24, 0.16, dark, M.Wood)
+			Kit.ellipsoid(m, "Finial", cf * CF(s * (w / 2 + 0.02), h + 0.76, -d / 2), V(0.34, 0.42, 0.34), color, M.Wood)
+		end
+	end
 	-- the doors: an invisible slab that blocks and carries the hide prompt, and two visible
 	-- leaves (each tagged with its side, hinge and closed CFrame) that swing open (World/Anim)
 	local doors = Kit.solid(m, "WardrobeDoors", cf * CF(0, h / 2 + 0.2, -d / 2 + 0.12), V(w - 0.2, h - 0.8, 0.24), lighter(color, 0.05), M.Wood)
@@ -554,10 +570,14 @@ function Kit.wardrobe(parent, cf: CFrame, w: number, d: number, color: Color3)
 		for k = 0, 1 do
 			local ph = k == 0 and 3.2 or 2.6
 			local py = k == 0 and 2.4 or 6.0
-			leaf(Kit.box(m, "DoorPanel", cf * CF(dx, py, -d / 2 - 0.02), V(w / 2 - 0.9, ph, 0.05), darker(color, 0.07), M.Wood), s)
-			leaf(Kit.box(m, "PanelInset", cf * CF(dx, py, -d / 2 - 0.035), V(w / 2 - 1.2, ph - 0.3, 0.04), lighter(color, 0.04), M.Wood), s)
+			local pw = w / 2 - 0.9
+			-- a raised moulding, the groove inside it, the raised field
+			leaf(Kit.box(m, "PanelMoulding", cf * CF(dx, py, -d / 2 - 0.03), V(pw + 0.14, ph + 0.14, 0.07), lighter(color, 0.1), M.Wood), s)
+			leaf(Kit.box(m, "DoorPanel", cf * CF(dx, py, -d / 2 - 0.045), V(pw - 0.04, ph - 0.04, 0.05), darker(color, 0.22), M.Wood), s)
+			leaf(Kit.box(m, "PanelInset", cf * CF(dx, py, -d / 2 - 0.06), V(pw - 0.3, ph - 0.3, 0.06), lighter(color, 0.04), M.Wood), s)
 		end
-		leaf(Kit.box(m, "Handle", cf * CF(s * 0.3, h / 2 + 0.3, -d / 2 - 0.08), V(0.1, 0.9, 0.1), C.Brass, M.Metal), s)
+		leaf(Kit.box(m, "HandlePlate", cf * CF(s * 0.3, h / 2 + 0.3, -d / 2 - 0.03), V(0.2, 1.15, 0.06), C.Brass, M.Metal), s)
+		leaf(Kit.ellipsoid(m, "Handle", cf * CF(s * 0.3, h / 2 + 0.42, -d / 2 - 0.14), V(0.2, 0.2, 0.2), C.Brass, M.Metal), s)
 	end
 	return m, doors, h
 end
@@ -980,17 +1000,54 @@ function Kit.toilet(parent, cf: CFrame)
 end
 
 function Kit.vanity(parent, cf: CFrame, w: number, d: number, color: Color3, top: Color3, basins: number?)
-	local m, carcass = Kit.cabinets(parent, cf, w, d, color, top, 3.1, { TopMat = M.Marble })
-	m.Name = "Vanity"
+	-- (v179) a washstand: a marble top with an ogee edge and a splashback, a drawer frieze, turned legs, a shelf of
+	-- folded towels under it, round porcelain bowls, brass taps. The top is at 3.4, as it always was
+	local m = Kit.model(parent, "Vanity")
+	local dark = darker(color, 0.12)
+	local carcass = Kit.solid(m, "Cabinet", cf * CF(0, 2.55, 0.04), V(w - 0.3, 1.1, d - 0.3), color, M.Wood)
+	Kit.solid(m, "Countertop", cf * CF(0, 3.26, -0.06), V(w + 0.1, 0.28, d + 0.12), top, M.Marble)
+	Kit.box(m, "TopEdge", cf * CF(0, 3.08, -0.06), V(w - 0.06, 0.1, d - 0.02), darker(top, 0.08), M.Marble)
+	Kit.box(m, "Splash", cf * CF(0, 3.72, d / 2 - 0.09), V(w, 0.64, 0.12), top, M.Marble)
+	Kit.collider(m, cf * CF(0, 1.55, 0), V(w - 0.2, 3.1, d - 0.2))
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local leg = cf * CF(sx * (w / 2 - 0.3), 0, sz * (d / 2 - 0.3))
+			Kit.lathe(m, "Leg", leg, { { 0, 0.2 }, { 0.18, 0.3 }, { 0.5, 0.2 }, { 1.4, 0.3 }, { 2.05, 0.34 } }, dark, M.Wood)
+		end
+	end
+	Kit.box(m, "Shelf", cf * CF(0, 0.72, 0), V(w - 0.5, 0.12, d - 0.5), dark, M.Wood)
+	local rng = Random.new(math.floor(w * 10))
+	for i = 1, math.max(1, math.floor(w / 3)) do
+		local x = -w / 2 + w / math.max(1, math.floor(w / 3)) * (i - 0.5)
+		for k = 0, 2 do
+			Kit.soft(m, "ShelfTowel", cf * CF(x, 0.92 + k * 0.24, 0) * ANG(0, rng:NextNumber(-0.05, 0.05), 0), V(1.25, 0.23, d - 0.75), 0.08,
+				k == 1 and Color3.fromRGB(176, 188, 180) or Color3.fromRGB(232, 226, 212), M.Fabric)
+		end
+	end
+	local drawers = math.max(1, math.floor(w / 2.4 + 0.5))
+	for i = 1, drawers do
+		local dw = (w - 0.4) / drawers
+		local x = -(w - 0.4) / 2 + dw * (i - 0.5)
+		Kit.box(m, "Drawer", cf * CF(x, 2.55, -d / 2 + 0.17), V(dw - 0.16, 0.78, 0.07), lighter(color, 0.06), M.Wood)
+		Kit.box(m, "DrawerField", cf * CF(x, 2.55, -d / 2 + 0.13), V(dw - 0.46, 0.5, 0.05), color, M.Wood)
+		Kit.ball(m, "Pull", (cf * CF(x, 2.55, -d / 2 + 0.04)).Position, 0.2, C.Brass, M.Metal)
+	end
 	local n = basins or 1
 	for i = 1, n do
 		local x = n == 1 and 0 or (i == 1 and -w / 4 or w / 4)
-		Kit.ellipsoid(m, "Basin", cf * CF(x, 3.32, -0.1), V(1.7, 0.2, 1.25), Color3.fromRGB(226, 228, 230), M.Plastic)
-		Kit.ellipsoid(m, "BasinInner", cf * CF(x, 3.36, -0.1), V(1.4, 0.14, 1.0), Color3.fromRGB(200, 206, 210), M.Plastic)
-		local back = cf * CF(x, 3.25, d / 2 - 0.35)
-		Kit.vcyl(m, "Faucet", back * CF(0, 0.5, 0), 0.8, 0.14, C.Chrome, M.Metal)
-		Kit.cyl(m, "Spout", back * CF(0, 0.85, -0.25) * ANG(0, rad(90), 0), 0.55, 0.12, C.Chrome, M.Metal)
-		Kit.box(m, "Lever", back * CF(0, 1.0, 0.05), V(0.08, 0.08, 0.4), C.Chrome, M.Metal)
+		local b = cf * CF(x, 3.4, -0.14)
+		Kit.lathe(m, "Basin", b, { { 0, 0.8 }, { 0.16, 1.25 }, { 0.34, 1.5 } }, C.Porcelain, M.Plastic)
+		Kit.vcyl(m, "BasinRim", b * CF(0, 0.355, 0), 0.05, 1.56, C.Porcelain, M.Plastic)
+		Kit.vcyl(m, "BasinInner", b * CF(0, 0.375, 0), 0.02, 1.32, Color3.fromRGB(196, 204, 206), M.Plastic)
+		Kit.vcyl(m, "BasinDrain", b * CF(0, 0.39, 0), 0.02, 0.16, C.Brass, M.Metal)
+		local back = cf * CF(x, 3.4, d / 2 - 0.3)
+		Kit.vcyl(m, "Faucet", back * CF(0, 0.45, 0), 0.9, 0.14, C.Brass, M.Metal)
+		Kit.box(m, "Spout", back * CF(0, 0.88, -0.24), V(0.11, 0.11, 0.55), C.Brass, M.Metal)
+		for _, s in { -1, 1 } do
+			Kit.vcyl(m, "Tap", back * CF(s * 0.4, 0.14, 0), 0.28, 0.12, C.Brass, M.Metal)
+			Kit.box(m, "TapCross", back * CF(s * 0.4, 0.3, 0), V(0.34, 0.06, 0.07), C.Brass, M.Metal)
+			Kit.box(m, "TapCross", back * CF(s * 0.4, 0.3, 0), V(0.07, 0.06, 0.34), C.Brass, M.Metal)
+		end
 	end
 	return m, carcass
 end
@@ -1017,6 +1074,7 @@ function Kit.bathtub(parent, cf: CFrame, l: number, w: number)
 		Kit.cyl(m, "TubTap", e * CF(0, 0.65, s * 0.45) * ANG(0, 0, rad(90)), 0.2, 0.3, C.Chrome, M.Metal)
 	end
 	Kit.vcyl(m, "TubDrain", cf * CF(-l / 2 + 0.9, 2.23, 0), 0.02, 0.3, C.Chrome, M.Metal)
+	m.WorldPivot = cf -- (Props: a clawfoot tub, its taps at -X)
 	return m, tub
 end
 
@@ -2025,6 +2083,13 @@ function Kit.boiler(parent, cf: CFrame)
 		Kit.vcyl(m, "Riser", cf * CF(s * 1.6, 6.6 + 2.5, -0.8), 5, 0.4, pipe, M.Metal)
 		Kit.cyl(m, "Valve", cf * CF(s * 1.6, 7.6, -0.8) * ANG(0, 0, rad(90)), 0.1, 0.7, Color3.fromRGB(170, 30, 30), M.Metal)
 	end
+	-- (v179: the pipes stay on the cast-iron furnace that takes its place)
+	for _, d in m:GetChildren() do
+		if d:IsA("BasePart") and (d.Name == "Flue" or d.Name == "Riser" or d.Name == "Valve") then
+			d:SetAttribute("PropKeep", true)
+		end
+	end
+	m.WorldPivot = cf
 	return m
 end
 
@@ -2606,6 +2671,113 @@ function Kit.bicycle(parent, cf: CFrame, color: Color3)
 	Kit.box(m, "Saddle", cf * CF(0, 3.05, 0.75), V(0.35, 0.14, 0.9), C.Black, M.Leather)
 	Kit.cyl(m, "Handlebar", cf * CF(0, 3.2, -1.25), 1.6, 0.12, C.Chrome, M.Metal)
 	Kit.vcyl(m, "Stem", cf * CF(0, 2.95, -1.23), 0.5, 0.12, C.Chrome, M.Metal)
+	m.WorldPivot = cf
+	return m
+end
+
+---------------------------------------------------------------------------
+-- (v179) The refit (World/Refit)
+---------------------------------------------------------------------------
+-- a place for a Creator Store model (Props.Models[key]): a ghost of its size, nothing to see until it loads (or if it
+-- can't); `collide`: its box blocks
+function Kit.standin(parent, key: string, cf: CFrame, size: Vector3, collide: boolean?): Model
+	local m = Kit.model(parent, key)
+	Kit.box(m, key, cf * CF(0, size.Y / 2, 0), size, Color3.fromRGB(60, 50, 42), M.Fabric, { Transparency = 0.985, CastShadow = false })
+	if collide then
+		Kit.collider(m, cf * CF(0, size.Y / 2, 0), size)
+	end
+	m.WorldPivot = cf -- (the front is local -Z)
+	return m
+end
+
+-- an upright piano (cf at the floor, the keys toward -Z): the store's walnut one takes its place. 5.2 x 4.6 x 2.1
+function Kit.piano(parent, cf: CFrame): Model
+	local m = Kit.model(parent, "UprightPiano")
+	local wood = Color3.fromRGB(74, 38, 26)
+	Kit.box(m, "PianoCase", cf * CF(0, 2.3, 0.35), V(5.2, 4.6, 1.4), wood, M.Wood)
+	Kit.box(m, "PianoKeybed", cf * CF(0, 2.45, -0.7), V(5.2, 0.4, 0.7), wood, M.Wood)
+	Kit.box(m, "PianoKeys", cf * CF(0, 2.68, -0.72), V(4.7, 0.08, 0.55), Color3.fromRGB(236, 230, 214), M.Plastic)
+	for _, s in { -1, 1 } do
+		Kit.box(m, "PianoLeg", cf * CF(s * 2.45, 1.13, -0.85), V(0.3, 2.26, 0.3), wood, M.Wood)
+	end
+	Kit.collider(m, cf * CF(0, 2.3, 0), V(5.2, 4.6, 2.1))
+	m.WorldPivot = cf
+	return m
+end
+
+-- a double-sided wine rack (cf at the floor, bottles lying along Z)
+function Kit.wineRack(parent, cf: CFrame, w: number, d: number, h: number, seed: number?): Model
+	local m = Kit.model(parent, "WineRack")
+	local wood = Color3.fromRGB(74, 52, 36)
+	local n = math.max(1, math.floor(w / 3 + 0.5))
+	for i = 0, n do
+		local x = math.clamp(-w / 2 + w / n * i, -w / 2 + 0.1, w / 2 - 0.1)
+		Kit.box(m, "RackPost", cf * CF(x, h / 2, 0), V(0.2, h, d), i % 2 == 0 and wood or darker(wood, 0.1), M.Wood)
+	end
+	local rows = 5
+	local rng = Random.new(seed or 5)
+	for r = 0, rows do
+		local y = 0.5 + r * (h - 0.7) / rows
+		Kit.box(m, "RackShelf", cf * CF(0, y, 0), V(w - 0.02, 0.1, d - 0.1), wood, M.Wood)
+		if r < rows then
+			local x = -w / 2 + 0.55
+			while x < w / 2 - 0.45 do
+				local near = math.abs(((x + w / 2) / (w / n) + 0.5) % 1 - 0.5) * (w / n)
+				if near > 0.34 and rng:NextNumber() < 0.62 then
+					local glass = ({ Color3.fromRGB(26, 40, 28), Color3.fromRGB(40, 26, 20), Color3.fromRGB(22, 24, 30) })[rng:NextInteger(1, 3)]
+					local s = rng:NextNumber() < 0.5 and -1 or 1
+					Kit.cyl(m, "Bottle", cf * CF(x, y + 0.24, s * 0.1) * ANG(0, rad(90), 0), d - 0.5, 0.36, glass, M.Glass, { CastShadow = false, Reflectance = 0.06 })
+				end
+				x += 0.62
+			end
+		end
+	end
+	Kit.box(m, "RackTop", cf * CF(0, h + 0.02, 0), V(w + 0.2, 0.16, d + 0.2), darker(wood, 0.12), M.Wood)
+	Kit.collider(m, cf * CF(0, h / 2, 0), V(w, h, d))
+	return m
+end
+
+-- a larder: preserves in jars nobody has opened for years (cf at the floor)
+function Kit.larder(parent, cf: CFrame, w: number, d: number, h: number, seed: number?): Model
+	local m = Kit.model(parent, "Larder")
+	local wood = Color3.fromRGB(86, 64, 46)
+	for _, s in { -1, 1 } do
+		Kit.box(m, "LarderSide", cf * CF(s * (w / 2 - 0.09), h / 2, 0), V(0.18, h, d), wood, M.Wood)
+	end
+	local rng = Random.new(seed or 5)
+	local murk = { Color3.fromRGB(110, 62, 24), Color3.fromRGB(70, 24, 22), Color3.fromRGB(78, 76, 34), Color3.fromRGB(150, 120, 70), Color3.fromRGB(46, 34, 30) }
+	local rows = 4
+	for r = 0, rows do
+		local y = 0.45 + r * (h - 0.6) / rows
+		Kit.box(m, "LarderShelf", cf * CF(0, y, 0), V(w - 0.3, 0.14, d), wood, M.Wood)
+		if r < rows then
+			local x = -w / 2 + 0.6
+			while x < w / 2 - 0.4 do
+				if rng:NextNumber() < 0.78 then
+					local jd, jh = rng:NextNumber(0.46, 0.62), rng:NextNumber(0.6, 0.95)
+					local z = rng:NextNumber(-0.22, 0.22)
+					Kit.vcyl(m, "Jar", cf * CF(x, y + 0.07 + jh / 2, z), jh, jd, murk[rng:NextInteger(1, #murk)], M.Glass, { CastShadow = false, Reflectance = 0.08 })
+					Kit.vcyl(m, "JarLid", cf * CF(x, y + 0.07 + jh + 0.05, z), 0.1, jd + 0.03, rng:NextNumber() < 0.5 and Color3.fromRGB(120, 116, 108) or Color3.fromRGB(110, 60, 40), M.Metal, { CastShadow = false })
+				end
+				x += 0.68
+			end
+		end
+	end
+	Kit.collider(m, cf * CF(0, h / 2, 0), V(w, h, d))
+	return m
+end
+
+-- an oak barrel standing on its end (cf at the floor)
+function Kit.barrel(parent, cf: CFrame, h: number, d: number): Model
+	local m = Kit.model(parent, "Barrel")
+	local oak = Color3.fromRGB(104, 72, 46)
+	Kit.lathe(m, "BarrelStaves", cf, { { 0, d * 0.8 }, { h * 0.3, d * 0.97 }, { h * 0.7, d * 0.97 }, { h, d * 0.8 } }, oak, M.Wood)
+	for _, k in { 0.06, 0.94 } do
+		local r = d * (1 - 0.2 * math.abs(k - 0.5) ^ 1.6 / 0.5 ^ 1.6)
+		Kit.vcyl(m, "BarrelHoop", cf * CF(0, h * k, 0), 0.2, r + 0.05, Color3.fromRGB(54, 48, 44), M.Metal)
+	end
+	Kit.vcyl(m, "BarrelHead", cf * CF(0, h - 0.02, 0), 0.06, d * 0.72, darker(oak, 0.25), M.Wood)
+	Kit.collider(m, cf * CF(0, h / 2, 0), V(d * 0.86, h, d * 0.86))
 	return m
 end
 

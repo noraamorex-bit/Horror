@@ -7,6 +7,7 @@ local House = require(script.Parent.House)
 local Interior = require(script.Parent.Interior)
 local Dress = require(script.Parent.Dress)
 local Haunt = require(script.Parent.Haunt)
+local Refit = require(script.Parent.Refit)
 local Furnish = require(script.Parent.Furnish)
 local Finish = require(script.Parent.Finish)
 local Exterior = require(script.Parent.Exterior)
@@ -42,6 +43,10 @@ function World.build()
 		table.insert(refs.Dressing, p)
 	end
 	for _, p in Haunt.build(ctx, f) do
+		table.insert(refs.Dressing, p)
+	end
+	-- (v179) the refit: the cellar's rows, the piano, the pool table, the radios
+	for _, p in Refit.build(ctx, f) do
 		table.insert(refs.Dressing, p)
 	end
 	Exterior.build(ctx, f, refs)
@@ -82,6 +87,10 @@ end
 function World.signs()
 	if folder and not folder:FindFirstChild("Footprints") then
 		Signs.footprints(folder)
+	end
+	-- (v179) and the black coat and the top hat are gone from the hat stand
+	if folder then
+		Refit.uninvited(folder)
 	end
 end
 

@@ -966,12 +966,12 @@ function Interior.build(ctx, root: Instance, refs)
 	---------------------------------------------------------------------------
 	local bath = folder("Bathroom")
 	-- door on the south wall (from the back hall); vanity north, toilet east, towel west
-	Kit.vanity(bath, F(19.3, G, 2.3, NZ), 4.2, 2, Color3.fromRGB(70, 90, 110), Color3.fromRGB(235, 235, 232), 1)
+	Kit.vanity(bath, F(19.3, G, 2.3, NZ), 4.2, 2, WOOD_DARK, Color3.fromRGB(235, 235, 232), 1)
 	Kit.mirror(bath, F(19.3, G + 8.4, 3.62, NZ), 3.2, 3.4, WOOD_DARK) -- (v153: above the tiles and the rail; at 6.6 its lower third was behind them)
 	Items.dress(item(bath, "Scissors", V(17.7, G + 3.45, 2.1), V(0.8, 0.1, 0.35), Color3.fromRGB(210, 60, 60), "Scissors", "Scissors"), "Scissors")
 	Kit.toilet(bath, F(19.8, G, -1.6, NX))
 	Kit.towel(bath, F(12.55, G + 5.6, 1.2, PX), 2.4, Color3.fromRGB(120, 160, 190))
-	Kit.rug(bath, F(16.3, G, 0.2, PX), 3, 2.4, Color3.fromRGB(110, 140, 160))
+	Kit.rug(bath, F(16.3, G, 0.2, PX), 3.4, 2.4, Color3.fromRGB(110, 140, 160), nil, "Ivory")
 	Kit.plant(bath, F(21.0, G + 3.4, 2.6, NZ), 0.6, "snake", Color3.fromRGB(240, 240, 236))
 
 	---------------------------------------------------------------------------
@@ -1007,7 +1007,7 @@ function Interior.build(ctx, root: Instance, refs)
 		Kit.shoe(mud, F(26 + i * 0.6, G, -7.1, NZ), C.Black)
 	end
 	Kit.box(mud, "BootTray", CF(27, G + 0.04, -7.1), V(3, 0.08, 1.6), Color3.fromRGB(40, 40, 40), KM.Rubber)
-	Kit.rug(mud, F(31, G, -2, PX), 8, 5, Color3.fromRGB(70, 60, 50))
+	Kit.rug(mud, F(31, G, -2, PX), 8, 5, Color3.fromRGB(70, 60, 50), nil, "Garnet")
 
 	---------------------------------------------------------------------------
 	-- DEN
@@ -1030,7 +1030,7 @@ function Interior.build(ctx, root: Instance, refs)
 	lamp(den, "Den", F(15.2, G + 2.45, 17.3, PX), "table", Color3.fromRGB(180, 150, 90))
 	Kit.beanbag(den, F(31, G, 11, NX) * ANG(0, rad(30), 0), Color3.fromRGB(150, 50, 50))
 	Kit.bookcase(den, F(38.5, G, 10, NX), 6, 1.2, 8, 4)
-	wardrobe(den, "Den closet", 36.35, 23, 39.15, 28.4, G, NX, "Den", WHITE_WOOD)
+	wardrobe(den, "Den closet", 36.35, 23, 39.15, 28.4, G, NX, "Den", WOOD_DARK)
 	lamp(den, "Den", F(28.2, G, 18.8, NZ), "floor")
 	Kit.ceilingFan(den, V(24, G + 13, 15))
 	Kit.plant(den, F(37.4, G, 5.9, NX), 1.4, "leafy")
@@ -1193,7 +1193,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- where most of the night's work is
 	---------------------------------------------------------------------------
 	-- (in the front hall against the office wall: not over the basement stairs)
-	wardrobe(hall, "Coat closet", 9.2, -17.1, 11.35, -11.7, G, NX, "Hallway", WHITE_WOOD)
+	wardrobe(hall, "Coat closet", 9.2, -17.1, 11.35, -11.7, G, NX, "Hallway", WOOD_DARK)
 	wardrobe(mud, "Utility closet", 34.6, 0.6, 39.4, 3.4, G, NZ, "Mudroom", WHITE_WOOD)
 	wardrobe(garage, "Storage cabinet", 41, -21.5, 43.8, -16, G, PX, "Garage", Color3.fromRGB(96, 100, 104))
 	-- crouched under a table or a desk, peeking out at floor level
@@ -1277,14 +1277,14 @@ function Interior.build(ctx, root: Instance, refs)
 	Kit.mirror(mbath, F(-16, U + 7.4, 11.42, NZ), 7, 3.4, WOOD_DARK)
 	Kit.toilet(mbath, F(-10.3, U, 2.3, PZ))
 	Kit.towel(mbath, F(-24, U + 5.6, 11.55, NZ), 2.6, Color3.fromRGB(230, 226, 214))
-	Kit.rug(mbath, F(-21, U, 6, PX), 4, 6, Color3.fromRGB(200, 200, 196))
+	Kit.rug(mbath, F(-21, U, 6, PX), 4, 6, Color3.fromRGB(200, 200, 196), nil, "Ivory")
 	Kit.plant(mbath, F(-38.2, U, 2.2, PX), 1.1, "snake", Color3.fromRGB(240, 240, 236))
 
 	---------------------------------------------------------------------------
 	-- JAMIE'S ROOM
 	---------------------------------------------------------------------------
 	local jamie = folder("Jamie")
-	Kit.rug(jamie, F(-24, U, 20, PX), 10, 12, Color3.fromRGB(40, 50, 70))
+	Kit.rug(jamie, F(-24, U, 20, PX), 10, 12, Color3.fromRGB(40, 50, 70), nil, "Midnight")
 	local _, jamieBedCF = bed(jamie, "Under Jamie's bed", -39.15, 13.3, -31.35, 18.3, U, Color3.fromRGB(40, 70, 120), PX, NX, "Jamie", WOOD_MID)
 	Kit.bedThrow(jamie, jamieBedCF, 5, 7.8, Color3.fromRGB(150, 60, 50), Color3.fromRGB(230, 220, 200))
 	-- fairy lights along the wall over the bed, with polaroids clipped to the wire
@@ -1307,7 +1307,7 @@ function Interior.build(ctx, root: Instance, refs)
 	lamp(jamie, "Jamie", F(-29.1, U + jDeskH, 28.3, NZ), "table", Color3.fromRGB(30, 30, 34))
 	Kit.laptop(jamie, F(-32.1, U + jDeskH, 27.6, NZ), true)
 	Kit.bookStack(jamie, F(-33.9, U + jDeskH, 28.3, NZ), 3, 31)
-	Kit.bookcase(jamie, F(-38.55, U, 27.4, PX), 3.4, 1.2, 7, 3)
+	Kit.bookcase(jamie, F(-38.55, U, 27.4, PX), 3.4, 1.2, 7, 3):SetAttribute("PropKey", "KidBookcase")
 	Kit.beanbag(jamie, F(-22, U, 17, NX) * ANG(0, rad(-20), 0), Color3.fromRGB(40, 90, 150))
 	Kit.guitar(jamie, F(-9.7, U, 15, NX))
 	Kit.clothesPile(jamie, F(-23.5, U, 22.5, NZ), 5)
@@ -1317,7 +1317,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- UPSTAIRS HALL
 	---------------------------------------------------------------------------
 	local uhall = folder("UpperHall")
-	wardrobe(uhall, "Linen wardrobe", 9.2, -8.5, 11.35, -3.5, U, NX, "UpperHall", WHITE_WOOD)
+	wardrobe(uhall, "Linen wardrobe", 9.2, -8.5, 11.35, -3.5, U, NX, "UpperHall", WOOD_DARK)
 	Kit.rug(uhall, F(3, U, -18, NZ), 5, 18, Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120), "Runner")
 	local _, htH = Kit.consoleTable(uhall, F(10.6, U, -25, NX), 4, 1.4, WOOD_DARK)
 	Kit.plant(uhall, F(10.25, U + htH, -25.9, NX), 0.9, "leafy", Color3.fromRGB(240, 240, 236))
@@ -1355,8 +1355,7 @@ function Interior.build(ctx, root: Instance, refs)
 	Kit.cardboardBox(guest, F(37.6, U + 2.8, -27.8, PZ) * ANG(0, rad(-10), 0), V(2.2, 1.8, 2))
 	Kit.cardboardBox(guest, F(33.6, U, -28.2, PZ), V(2.2, 1.6, 1.8))
 	local _, sewH = Kit.consoleTable(guest, F(31.5, U, -24.8, PX), 4, 1.6, WOOD_LIGHT)
-	Kit.box(guest, "SewingMachine", CF(31.5, U + sewH + 0.55, -24.8), V(0.8, 1.1, 2), C.White, KM.Metal)
-	Kit.box(guest, "SewingArm", CF(31.5, U + sewH + 1.2, -24.3), V(0.7, 0.35, 1.2), C.White, KM.Metal)
+	Kit.standin(guest, "SewingMachine", F(31.5, U + sewH, -24.8, PX), V(1.7, 1.6, 0.9))
 	Kit.chair(guest, F(33.2, U, -24.8, NX), WOOD_LIGHT)
 	Kit.plant(guest, F(37.8, U, -12, NX), 1.4, "tree")
 
@@ -1364,7 +1363,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- UPSTAIRS BATHROOM (shower, signal at the window)
 	---------------------------------------------------------------------------
 	local hbath = folder("HallBath")
-	Kit.vanity(hbath, F(17.5, U, -4.3, PZ), 5.6, 2, WHITE_WOOD, Color3.fromRGB(60, 60, 62), 1)
+	Kit.vanity(hbath, F(17.5, U, -4.3, PZ), 5.6, 2, WOOD_DARK, Color3.fromRGB(232, 230, 224), 1)
 	-- the "Get ready for bed" task: brush your teeth here (and the phone finds one bar by the window)
 	-- (in its own block: this function is near Luau's 200-local limit)
 	do
@@ -1435,7 +1434,7 @@ function Interior.build(ctx, root: Instance, refs)
 		wardrobe(hbath, "Bathroom linen cupboard", 18, 5.3, 22.6, 7.7, U, NZ, "HallBath", WHITE_WOOD)
 	end
 	Kit.towel(hbath, F(27.8, U + 5.6, -5.55, PZ), 2.6, Color3.fromRGB(230, 200, 120))
-	Kit.rug(hbath, F(31.2, U, 5.2, PX), 3.2, 2.4, Color3.fromRGB(110, 130, 150))
+	Kit.rug(hbath, F(31.2, U, 5.2, PX), 3.4, 2.4, Color3.fromRGB(110, 130, 150), nil, "Faded")
 
 	---------------------------------------------------------------------------
 	-- LILY'S ROOM
@@ -1505,8 +1504,6 @@ function Interior.build(ctx, root: Instance, refs)
 	Kit.cardboardBox(base0, F(-16, BS, -28.1, PZ), V(3.5, 3, 2.6))
 	Kit.cardboardBox(base0, F(-12.5, BS, -28.3, PZ), V(3, 2.2, 2.2))
 	Kit.cardboardBox(base0, F(-14.3, BS + 3, -28.2, PZ) * ANG(0, rad(12), 0), V(2.6, 1.8, 2.2))
-	Kit.cardboardBox(base0, F(-3.5, BS, 28.1, NZ), V(3.5, 2.8, 2.4))
-	Kit.cardboardBox(base0, F(0.2, BS, 28.3, NZ), V(2.8, 2.2, 2.2))
 	Kit.chestFreezer(base0, F(-11, BS, 27.8, NZ), 5.5)
 	Kit.sofa(base0, F(-8, BS, -4.3, NZ), 8, Color3.fromRGB(90, 80, 60), Color3.fromRGB(110, 70, 60), { Name = "OldCouch" })
 	Kit.workbench(base0, F(-38.1, BS, 0, PX), 8, 2.6)
@@ -1556,17 +1553,11 @@ function Interior.build(ctx, root: Instance, refs)
 		Kit.box(base0, "OldTVScreen", CF(-8, BS + 3.45, -13.08), V(2.3, 1.7, 0.05), Color3.fromRGB(20, 26, 24), KM.Glass, { Reflectance = 0.15 })
 		Kit.box(base0, "Antenna", CF(-8.4, BS + 5.1, -14.2) * ANG(0, 0, rad(25)), V(0.06, 1.6, 0.06), Kit.C.Chrome, KM.Metal)
 		Kit.box(base0, "Antenna", CF(-7.6, BS + 5.1, -14.2) * ANG(0, 0, rad(-25)), V(0.06, 1.6, 0.06), Kit.C.Chrome, KM.Metal)
-		-- a ping-pong table under a dust sheet
-		local sheet = Color3.fromRGB(206, 202, 192)
-		Kit.solid(base0, "PingPong", CF(-24, BS + 1.3, -13), V(9, 2.6, 5), Color3.fromRGB(40, 70, 50), KM.Wood)
-		Kit.soft(base0, "DustSheet", CF(-24, BS + 2.66, -13), V(9.4, 0.12, 5.4), 0.05, sheet, KM.Fabric)
-		for _, s in { -1, 1 } do
-			Kit.box(base0, "SheetDrape", CF(-24, BS + 1.8, -13 + s * 2.72) * ANG(s * 0.08, 0, 0), V(9.4, 1.8, 0.08), sheet, KM.Fabric)
-			Kit.box(base0, "SheetDrape", CF(-24 + s * 4.72, BS + 1.8, -13) * ANG(0, 0, -s * 0.08), V(0.08, 1.8, 5.4), sheet, KM.Fabric)
-		end
-		-- an armchair under another sheet
-		Kit.soft(base0, "SheetedChair", CF(-30, BS + 1.6, 5.5), V(3.4, 3.2, 3.2), 0.6, sheet, KM.Fabric)
-		Kit.soft(base0, "SheetedChairBack", CF(-30, BS + 3.6, 6.7), V(3.4, 1.6, 0.9), 0.4, sheet, KM.Fabric)
+		-- (v179) something long under a dust sheet, and a round table under another
+		local sf = Kit.standin(base0, "SheetedFurniture", F(-24, BS, -13, PZ), V(9.2, 4.8, 6.1))
+		Kit.collider(sf, F(-24, BS, -13, PZ) * CF(0, 2.2, 0), V(8.4, 4.4, 4.8))
+		local dt = Kit.standin(base0, "DrapedTable", F(-30, BS, 5.6, NZ), V(4.2, 3.1, 4.2))
+		Kit.collider(dt, F(-30, BS, 5.6, NZ) * CF(0, 1.5, 0), V(3.2, 3.0, 3.2))
 		-- holiday storage: stacked tubs and the artificial tree box
 		for k = 0, 2 do
 			local lid = k % 2 == 0 and Color3.fromRGB(150, 40, 36) or Color3.fromRGB(40, 100, 60)
@@ -1574,9 +1565,8 @@ function Interior.build(ctx, root: Instance, refs)
 			Kit.box(base0, "TubLid", CF(-20.5, BS + 1.7 + k * 1.72, -28.2), V(3.3, 0.14, 2.3), lid, KM.Plastic)
 		end
 		Kit.cardboardBox(base0, F(-8, BS, -28.3, PZ) * ANG(0, 0, 0), V(5.5, 1.6, 1.6), Color3.fromRGB(150, 60, 50))
-		-- bikes against the east wall, an old mattress leaning beside them
+		-- a bicycle against the east wall, an old mattress leaning beside them
 		Kit.bicycle(base0, F(10.6, BS, -12, PZ), Color3.fromRGB(40, 90, 150))
-		Kit.bicycle(base0, F(10.6, BS, -17, PZ), Color3.fromRGB(200, 60, 120))
 		Kit.soft(base0, "OldMattress", CF(10.9, BS + 3.5, -24) * ANG(0, 0, rad(-12)), V(0.9, 7, 5.2), 0.3, Color3.fromRGB(200, 196, 180), KM.Fabric)
 		-- the sump pit, with water around it
 		Kit.vcyl(base0, "SumpRim", CF(-2, BS + 0.05, 21), 0.1, 2.6, Color3.fromRGB(90, 90, 92), KM.Concrete)

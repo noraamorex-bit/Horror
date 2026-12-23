@@ -972,6 +972,8 @@ local function glare(target: Player, every: number?): boolean
 	setState("Glare", { Target = target, Until = now() + I.GlareFor })
 	S.Nav:stop()
 	faceToward(r.Position)
+	-- (v179: the house goes quiet (client Dread.quiet), and a waterphone)
+	ctx.Audio.playAt("Waterphone" .. soundDice:NextInteger(1, 4), S.Head.Position, { Duration = 7, Caption = false })
 	ctx.Audio.playAt("BoneRun", S.Head.Position, { Range = 60, Caption = false })
 	if ctx.Journey then
 		ctx.Journey.count(target, "Glared")
@@ -2593,12 +2595,18 @@ STATES.Inspect = function(_, visible)
 			local dur = I.InspectTime[1] + math.random() * (I.InspectTime[2] - I.InspectTime[1])
 			d.Phase = "Listen"
 			d.Until = now() + dur
-			ctx.Audio.playAt(breathKey(), spot.Position, { CaptionText = "[Something right outside. Listening.]", CaptionRange = 18 })
+			-- (v179: he's polite: he knocks first)
+			ctx.Audio.playAt("PoliteKnock", spot.Position, { CaptionRange = 40 })
+			task.delay(1.3, function()
+				if S.State == "Inspect" and S.Data == d then
+					ctx.Audio.playAt(breathKey(), spot.Position, { CaptionText = "[Something right outside. Listening.]", CaptionRange = 18 })
+				end
+			end)
 			local who = ctx.Hiding.occupant(spot)
 			d.Occupant = who
 			if who then
 				-- (listening at your door, and he says so)
-				task.delay(1.2, function()
+				task.delay(2.2, function()
 					if S.State == "Inspect" and S.Data == d then
 						speak("Heart", true)
 					end

@@ -1342,3 +1342,31 @@ man (his sign on its roof), a weathered gray step van at the curb, a black-and-w
 `World/Drive` takes the pizza car and the police down the lane, past the parked van (they drove through it), and in to the curb. The pizza car no
 longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
 
+
+## The house's own voice (v179)
+Client `HouseVoice` (after the blackout, on each device, never music) and `Dread`:
+- **Places sound like themselves**: drips by the cellar's sump and in the bathrooms, wind in the attic and under the front door.
+- **The old valve radios** (kitchen counter, cellar workbench, attic; tag `HouseRadio`) hiss to life as he comes within 44 studs, louder the
+  closer he is, dials glowing: a radio starting in the next room tells you where he's walking.
+- **He's overhead**: on the floor above and within 20 studs, the boards creak where he steps and dust falls from the ceiling.
+- **The clock stops** while he's within 24 studs of it.
+- **The hush**: when he's seen you and bows (`IntruderState` Glare), the rooms, radios and room tone all drop out for 1.7 s, and a waterphone
+  sounds from him (server `glare`).
+- **He knocks**: at your hiding spot, three polite taps first; then the breath, then his line.
+- Thirteen more noises off (pipes, beams, a long door, a chair dragged, a chain, whispering wind), every 9-21 s, rarely the same twice running.
+- Before the blackout only a far, quiet settle or pipe every 45-85 s (acts I-II stay quiet).
+
+## Somebody at the piano (v179)
+Once a night, from 30 s into the dark (`Director/Piano`, `Config.Director.Piano`): with nobody in the living room, somebody to hear it and him
+34+ studs away, a slow, flat piano starts and goes on for up to 44 s. Whoever comes to look (in the room within 21 studs, or by the kitchen
+arch; not from a hiding spot) sees him on the stool, his back to them, hands on the keys. The music stops with a slam, his head comes round in
+five jerks, a blink of dark, he's on his feet in front of you, the lunge, gone (client `Effects.piano`; gait `Piano` in SkinPose). It's a scare,
+not a catch. Everyone else only hears it stop. It breaks off if the real one comes within 24 studs. Night log `Piano`. Test `piano_test`.
+
+## The house, refitted (v179)
+`World/Refit` + new Creator Store stand-ins (`Kit.standin`; ids and triangle counts in Props): an upright piano with a candelabra and stool in the
+living room; the den's pool table under a green lamp; the office's deer head, typewriter, globe and gramophone; a marble bust in the front
+hall; the cellar as a wine cellar (racks, larder, barrels, crates, dressmakers' dummies, a wheelchair, sheeted furniture, a cast-iron boiler)
+on dark slate; claw-foot tubs and marble washstands; carved wardrobes; radiators; the attic's old dolls, steamer trunk, birdcage and
+gramophone; bare brick in the garage, a tool chest; a gas grill out back. At the blackout a coat and top hat nobody owns hang on the front
+hall's stand (`Refit.uninvited`). `Props` entry `MeshOnly = true` keeps only a model's meshes. Curtains hang in front of the window sills now.

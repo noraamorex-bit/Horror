@@ -34,13 +34,23 @@ local ok, err = pcall(function()
 	local Props = H.load("Server/World/Props")
 	local root = H.unwrap(ctx.World.folder())
 
+	-- (v179: plain tables for points, not lune's userdata: the same checks in a fifth of the time)
+	local PT = {}
+	local function T(x, y, z)
+		return setmetatable({ X = x, Y = y, Z = z }, PT)
+	end
+	PT.__add = function(a, b) return T(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+	PT.__sub = function(a, b) return T(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+	PT.__div = function(a, k) return T(a.X / k, a.Y / k, a.Z / k) end
+	local function pt(v) return T(v.X, v.Y, v.Z) end
 	local function aabb(p)
 		local cf, s = p.CFrame, p.Size
 		local mn, mx
 		for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
 			local q = cf:PointToWorldSpace(V3(sx * s.X / 2, sy * s.Y / 2, sz * s.Z / 2))
-			mn = mn and V3(math.min(mn.X, q.X), math.min(mn.Y, q.Y), math.min(mn.Z, q.Z)) or q
-			mx = mx and V3(math.max(mx.X, q.X), math.max(mx.Y, q.Y), math.max(mx.Z, q.Z)) or q
+			q = pt(q)
+			mn = mn and T(math.min(mn.X, q.X), math.min(mn.Y, q.Y), math.min(mn.Z, q.Z)) or q
+			mx = mx and T(math.max(mx.X, q.X), math.max(mx.Y, q.Y), math.max(mx.Z, q.Z)) or q
 		end end end
 		return mn, mx
 	end
@@ -129,8 +139,8 @@ local ok, err = pcall(function()
 					local half = (op.w or 5) / 2
 					local alongX = w.z1 == w.z2
 					local fixed = alongX and w.z1 or w.x1
-					local mn = alongX and V3(op.at - half, fy + 0.2, fixed - 2.6) or V3(fixed - 2.6, fy + 0.2, op.at - half)
-					local mx = alongX and V3(op.at + half, fy + 8, fixed + 2.6) or V3(fixed + 2.6, fy + 8, op.at + half)
+					local mn = alongX and T(op.at - half, fy + 0.2, fixed - 2.6) or T(fixed - 2.6, fy + 0.2, op.at - half)
+					local mx = alongX and T(op.at + half, fy + 8, fixed + 2.6) or T(fixed + 2.6, fy + 8, op.at + half)
 					for _, e in dress do
 						if e.Mn.X < mx.X and e.Mx.X > mn.X and e.Mn.Y < mx.Y and e.Mx.Y > mn.Y and e.Mn.Z < mx.Z and e.Mx.Z > mn.Z then
 							fail("in front of " .. op.kind .. " " .. tostring(op.id or op.at) .. ": " .. label(e))
@@ -145,15 +155,15 @@ local ok, err = pcall(function()
 	local spots = 0
 	for _, s in ctx.Hiding.all() do
 		spots += 1
-		local exitP = s.Exit.Position
-		local eye = s.View.Position
-		local look = eye + s.View.LookVector * 9
+		local exitP = pt(s.Exit.Position)
+		local eye = pt(s.View.Position)
+		local look = pt(s.View.Position + s.View.LookVector * 9)
 		for _, e in dress do
 			local _, flat = dist(exitP, e.Mn, e.Mx)
 			if flat < 1.2 and e.Mn.Y < exitP.Y + 3 and e.Mx.Y > exitP.Y - 3.5 then
 				fail("on the way out of " .. s.Name .. ": " .. label(e))
 			end
-			if segHits(eye, look, e.Mn - V3(0.15, 0.15, 0.15), e.Mx + V3(0.15, 0.15, 0.15)) then
+			if segHits(eye, look, e.Mn - T(0.15, 0.15, 0.15), e.Mx + T(0.15, 0.15, 0.15)) then
 				fail("in the view from " .. s.Name .. ": " .. label(e))
 			end
 		end
@@ -167,7 +177,7 @@ local ok, err = pcall(function()
 			prompts += 1
 			local pp = pr.Parent
 			local pmn, pmx = aabb(pp)
-			local c = (pmn + pmx) / 2 + (pr.UIOffset and V3(0, 0, 0) or V3(0, 0, 0))
+			local c = (pmn + pmx) / 2
 			for _, e in dress do
 				local d3 = dist(c, e.Mn, e.Mx)
 				local overlap = e.Mn.X < pmx.X and e.Mx.X > pmn.X and e.Mn.Y < pmx.Y and e.Mx.Y > pmn.Y and e.Mn.Z < pmx.Z and e.Mx.Z > pmn.Z
@@ -181,14 +191,16 @@ local ok, err = pcall(function()
 
 	-- 5. his nav nodes and the Halloween candy spots
 	for i, n in L.Nodes do
+		local np = pt(n.Pos)
 		for _, e in dress do
-			local _, flat = dist(n.Pos, e.Mn, e.Mx)
-			if e.P.CanCollide and flat < 2.4 and e.Mn.Y < n.Pos.Y + 3 and e.Mx.Y > n.Pos.Y - 3.5 then
+			local _, flat = dist(np, e.Mn, e.Mx)
+			if flat < 2.4 and e.Mn.Y < np.Y + 3 and e.Mx.Y > np.Y - 3.5 and e.P.CanCollide then
 				fail("by nav node " .. i .. " (" .. n.Room .. "): " .. label(e))
 			end
 		end
 	end
 	for i, c in L.CandySpots or {} do
+		c = pt(c)
 		for _, e in dress do
 			if dist(c, e.Mn, e.Mx) < 0.7 then
 				fail("on candy spot " .. i .. ": " .. label(e))
@@ -209,8 +221,14 @@ local ok, err = pcall(function()
 	for _, e in dress do
 		for _, o in others do
 			local ox = math.min(e.Mx.X, o.Mx.X) - math.max(e.Mn.X, o.Mn.X)
+			if ox <= SLIVER then
+				continue
+			end
 			local oy = math.min(e.Mx.Y, o.Mx.Y) - math.max(e.Mn.Y, o.Mn.Y)
 			local oz = math.min(e.Mx.Z, o.Mx.Z) - math.max(e.Mn.Z, o.Mn.Z)
+			if oy <= SLIVER or oz <= SLIVER then
+				continue
+			end
 			-- (World/Depth grows a panel a few hundredths to part coplanar faces: into the floor is fine)
 			local floor = o.P.Name == "Floor" or o.P.Name:find("Slab") ~= nil
 			if ox > SLIVER and oy > (floor and 0.1 or SLIVER) and oz > SLIVER then
@@ -240,13 +258,36 @@ local ok, err = pcall(function()
 	for _, k in { "Toaster", "KnifeBlock", "PaperTowels", "CoffeeMaker", "LaundryBasket", "Tipi", "RockingHorse", "TeaSet", "TeddyPink", "TeddyBrown", "Cooler" } do
 		assert(keys[k], "placed: " .. k)
 	end
-	print(("dressing: %d parts"):format(#dress))
-	-- (v143: World/Furnish adds ~650, most of it stand-ins (bookcases, armchairs, plants, floor lamps) that World/Props swaps
-	-- for one Creator Store mesh each once they load)
-	assert(#dress < 2000, "the dressing is too heavy for phones: " .. #dress .. " parts")
-
 	table.sort(bad)
 	for _, b in bad do print("  DRESS", b) end
+	-- (v179: counted as a phone draws them: a stand-in that a Creator Store model takes the place of is gone once it has loaded)
+	local drawn, by = 0, {}
+	for _, e in dress do
+		local p = e.P
+		local m, swapped = p.Parent, false
+		while m and m ~= refs.Folder and m.Parent do
+			local k = m:IsA("Model") and (m:GetAttribute("PropKey") or m.Name)
+			if k and Props.Models[k] ~= nil then
+				swapped = true
+				break
+			end
+			m = m.Parent
+		end
+		if not swapped and p.Transparency < 0.98 then
+			drawn += 1
+			local n = p.Parent and p.Parent.Name or "?"
+			by[n] = (by[n] or 0) + 1
+		end
+	end
+	print(("dressing: %d parts, %d still drawn once the models are in"):format(#dress, drawn))
+	local order, io_line = {}, nil
+	for n in by do table.insert(order, n) end
+	table.sort(order, function(x, y) return by[x] > by[y] end)
+	for i = 1, math.min(12, #order) do io_line = (io_line or "  most:") .. " " .. order[i] .. " " .. by[order[i]] end
+	print(io_line)
+	assert(#dress < 2300, "the dressing is too heavy for phones: " .. #dress .. " parts")
+	assert(drawn < 1400, "too much of the dressing is parts: " .. drawn)
+
 	print("DRESS offenders:", #bad)
 	assert(#bad == 0, #bad .. " dressing problems")
 end)

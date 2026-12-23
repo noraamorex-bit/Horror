@@ -46,6 +46,8 @@ local PALETTE = {
 }
 -- (v177) the cellar: old brick, bare (no trim)
 PALETTE.Basement = { Wall = Color3.fromRGB(92, 70, 60), Paper = "Brick", Mat = "Plaster", Bare = true, Art = 0 }
+-- (v179) painted brick in the garage
+PALETTE.Garage = { Wall = Color3.fromRGB(176, 172, 162), Paper = "Brick", Mat = "Plaster", Bare = true, Art = 0 }
 PALETTE.Boiler = { Wall = Color3.fromRGB(92, 70, 60), Paper = "Brick", Mat = "Plaster", Bare = true, Art = 0 }
 Finish.Palette = PALETTE
 
@@ -90,9 +92,7 @@ function Finish.build(ctx, root: Instance)
 		})
 	end
 	for _, spec in L.ExteriorWalls do
-		if not spec.garage then
-			addLine(spec, true)
-		end
+		addLine(spec, true) -- (v179: the garage too: painted brick)
 	end
 	for _, spec in L.InteriorWalls do
 		addLine(spec, false)
@@ -396,7 +396,7 @@ function Finish.build(ctx, root: Instance)
 						if op.kind ~= "window" or op.at < side.A0 or op.at > side.A1 then
 							continue
 						end
-						local face = side.Fixed + side.Inward * (line.Offset + 0.35)
+						local face = side.Fixed + side.Inward * (line.Offset + 0.47) -- (v179: in front of the sill, whose ends poked through)
 						local top = y0 + (op.bottom or 0) + op.h + 0.9
 						local bottom = y0 + (op.bottom or 0) - 0.8
 						local function piece(nm, along0, along1, yb, yt, depth, color, mat)

@@ -29,7 +29,9 @@ Props.Models = {
 	Sofa = { Id = 11290198233, Yaw = 0 }, -- "Couch (Old Sofa)": a patterned three-seater, cushions
 	DenSofa = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- "Realistic Sofa": worn brown leather, taped up (a two-seater: as wide as the old one)
 	Armchair = { Id = 11213986020, Yaw = 180 }, -- "Regal_Chair": a wingback (built facing +Z)
-	Bookcase = { Id = 15077805709, Yaw = 0, Fit = "width", Back = true }, -- "Bookshelf (For Libraries)": painted books, four shelves
+	Bookcase = { Id = 9914694425, Yaw = 0, Stretch = true }, -- (v179: the office's old books: the painted ones looked like toys)
+	KidBookcase = { Id = 15077805709, Yaw = 0, Fit = "width", Back = true }, -- "Bookshelf (For Libraries)": painted books, four shelves (Jamie's)
+	OldDoll = { Id = 127123980793521, Yaw = 0 }, -- a grimy old doll, hair over its face [19,460]
 	OfficeBookcase = { Id = 9914694425, Yaw = 0, Fit = "width", Back = true }, -- "Bookshelf (With Books)": tall, two columns of old books
 	DiningChair = { Id = 17056776920, Yaw = 180 }, -- "Wooden Chair (Doors)" (built facing +Z)
 	DadChair = { Id = 17056797478, Yaw = 180 }, -- "Office Chair (Doors)": old leather, swivel (built facing +Z)
@@ -51,7 +53,7 @@ Props.Models = {
 	LaundryBasket = { Id = 13443196851, Yaw = 0 }, -- a white plastic laundry basket (one mesh)
 	Tipi = { Id = 12553825132, Yaw = 0 }, -- "OpenTipi": a canvas play tent on poles
 	RockingHorse = { Id = 5674846912, Yaw = 0 }, -- "rocking horse_01": a wooden rocking horse (one mesh)
-	TeaSet = 81115340896469, -- "Strawberry Tea set": a pink toy teapot and cups
+	TeaSet = { Id = 5390429524, Yaw = 0, MeshOnly = true }, -- a white teapot and three cups [10,608] (v179: the strawberry one was 83,000 triangles)
 	TeddyPink = 8820218869, -- "Stuffed Toy Teddy Bear" in a pink dress
 	TeddyBrown = 4919878545, -- a brown teddy bear
 	Cooler = { Id = 5221805197, Yaw = 0 }, -- "Camping Cooler": red with a white lid
@@ -85,6 +87,32 @@ Props.Models = {
 	BlueCar = { Id = 1972485322, Yaw = 180, Fit = "depth" }, -- "Robloxian model T": its slate-blue sister, a cloth roof (one mesh; built facing +Z)
 	Van = { Id = 132238843192358, Yaw = -90, Fit = "depth" }, -- "White Van": a weathered gray step van (one mesh; built facing -X)
 	PoliceCar = { Id = 9059477172, Yaw = 0, Fit = "depth" }, -- "Ford Crown Victoria (Police)": black and white, push bar, roof lights
+	-- (v179, the refit: World/Refit; triangles in brackets)
+	UprightPiano = { Id = 6909948137, Yaw = 0, Stretch = true }, -- an old walnut upright [2,154]
+	Bathtub = { Id = 976268856, Yaw = 0, Fit = "width" }, -- a white clawfoot tub, gold feet and taps [1,722]
+	Boiler = { Id = 9406945411, Yaw = 90, Stretch = true }, -- "Relay": a cast-iron furnace on a stone foot (built facing +X) [7,580]
+	Bicycle = { Id = 10669419850, Yaw = 0, Fit = "depth" }, -- "fahrrad": an old green city bicycle [4,970]
+	PoolTable = { Id = 9856376945, Yaw = 0 }, -- a pool table, the balls racked, cues against it [600]
+	SheetedFurniture = { Id = 8222038485, Yaw = 180 }, -- something long under a brown cloth [677]
+	DrapedTable = { Id = 15810242699, Yaw = 0 }, -- a round table under a white sheet [2,048]
+	Gramophone = { Id = 14496845040, Yaw = 0 }, -- a wooden horn [4,752]
+	SteamerTrunk = { Id = 12656385680, Yaw = 90, Stretch = true }, -- (built facing +X) [2,800]
+	Mannequin = { Id = 71710150759107, Yaw = 0 }, -- a white dress form on a turned stand [6,000]
+	MannequinBlack = { Id = 128678261152647, Yaw = 0 }, -- [6,000]
+	Typewriter = { Id = 15220997208, Yaw = 180 }, -- a sheet in it (built facing +Z) [1,985]
+	Globe = { Id = 2545440762, Yaw = 0 }, -- [1,504]
+	DeerHead = { Id = 7969827411, Yaw = -90, Back = true, MeshOnly = true }, -- mounted on a shield [1,046]
+	OldRadio = { Id = 2545482985, Yaw = -135 }, -- a green valve radio (built turned) [470]
+	BirdCage = { Id = 13074571925, Yaw = 0 }, -- an empty wire birdcage [1,153]
+	Wheelchair = { Id = 14990822577, Yaw = 0 }, -- [6,640]
+	StandingMirror = { Id = 492910277, Yaw = 0 }, -- a cheval mirror [336]
+	Radiator = { Id = 8465818614, Yaw = 0 }, -- a cast-iron radiator [3,264]
+	MarbleBust = { Id = 1638790660, Yaw = 180 }, -- a young man's head in marble (built facing +Z) [8,752]
+	HatStand = { Id = 135220968239005, Yaw = 0 }, -- [7,282]
+	Crates = { Id = 137577456185908, Yaw = 0, Stretch = true }, -- five dark wooden crates (long along Z) [540]
+	SewingMachine = { Id = 2036235415, Yaw = 0 }, -- a white Singer [312]
+	GasGrill = { Id = 8222521613, Yaw = 0 }, -- a black barbecue on wheels [612]
+	OldCouch = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- (the cellar's: the den's leather sofa, worse for wear)
 	Loveseat = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- (Dad's office loveseat: the den's leather sofa)
 }
 
@@ -283,6 +311,14 @@ local function fit(placeholder: Model, raw: any)
 	local psize = pmx - pmn
 	local prop = tpl:Clone()
 	prop.Name = "Prop"
+	-- (v179, MeshOnly) only the model's meshes: a stand or a box its maker built round it from plain parts goes
+	if entry.MeshOnly then
+		for _, d in prop:GetDescendants() do
+			if d:IsA("BasePart") and not d:IsA("MeshPart") and not d:FindFirstChildWhichIsA("SpecialMesh") then
+				d:Destroy()
+			end
+		end
+	end
 	-- furniture casts shadows like the house around it (the small things on tables don't need to:
 	-- without them, a sofa looked pasted on under the Future lighting)
 	if type(raw) == "table" then

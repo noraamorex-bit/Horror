@@ -710,7 +710,7 @@ function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, 
 		lantern(P, 0)
 		P.Root[1] -= 0.55
 		life(P, t, sd, 0.6)
-	elseif gait == "Sit" then
+	elseif gait == "Sit" or gait == "Piano" then
 		-- (v115, for the reels: sitting at the head of the family's table) on a chair, his back straight, one hand on the table, the
 		-- lantern set beside the plate; seat height ~2.2 studs
 		stance(P, 0.4)
@@ -728,6 +728,15 @@ function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, 
 		P.CurlL = 0.2
 		local tilt = 0.16 + 0.05 * drift(t * 0.4, sd)
 		set(P, "Head", -0.03, 0.06 * drift(t * 0.5, sd + 1), tilt)
+		if gait == "Piano" then
+			-- (v179) his hands on the keys, one after the other, slow
+			local a, b = sin(t * 2.1), sin(t * 2.1 + 2.2)
+			set(P, "LArm", -0.12 + 0.05 * a, 0, -0.16)
+			set(P, "RArm", -0.12 + 0.05 * b, 0, 0.16)
+			set(P, "LFore", -0.12 + 0.07 * a)
+			set(P, "RFore", -0.12 + 0.07 * b)
+			set(P, "Neck", -0.16 + 0.03 * sin(t * 1.05))
+		end
 		life(P, t, sd, 0.6)
 		P.Root = { 0, -3.7, 0.1 }
 		P.Plant = 0

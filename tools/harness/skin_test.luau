@@ -101,7 +101,7 @@ local ok, err = pcall(function()
 		print(string.format("rest: %s upper arm %.0f degrees from hanging straight down", sd, off))
 		assert(off > 15 and off < 38, sd .. " arm in the old rest pose")
 	end
-	local gaits = { "Idle", "Stare", "Walk", "Search", "Chase", "Reach", "Stunned", "Peek", "Leap", "Sit", "Bow" }
+	local gaits = { "Idle", "Stare", "Walk", "Search", "Chase", "Reach", "Stunned", "Peek", "Leap", "Sit", "Piano", "Bow" }
 	local samples = {}
 	for _, g in gaits do
 		samples[g] = {}

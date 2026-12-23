@@ -48,7 +48,7 @@ def main():
         only = set(sys.argv[sys.argv.index("--names") + 1].split(","))
     src = open(os.path.join(ROOT, "src/shared/Sounds.luau")).read()
     rows = []
-    for m in re.finditer(r"^\s*(\w+)\s*=\s*\{([^\n]*)\}", src, re.M):
+    for m in re.finditer(r"^\s*(?:Sounds\.Library\.|L\.)?(\w+)\s*=\s*\{([^\n]*)\}", src, re.M):
         key, body = m.group(1), m.group(2)
         idm = re.search(r'Id\s*=\s*"rbxassetid://(\d+)"', body)
         if not idm or (only and key not in only):

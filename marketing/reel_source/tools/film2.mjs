@@ -289,10 +289,18 @@ if (skinData) {
 }
 if (props) {
   await page.addScriptTag({ path: '../../../tools/assets/propscene.js' });
-  await page.evaluate(async ([stage, models, meshes, textures]) => {
-    await window.addProps(window.S, stage, models, meshes, textures);
-    window.S.updateMatrixWorld(true);
-  }, [{ holders: world.holders }, props.models, props.meshes, props.textures]);
+  // (a dozen models at a time: one message with every texture in it brings the page down)
+  const ids = [...new Set(world.holders.map(h => String(h.entry.Id)))].filter(id => props.models[id]);
+  for (let i = 0; i < ids.length; i += 12) {
+    const some = new Set(ids.slice(i, i + 12));
+    const models = Object.fromEntries([...some].map(id => [id, props.models[id]]));
+    const text = JSON.stringify(models);
+    const used = o => Object.fromEntries(Object.entries(o).filter(([k]) => text.includes(k)));
+    await page.evaluate(async ([stage, models, meshes, textures]) => {
+      await window.addProps(window.S, stage, models, meshes, textures);
+      window.S.updateMatrixWorld(true);
+    }, [{ holders: world.holders.filter(h => some.has(String(h.entry.Id))) }, models, used(props.meshes), used(props.textures)]);
+  }
 }
 // staged Roblox avatars (spec.avatars), with a phone in their hands if asked. An avatar with "rbx" is
 // dressed in real catalog items (avatar_rbx.js): its files are read here and passed in as data

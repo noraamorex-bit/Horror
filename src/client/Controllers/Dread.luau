@@ -19,7 +19,7 @@ local ctx
 local player = Players.LocalPlayer
 
 -- his states while the hunt is on (workspace IntruderState)
-local HUNTING = {
+local HUNTING = { Glare = true,
 	Prowl = true, Chase = true, Search = true, CheckSpot = true, Withdraw = true, Ambush = true, Patrol = true,
 	Investigate = true, Charge = true, Inspect = true, Retreat = true, Stunned = true,
 }
@@ -37,12 +37,33 @@ local OFF = {
 	{ "DoorRattle", 0.8, 1 },
 	{ "CreatureWhisper", 0.8, 0.8 },
 	{ "DistantShriek", 0.7, 0.35 },
+	-- (v179) the rest of the house joins in
+	{ "PipeGroan1", 0.7, 2 },
+	{ "PipeGroan2", 0.8, 1.5 },
+	{ "HullBuckle1", 0.9, 1.5 },
+	{ "HullBuckle2", 0.9, 1.5 },
+	{ "BeamThud1", 0.8, 1.8 },
+	{ "BeamThud2", 0.9, 1.8 },
+	{ "WallBumps", 1, 1.6 },
+	{ "LongDoor1", 0.8, 1.6 },
+	{ "LongDoor2", 0.9, 1.6 },
+	{ "ChairScrape", 0.8, 1.4 },
+	{ "ChainRattle", 0.45, 0.5 },
+	{ "WhisperWind1", 1, 1 },
+	{ "WhisperWind2", 1, 1 },
 }
+-- the ones worth a caption (Settings: captions)
+local CAPTIONED = { DistantShriek = true, WoodSplinter = true, WallBumps = true, LongDoor1 = true, LongDoor2 = true, WhisperWind1 = true, WhisperWind2 = true }
 
 local prox = 0
 local bed: Sound?
 local presence: Sound?
 local nextOff = 0
+local lastOff = ""
+local root: BasePart? = nil
+-- (v179) the hush: he has seen someone and he's bowing, and the house holds its breath
+Dread.HushFor = 1.7
+local hushAt = -1e9
 
 function Dread.hunting(): boolean
 	return HUNTING[workspace:GetAttribute("IntruderState") or ""] == true
@@ -51,6 +72,20 @@ end
 -- 0 (he's nowhere near) .. 1 (right beside you)
 function Dread.proximity(): number
 	return prox
+end
+
+-- him, while he's in the world (HouseVoice listens for him too)
+function Dread.him(): BasePart?
+	return root and root.Parent and root or nil
+end
+
+-- 0: the house sounds as it does; 1: not a sound
+function Dread.quiet(): number
+	local t = os.clock() - hushAt
+	if t < 0 or t > Dread.HushFor + 0.8 then
+		return 0
+	end
+	return t < Dread.HushFor and math.min(1, t / 0.12) or 1 - (t - Dread.HushFor) / 0.8
 end
 
 -- pick a noise off by weight (r: 0..1)
@@ -98,8 +133,9 @@ function Dread.start()
 		end
 	end
 	nextOff = os.clock() + 25
+	local wasState: any = nil
 	local bedVol, presVol = 0, 0
-	local findClock, root = 0, nil :: BasePart?
+	local findClock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local cam = workspace.CurrentCamera
 		if not cam then
@@ -132,22 +168,32 @@ function Dread.start()
 		local bedWant = (inside and dark) and (hunting and 0.55 or 0.4) or 0
 		bedVol += math.clamp(bedWant - bedVol, -dt * 0.25, dt * 0.15)
 		if bed then
-			bed.Volume = ctx.Sounds.volume("DarkBed", bedVol)
+			bed.Volume = ctx.Sounds.volume("DarkBed", bedVol * (1 - Dread.quiet()))
 		end
 		-- the rumble: him, close
 		presVol += (prox - presVol) * math.min(1, dt * 3)
 		if presence then
-			presence.Volume = ctx.Sounds.volume("Presence", presVol)
+			presence.Volume = ctx.Sounds.volume("Presence", presVol * (1 - Dread.quiet()))
 		end
 
 		-- noises off, while he hunts and isn't on you
 		local st = workspace:GetAttribute("IntruderState")
+		if st ~= wasState then
+			wasState = st
+			if st == "Glare" and inside and prox > 0.02 then
+				hushAt = os.clock() -- (he's seen someone, near you)
+			end
+		end
 		if inside and hunting and st ~= "Chase" and st ~= "Charge" and prox < 0.35 and not player:GetAttribute("Captured") then
 			if os.clock() >= nextOff then
-				nextOff = os.clock() + 14 + math.random() * 16
+				nextOff = os.clock() + 9 + math.random() * 12
 				local name, k = Dread.pick(math.random())
+				if name == lastOff then
+					name, k = Dread.pick(math.random())
+				end
+				lastOff = name
 				ctx.Effects.playSound(name, Dread.spot(ear, math.random(), math.random(), math.random()), {
-					Caption = name == "DistantShriek" or name == "WoodSplinter",
+					Caption = CAPTIONED[name] == true,
 					Volume = (ctx.Sounds.get(name).Volume or 0.6) * k,
 				})
 			end

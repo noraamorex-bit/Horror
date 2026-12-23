@@ -300,39 +300,42 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 		attic.Name = "AtticJunk"
 		attic.Parent = root
 		-- a sheeted armchair and a sheeted standing mirror, east of the hatch (ghosts in the torchlight)
-		Kit.soft(attic, "SheetedChair", CF(17, AY + 1.6, -3), V(3.4, 3.2, 3.2), 0.6, SHEET, KM.Fabric)
-		Kit.soft(attic, "SheetedChairBack", CF(17, AY + 3.6, -1.8), V(3.4, 1.6, 0.9), 0.4, SHEET, KM.Fabric)
-		Kit.collider(attic, CF(17, AY + 2, -2.6), V(3.2, 4, 3.2))
-		Kit.soft(attic, "SheetedMirror", CF(22.5, AY + 3.1, 4.5) * ANG(0, rad(-15), 0), V(2.6, 6.2, 1.0), 0.3, SHEET, KM.Fabric)
+		-- (v179: the store's sheeted furniture takes its place; you hide under it)
+		do
+			local sm = Kit.model(attic, "SheetedChairModel")
+			sm:SetAttribute("PropKey", "SheetedFurniture")
+			Kit.soft(sm, "SheetedChair", CF(17, AY + 1.6, -3), V(4.8, 3.2, 3.2), 0.6, SHEET, KM.Fabric)
+			Kit.soft(sm, "SheetedChairBack", CF(17, AY + 3.6, -1.8), V(4.8, 1.6, 0.9), 0.4, SHEET, KM.Fabric)
+			sm.WorldPivot = F(17, AY, -2.6, NZ)
+		end
+		Kit.collider(attic, CF(17, AY + 2, -2.6), V(4.3, 4, 3.2))
+		-- (v179: the sheet's off it now)
+		Kit.standin(attic, "StandingMirror", CF(22.5, AY, 4.5) * ANG(0, rad(-15), 0), V(3.7, 6.2, 0.87))
 		Kit.collider(attic, CF(22.5, AY + 3.1, 4.5) * ANG(0, rad(-15), 0), V(2.4, 6.2, 0.9))
 		-- the dress form, a headless torso on a pole, turned to the hatch
 		do
 			local df = Kit.model(attic, "DressForm")
 			local dcf = F(13.5, AY, 10.5, NX)
-			Kit.vcyl(df, "FormFoot", dcf * CF(0, 0.08, 0), 0.16, 1.6, KC.WoodDark, KM.Wood)
-			Kit.vcyl(df, "FormPole", dcf * CF(0, 1.9, 0), 3.6, 0.16, KC.WoodDark, KM.Wood)
-			Kit.ellipsoid(df, "FormHips", dcf * CF(0, 3.9, 0), V(1.5, 1.1, 1.05), Color3.fromRGB(196, 176, 150), KM.Fabric)
-			Kit.ellipsoid(df, "FormTorso", dcf * CF(0, 4.9, 0), V(1.45, 1.7, 1.0), Color3.fromRGB(196, 176, 150), KM.Fabric)
-			Kit.vcyl(df, "FormNeck", dcf * CF(0, 5.95, 0), 0.4, 0.42, Color3.fromRGB(196, 176, 150), KM.Fabric)
-			Kit.vcyl(df, "FormKnob", dcf * CF(0, 6.22, 0), 0.16, 0.2, KC.WoodDark, KM.Wood)
-			-- a wedding dress, yellowed, half on it
-			Kit.soft(df, "Dress", dcf * CF(0, 3.3, 0) * ANG(rad(4), 0, 0), V(1.7, 1.8, 1.25), 0.45, Color3.fromRGB(226, 218, 196), KM.Fabric)
+			Kit.box(df, "DressForm", dcf * CF(0, 3.1, 0), V(1.36, 6.2, 1.3), Color3.fromRGB(196, 176, 150), KM.Fabric, { Transparency = 0.985, CastShadow = false })
+			df:SetAttribute("PropKey", "Mannequin")
 			Kit.collider(df, dcf * CF(0, 3.1, 0), V(1.4, 6.2, 1.2))
 			df.WorldPivot = dcf
 		end
 		-- an old steamer trunk by the walkway, lid open a crack
 		do
 			local tcf = F(-6, AY, 4.2, PZ)
-			Kit.solid(attic, "Trunk", tcf * CF(0, 0.9, 0), V(3.2, 1.8, 1.8), Color3.fromRGB(90, 62, 40), KM.Wood)
+			local tm = Kit.model(attic, "SteamerTrunk")
+			tm.WorldPivot = tcf
+			Kit.solid(tm, "Trunk", tcf * CF(0, 0.9, 0), V(3.2, 1.8, 1.8), Color3.fromRGB(90, 62, 40), KM.Wood)
 			for _, sx in { -1.2, 1.2 } do
-				Kit.box(attic, "TrunkStrap", tcf * CF(sx, 0.96, 0), V(0.22, 1.7, 1.84), Color3.fromRGB(60, 40, 28), KM.Leather)
+				Kit.box(tm, "TrunkStrap", tcf * CF(sx, 0.96, 0), V(0.22, 1.7, 1.84), Color3.fromRGB(60, 40, 28), KM.Leather)
 			end
-			Kit.box(attic, "TrunkLid", tcf * CF(0, 1.98, 0.08) * ANG(rad(-8), 0, 0), V(3.25, 0.2, 1.85), Color3.fromRGB(84, 58, 38), KM.Wood)
-			Kit.box(attic, "TrunkLatch", tcf * CF(0, 1.45, -0.93), V(0.3, 0.35, 0.06), KC.Brass, KM.Metal)
+			Kit.box(tm, "TrunkLid", tcf * CF(0, 1.98, 0.08) * ANG(rad(-8), 0, 0), V(3.25, 0.2, 1.85), Color3.fromRGB(84, 58, 38), KM.Wood)
+			Kit.box(tm, "TrunkLatch", tcf * CF(0, 1.45, -0.93), V(0.3, 0.35, 0.06), KC.Brass, KM.Metal)
 		end
 		-- (v154, AtticRun) somewhere to hide when he comes up the ladder: under the sheet over the armchair, and in the trunk
 		if ctx.Hiding then
-			local chair = attic:FindFirstChild("SheetedChair")
+			local chair = attic:FindFirstChild("SheetedChair", true)
 			if chair and chair:IsA("BasePart") then
 				if ctx.Objectives then
 					ctx.Objectives.setTarget("AtticHide3", V(15.6, AY + 3.4, -1.0))
@@ -342,12 +345,12 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 					Room = "Attic",
 					Inside = CFrame.lookAt(V(17, AY + 1.2, -3), V(6, AY + 1.2, 10)),
 					-- (from under the sheet's hem on the hatch side)
-					View = CFrame.lookAt(V(15.0, AY + 1.0, -3), V(6, AY + 2, 6)),
+					View = CFrame.lookAt(V(14.2, AY + 1.0, -2.2), V(5.4, AY + 2, 6.8)),
 					Exit = CFrame.lookAt(V(15.5, AY + 3, 0.6), V(6, AY + 3, 8)),
 					PromptOffset = chair.CFrame:PointToObjectSpace(V(15.4, AY + 1.6, -2)),
 				})
 			end
-			local trunk = attic:FindFirstChild("Trunk")
+			local trunk = attic:FindFirstChild("Trunk", true)
 			if trunk and trunk:IsA("BasePart") then
 				if ctx.Objectives then
 					ctx.Objectives.setTarget("AtticHide4", V(-6, AY + 3.0, 5.6))
@@ -370,7 +373,7 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 			local function oldWardrobe(name: string, x0: number, z0: number, x1: number, z1: number, facing: Vector3, tag: string)
 				local center = V((x0 + x1) / 2, AY, (z0 + z1) / 2)
 				local w, d = x1 - x0, z1 - z0
-				local wm, doors = Kit.wardrobe(attic, CFrame.lookAt(center, center + facing), w, d, WOOD_OLD)
+				local wm, doors = Kit.wardrobe(attic, CFrame.lookAt(center, center + facing), w, d, WOOD_OLD, true)
 				wm:SetAttribute("HidingFurniture", true) -- (furniture you hide in, not dressing: dress_test keeps dressing clear of it)
 				local frontPos = center + facing * (d / 2 - 0.1)
 				local inside = center + V(0, 3, 0)
@@ -470,15 +473,8 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 			Kit.cardboardBox(attic, pcf * CF(0, 0, -2.2), V(1.6, 1.6, 1.6), Color3.fromRGB(160, 130, 90), true)
 			Kit.cardboardBox(attic, pcf * CF(0, 0, 2.2), V(1.6, 1.6, 1.6), Color3.fromRGB(150, 120, 84), true)
 			Kit.box(attic, "Plank", pcf * CF(0, 1.68, 0), V(1.2, 0.16, 6.2), Color3.fromRGB(140, 110, 76), KM.Wood)
-			local dresses = { Color3.fromRGB(140, 40, 50), Color3.fromRGB(60, 80, 140), Color3.fromRGB(230, 220, 200), Color3.fromRGB(90, 120, 80), Color3.fromRGB(180, 140, 170) }
-			for i, c in dresses do
-				local dz = -2.4 + (i - 1) * 1.2
-				local d = pcf * CF(0, 1.76, dz)
-				Kit.ellipsoid(attic, "DollDress", d * CF(0, 0.32, 0), V(0.5, 0.64, 0.42), c, KM.Fabric)
-				Kit.ball(attic, "DollHead", (d * CF(0, 0.82, 0)).Position, 0.4, Color3.fromRGB(240, 226, 214), KM.Plastic)
-				Kit.box(attic, "DollEye", d * CF(-0.08, 0.86, -0.19), V(0.06, 0.06, 0.02), Color3.fromRGB(20, 20, 24), KM.Plastic)
-				Kit.box(attic, "DollEye", d * CF(0.08, 0.86, -0.19), V(0.06, 0.06, 0.02), Color3.fromRGB(20, 20, 24), KM.Plastic)
-				Kit.ellipsoid(attic, "DollHair", d * CF(0, 0.98, 0.05), V(0.42, 0.22, 0.42), i % 2 == 0 and Color3.fromRGB(60, 40, 28) or Color3.fromRGB(200, 170, 110), KM.Fabric)
+			for i, dz in { -1.5, 1.4 } do
+				Kit.standin(attic, "OldDoll", pcf * CF(0, 1.76, dz) * ANG(0, rad(i == 1 and 9 or -7), 0), V(1.35, 1.8, 1.0))
 			end
 		end
 		-- boxes: moving boxes stacked, Christmas, "LILY BABY CLOTHES", a lamp without a shade
@@ -597,9 +593,7 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 		end
 		Kit.box(base, "CornerChairSeat", ccf * CF(0, 0.85, 0), V(1.0, 0.12, 1.0), c, KM.Wood)
 		Kit.box(base, "CornerChairBack", ccf * CF(0, 1.5, 0.44), V(1.0, 1.2, 0.1), c, KM.Wood)
-		Kit.ellipsoid(base, "DollDress", ccf * CF(0, 1.25, 0.05), V(0.5, 0.65, 0.42), Color3.fromRGB(150, 40, 50), KM.Fabric)
-		Kit.ball(base, "DollHead", (ccf * CF(0, 1.75, 0.05)).Position, 0.4, Color3.fromRGB(240, 226, 214), KM.Plastic)
-		Kit.ellipsoid(base, "DollHair", ccf * CF(0, 1.86, 0.1), V(0.42, 0.24, 0.42), Color3.fromRGB(60, 40, 28), KM.Fabric)
+		Kit.standin(base, "OldDoll", ccf * CF(0, 0.91, 0), V(1.2, 1.6, 0.85))
 	end
 
 	local out = {}

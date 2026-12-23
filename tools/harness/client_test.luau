@@ -44,7 +44,7 @@ local ok, err = pcall(function()
 		rawset(t, k, r)
 		return r
 	end })
-	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Atmosphere", "Dread", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
+	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Atmosphere", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
 	local mods = {}
 	for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 	for _, n in ORDER do if mods[n].init then mods[n].init(ctx) end end
@@ -61,8 +61,8 @@ local ok, err = pcall(function()
 		local RB = H.roblox
 		assert(D.proximity() == 0, "he's nowhere near")
 		local seen = {}
-		for i = 0, 20 do
-			local name = D.pick(i / 20)
+		for i = 0, 200 do
+			local name = D.pick(i / 200)
 			seen[name] = true
 			assert(ctx.Sounds.get(name), "a real sound: " .. name)
 		end
@@ -77,6 +77,41 @@ local ok, err = pcall(function()
 		assert(ctx.Sounds.volume("FootstepDirt1", 2) == 10, "capped at 10")
 		assert(ctx.Sounds.volume("Thunder") == ctx.Sounds.get("Thunder").Volume, "no gain: as asked")
 		print("dread ok")
+	end
+	-- v179: somebody at the piano: he sits down, turns, and he's gone; a turn with nobody there does nothing
+	do
+		local E, RB = mods.Effects, H.roblox
+		local seat = RB.CFrame.new(-15.6, 3.6, -2.25)
+		local T0, clock0, sched0 = os.clock(), H.clock, H.schedule
+		H.clock, H.schedule = function() return T0 end, true
+		local function run(sec) for _ = 1, sec * 20 do T0 += 0.05; H.runDue() end end
+		local modes, asked = {}, 0
+		local real = E.figure
+		E.figure = function(_, _, gait)
+			asked += 1
+			if type(gait) == "function" then
+				table.insert(modes, gait)
+			end
+			return real(seat, 1, "Stare")
+		end
+		E.piano("Turn", seat)
+		assert(asked == 0, "nobody at the piano: no scare")
+		E.piano("Play", seat)
+		local g = modes[1](0)
+		assert(g == "Piano", "he plays")
+		E.piano("Turn", seat)
+		run(0.5)
+		local g2, o = modes[1](1)
+		run(4)
+		assert(g2 == "Sit" and o and o.Look, "his head comes round")
+		assert(asked == 2, "and he's on his feet, once: " .. asked)
+		E.piano("Play", seat)
+		E.piano("Gone")
+		E.piano("Turn", seat)
+		assert(asked == 3, "gone is gone")
+		E.figure = real
+		H.clock, H.schedule = clock0, sched0
+		print("piano ok")
 	end
 	-- the objective arrow: hidden when the "!" is on screen; at the edge pointing the way when it isn't
 	do

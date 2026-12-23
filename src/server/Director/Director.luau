@@ -15,6 +15,7 @@ local Events = require(script.Parent.Events)
 local Delivery = require(script.Parent.Delivery)
 local NightPlan = require(script.Parent.NightPlan)
 local AtticRun = require(script.Parent.AtticRun)
+local Piano = require(script.Parent.Piano)
 local lastChores: { string }? = nil -- this server's last night's chores (the next night draws others)
 local Perception = require(script.Parent.Parent.Intruder.Perception)
 
@@ -71,6 +72,7 @@ function Director.init(c)
 	Perception.init(c)
 	state = fresh()
 	AtticRun.init(c)
+	Piano.init(c)
 end
 
 function Director.reset()
@@ -792,6 +794,12 @@ function Director.startAct(name: string, cause: Player?)
 		state.HintCount = {} -- (a new night: reminders start from IdleHint again)
 	end
 	workspace:SetAttribute("Act", name)
+	-- (v179) somebody at the piano, once, in the dark
+	Piano.onAct(name, function()
+		return Director.isQuiet() and os.clock() - (state.LastScareAt or -1e9) >= (ctx.Config.Director.Piano.Calm or 10) * math.max(ctx.Config.TimeScale, 0.25)
+	end, function()
+		state.LastScareAt = os.clock()
+	end)
 	if ctx.Telemetry then
 		ctx.Telemetry.act(name)
 	end

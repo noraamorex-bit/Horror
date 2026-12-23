@@ -32,7 +32,7 @@ function House.build(ctx, root: Instance)
 	---------------------------------------------------------------------------
 	-- Slabs (structural slab = ceiling below; thin finish on top)
 	---------------------------------------------------------------------------
-	B.slab(shell, "BasementFloor", -40, 12, -30, 30, -13, 1, {}, C.Concrete, M.Concrete)
+	B.slab(shell, "BasementFloor", -40, 12, -30, 30, -13, 1, {}, Color3.fromRGB(74, 70, 66), Enum.Material.Slate) -- (v179: old flagstones, not poured concrete)
 	B.slab(shell, "GroundSlab", -40, 40, -30, 30, 0.9, 0.9, { { 6, 12, -0.4, 22 } }, Color3.fromRGB(150, 140, 125), M.Planks)
 	B.slab(shell, "UpstairsSlab", -40, 40, -30, 30, 14.9, 0.9, { { -8, -2, -6, 16.4 } }, C.Drywall, M.Wall)
 	local h = L.AtticHatch

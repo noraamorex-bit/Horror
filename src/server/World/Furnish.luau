@@ -71,16 +71,6 @@ function Furnish.build(ctx, root: Instance): { BasePart }
 		seed += 7
 		return Kit.picture(parent, cf, w, h, frame or WOOD_DARK, seed)
 	end
-	-- a piece of furniture under a dust sheet: a soft draped block, its hem on the floor (cf at the floor)
-	local function sheeted(parent, cf: CFrame, size: Vector3)
-		local m = Kit.model(parent, "DustSheet")
-		local sheet = Color3.fromRGB(222, 218, 206)
-		Kit.soft(m, "Sheet", cf * CF(0, size.Y / 2, 0), size, 0.35, sheet, KM.Fabric)
-		Kit.soft(m, "SheetHem", cf * CF(0, 0.12, 0), V(size.X + 0.25, 0.24, size.Z + 0.25), 0.1, Kit.darker(sheet, 0.06), KM.Fabric)
-		Kit.collider(m, cf * CF(0, size.Y / 2, 0), size)
-		return m
-	end
-
 	---------------------------------------------------------------------------
 	-- THE FRONT HALL
 	---------------------------------------------------------------------------
@@ -171,9 +161,7 @@ function Furnish.build(ctx, root: Instance): { BasePart }
 		Kit.armchair(guest, CFrame.lookAt(V(26.9, U, -9.85), V(26.9, U, -9.85) + dir), Color3.fromRGB(150, 130, 100))
 		lamp(guest, "Guest", F(29.4, U, -7.9, NZ), "floor", nil, Color3.fromRGB(232, 216, 190))
 	end
-	-- what nobody uses, under dust sheets
-	sheeted(guest, F(28.6, U, -16.0, NZ) * ANG(0, rad(14), 0), V(2.8, 3.6, 2.6))
-	sheeted(guest, F(36.9, U, -23.5, NX) * ANG(0, rad(-6), 0), V(3.4, 5.2, 1.0))
+	-- (what nobody uses: World/Refit)
 
 	local added = {}
 	for _, d in root:GetDescendants() do

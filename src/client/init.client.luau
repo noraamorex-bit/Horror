@@ -34,7 +34,7 @@ ctx.Mode = mode
 local ORDER = if mode == "Lobby"
 	then { "UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Effects", "Settings", "Atmosphere", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "Winter", "LobbyHub", "Admin", "Diagnostics", "ChatTags", "Creature", "Friends" }
 	else {
-		"UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Thoughts", "Effects", "Foley", "Settings", "Atmosphere", "Dread", "Acoustics", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Troll", "Starter", "Gear", "NightVision",
+		"UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Thoughts", "Effects", "Foley", "Settings", "Atmosphere", "Dread", "HouseVoice", "Acoustics", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Troll", "Starter", "Gear", "NightVision",
 		"Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Diagnostics", "ChatTags",
 	}
 
