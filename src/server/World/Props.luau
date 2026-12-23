@@ -79,6 +79,12 @@ Props.Models = {
 	-- from the middle), put on the spot the tree was planted
 	TreeGnarled = { Id = 9728467356, Yaw = 0, Fit = "height", Base = { 0.149, -0.052 } }, -- "Dead Forest Tree": a crooked trunk, clawing branches
 	TreeTall = { Id = 12382391273, Yaw = 0, Fit = "height", Base = { 0.026, -0.046 } }, -- a tall thin one
+	-- (v177) cars: every one was built of boxes. 140 to 5,000 triangles each (one with 104,000 was turned down: phones), no scripts in any; Fit "depth": as long as ours
+	FamilyCar = { Id = 126948462715684, Yaw = 90, Fit = "depth" }, -- "Red Car": a burgundy family sedan (built facing +X)
+	GreenCar = { Id = 1972486675, Yaw = 0, Fit = "depth" }, -- "Robloxian 3000": a sage-green 1930s saloon, spare wheel on its back (one mesh)
+	BlueCar = { Id = 1972485322, Yaw = 180, Fit = "depth" }, -- "Robloxian model T": its slate-blue sister, a cloth roof (one mesh; built facing +Z)
+	Van = { Id = 132238843192358, Yaw = -90, Fit = "depth" }, -- "White Van": a weathered gray step van (one mesh; built facing -X)
+	PoliceCar = { Id = 9059477172, Yaw = 0, Fit = "depth" }, -- "Ford Crown Victoria (Police)": black and white, push bar, roof lights
 	Loveseat = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- (Dad's office loveseat: the den's leather sofa)
 }
 
@@ -185,7 +191,7 @@ end
 local function localBox(model: Instance, frame: CFrame): (Vector3?, Vector3?)
 	local mn, mx
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
+		if d:IsA("BasePart") and d.Transparency < 0.99 and not d:GetAttribute("PropKeep") then
 			local cf, sz = d.CFrame, d.Size / 2
 			for _, sx in { -1, 1 } do
 				for _, sy in { -1, 1 } do
@@ -236,7 +242,7 @@ end
 
 -- Props.Models entries: an asset id, or { Id, Yaw = degrees (turns the model about the vertical
 -- so its front faces -Z, the way our furniture faces), Fit = "inside" (default: as big as fits
--- inside the placeholder's box) | "width" (as wide as the placeholder, height allowed 25% over) | "height" (as tall),
+-- inside the placeholder's box) | "width" (as wide as the placeholder, height allowed 25% over) | "height" (as tall) | "depth" (as long, front to back),
 -- Back = true (its back lines up with the placeholder's back: against a wall, a deeper model
 -- reaches into the room instead of into the wall), Stretch = true (v146: then stretched to fill the box exactly) }
 local function entryOf(v: any): any
@@ -310,6 +316,8 @@ local function fit(placeholder: Model, raw: any)
 		s = math.min(rx, ry * 1.25)
 	elseif entry.Fit == "height" then
 		s = ry
+	elseif entry.Fit == "depth" then
+		s = rz
 	else
 		s = math.min(rx, ry, rz)
 	end
@@ -343,7 +351,9 @@ local function fit(placeholder: Model, raw: any)
 		Props.stretch(prop, frame, pmn, pmx)
 	end
 	for _, d in placeholder:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and d:GetAttribute("PropKeep") then
+			continue -- (the pizza car's roof sign, the police car's light bar: still shown, on the model)
+		elseif d:IsA("BasePart") then
 			d.Transparency = 1
 			d.CastShadow = false
 		elseif d:IsA("Decal") or d:IsA("Texture") then
@@ -415,6 +425,16 @@ local function consider(inst: Instance)
 		local entry = Props.Models[type(key) == "string" and key or inst.Name]
 		if entry then
 			task.spawn(fit, inst, entry)
+		end
+	end
+end
+
+-- fetch these entries' models ahead of time (the police car arrives already whole)
+function Props.preload(...: string)
+	for _, key in { ... } do
+		local entry = Props.Models[key]
+		if entry then
+			task.spawn(template, entryOf(entry).Id)
 		end
 	end
 end

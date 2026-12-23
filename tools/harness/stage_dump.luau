@@ -44,6 +44,16 @@ local ok, err = pcall(function()
 			end
 		end
 	end
+	if process.env.POLICE then -- the police car, stopped out front (its lamps as placed on the model)
+		local Kit = H.load("Server/World/Kit")
+		local at = H.roblox.CFrame.lookAt(H.roblox.Vector3.new(0, 0.45, -70), H.roblox.Vector3.new(1, 0.45, -70))
+		local cop = Kit.sedan(ctx.World.folder(), at, H.roblox.Color3.fromRGB(22, 22, 26), "PoliceCar")
+		for i, col in { H.roblox.Color3.fromRGB(255, 30, 30), H.roblox.Color3.fromRGB(40, 80, 255) } do
+			Kit.box(ctx.World.folder(), "CopLamp", at * H.roblox.CFrame.new(i == 1 and -0.82 or 0.82, 4.45, 1.16), H.roblox.Vector3.new(1.62, 0.46, 0.66), col, Kit.M.Neon)
+		end
+		local pizza = Kit.sedan(ctx.World.folder(), H.roblox.CFrame.lookAt(H.roblox.Vector3.new(24, 0.45, -75.5), H.roblox.Vector3.new(25, 0.45, -75.5)), H.roblox.Color3.new(1, 1, 1), "BlueCar")
+		Kit.box(ctx.World.folder(), "RoofSign", pizza.WorldPivot * H.roblox.CFrame.new(0, 4.45, 1.2) * H.roblox.CFrame.Angles(0, math.pi / 2, 0), H.roblox.Vector3.new(3.2, 1.0, 0.4), H.roblox.Color3.fromRGB(190, 36, 32), Kit.M.Neon)
+	end
 	local Props = H.load("Server/World/Props")
 	local root = H.unwrap(ctx.World.folder())
 	local R = H.roblox

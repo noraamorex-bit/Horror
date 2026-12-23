@@ -1555,8 +1555,10 @@ local function wheel(m, cf: CFrame, d: number, w: number, rim: Color3)
 end
 
 -- a sedan; front is local -Z. Returns model, body (PrimaryPart) and the driver's door.
-function Kit.sedan(parent, cf: CFrame, color: Color3)
+-- (v177) key: the Creator Store car that takes its place (World/Props); these parts stay as the collider, and as the car if it can't load
+function Kit.sedan(parent, cf: CFrame, color: Color3, key: string?)
 	local m = Kit.model(parent, "Sedan")
+	m:SetAttribute("PropKey", key or "BlueCar")
 	local L, W = 15, 6.6
 	local paint = color
 	local trim = Color3.fromRGB(26, 26, 28)
@@ -1584,7 +1586,7 @@ function Kit.sedan(parent, cf: CFrame, color: Color3)
 		Kit.ellipsoid(m, "Mirror", cf * CF(s * (W / 2 + 0.25), 3.3, -2.2), V(0.5, 0.35, 0.3), paint, M.Metal)
 		-- wheel arches and wheels
 		for _, z in { -L / 2 + 2.9, L / 2 - 2.7 } do
-			Kit.cyl(m, "WheelArch", cf * CF(s * (W / 2 - 0.2), 1.35, z), 0.45, 3.0, trim, M.Plastic)
+			Kit.cyl(m, "WheelArch", cf * CF(s * (W / 2 - 0.2), 1.35, z), 0.45, 2.7, trim, M.Plastic)
 			wheel(m, cf * CF(s * (W / 2 - 0.35), 1.15, z) * ANG(0, s > 0 and 0 or math.pi, 0), 2.3, 0.9, Color3.fromRGB(190, 192, 196))
 		end
 	end
@@ -1603,12 +1605,14 @@ function Kit.sedan(parent, cf: CFrame, color: Color3)
 	-- an invisible root, oriented like the car, so PivotTo moves it along its own axes
 	local rootPart = Kit.box(m, "CarRoot", cf * CF(0, 2, 0), V(1, 1, 1), paint, M.Plastic, { Transparency = 1 })
 	m.PrimaryPart = rootPart
+	m.WorldPivot = rootPart.CFrame -- (the same frame, for the tools that read it: World/Props fits the car to it)
 	return m, body, driverDoor
 end
 
 -- a panel van; front is local -Z
 function Kit.van(parent, cf: CFrame, color: Color3)
 	local m = Kit.model(parent, "Van")
+	m:SetAttribute("PropKey", "Van")
 	local L, W = 17, 7
 	local trim = Color3.fromRGB(34, 34, 36)
 	local glass = Color3.fromRGB(30, 35, 40)
@@ -1624,7 +1628,7 @@ function Kit.van(parent, cf: CFrame, color: Color3)
 		Kit.ellipsoid(m, "Mirror", cf * CF(s * (W / 2 + 0.35), 5.4, -L / 2 + 3.6), V(0.4, 0.7, 0.3), trim, M.Plastic)
 		Kit.box(m, "RustStreak", cf * CF(s * (W / 2 + 0.01), 3.0, 4.5), V(0.02, 1.4, 0.3), Color3.fromRGB(110, 70, 45), M.Metal)
 		for _, z in { -L / 2 + 3.0, L / 2 - 3.0 } do
-			Kit.cyl(m, "WheelArch", cf * CF(s * (W / 2 - 0.2), 1.5, z), 0.45, 3.3, trim, M.Plastic)
+			Kit.cyl(m, "WheelArch", cf * CF(s * (W / 2 - 0.2), 1.5, z), 0.45, 3.0, trim, M.Plastic)
 			wheel(m, cf * CF(s * (W / 2 - 0.35), 1.3, z) * ANG(0, s > 0 and 0 or math.pi, 0), 2.6, 1.0, Color3.fromRGB(150, 152, 156))
 		end
 		Kit.ellipsoid(m, "Headlight", cf * CF(s * (W / 2 - 1.0), 3.3, -L / 2 + 0.05), V(1.1, 0.6, 0.2), Color3.fromRGB(210, 210, 195), M.Glass)
@@ -1638,6 +1642,7 @@ function Kit.van(parent, cf: CFrame, color: Color3)
 	Kit.box(m, "Plate", cf * CF(0, 2.1, L / 2 + 0.06), V(1.3, 0.55, 0.03), Color3.fromRGB(236, 236, 230), M.Plastic)
 	local rootPart = Kit.box(m, "VanRoot", cf * CF(0, 2, 0), V(1, 1, 1), color, M.Plastic, { Transparency = 1 })
 	m.PrimaryPart = rootPart
+	m.WorldPivot = rootPart.CFrame -- (the same frame, for the tools that read it: World/Props fits the car to it)
 	return m, body
 end
 

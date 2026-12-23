@@ -163,47 +163,70 @@ function Escape.policeArrive()
 	end
 	state.PoliceArrived = true
 	local world = ctx.World.folder()
-	local model = Instance.new("Model")
+	-- (v178: a real cruiser, World/Props PoliceCar; it was four boxes. Our own sedan in black if that can't load.) It drives in along +x
+	local Kit = require(script.Parent.Parent.World.Kit)
+	local Drive = require(script.Parent.Parent.World.Drive)
+	local CF, V = CFrame.new, Vector3.new
+	local model, body = Kit.sedan(world, CFrame.lookAt(V(-220, 0.45, Drive.Lane), V(-219, 0.45, Drive.Lane)), Color3.fromRGB(22, 22, 26), "PoliceCar")
 	model.Name = "PoliceCar"
-	model.Parent = world
-	local start = Vector3.new(-220, 2.5, -76)
-	local body = ctx.Builder.block(model, "Body", start, Vector3.new(16, 3.5, 7.5), Color3.fromRGB(25, 25, 30), Enum.Material.SmoothPlastic)
-	ctx.Builder.block(model, "Doors", start + Vector3.new(0, 0.2, 0), Vector3.new(7, 2.4, 7.6), Color3.fromRGB(230, 230, 230), Enum.Material.SmoothPlastic)
-	ctx.Builder.block(model, "Cabin", start + Vector3.new(-1, 3, 0), Vector3.new(8, 2.8, 7), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
-	local bar = ctx.Builder.block(model, "LightBar", start + Vector3.new(-1, 4.6, 0), Vector3.new(1.2, 0.5, 5), Color3.fromRGB(40, 40, 40), Enum.Material.SmoothPlastic)
-	model.PrimaryPart = body
-	local red = Instance.new("PointLight")
-	red.Color = Color3.fromRGB(255, 30, 30)
-	red.Range = 45
-	red.Brightness = 6
-	red.Parent = bar
+	local lights = {}
+	for i, col in { Color3.fromRGB(255, 30, 30), Color3.fromRGB(40, 80, 255) } do
+		local lamp = Kit.box(model, i == 1 and "RedLamp" or "BlueLamp", CF(), V(1.62, 0.46, 0.66), col, Kit.M.Neon)
+		lamp:SetAttribute("PropKeep", true)
+		local glow = Instance.new("PointLight")
+		glow.Color = col
+		glow.Range = 45
+		glow.Brightness = 6
+		glow.Parent = lamp
+		lights[i] = { Lamp = lamp, Glow = glow, X = i == 1 and -0.82 or 0.82, Color = col }
+	end
+	-- the blue one sweeps the front of the house, too (the house is on its right)
 	local blue = Instance.new("SpotLight")
 	blue.Color = Color3.fromRGB(40, 80, 255)
 	blue.Range = 55
 	blue.Brightness = 8
 	blue.Angle = 120
-	blue.Face = Enum.NormalId.Back
+	blue.Face = Enum.NormalId.Right
 	blue.Parent = body
+	-- (the lamps sit on the roof of whichever car it is)
+	local function seat()
+		local at = model:GetAttribute("PropSwapped") and CF(0, 2.45, 1.16) or CF(0, 3.1, 0.6)
+		for _, l in lights do
+			l.Lamp.CFrame = model:GetPivot() * at * CF(l.X, 0, 0)
+		end
+	end
+	seat()
+	model:GetAttributeChangedSignal("PropSwapped"):Connect(seat)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Headlight" then
+			local beam = Instance.new("SpotLight")
+			beam.Face = Enum.NormalId.Front
+			beam.Range = 50
+			beam.Angle = 50
+			beam.Brightness = 3
+			beam.Color = Color3.fromRGB(255, 244, 224)
+			beam.Parent = d
+		end
+	end
 	local siren = ctx.Audio.loopOn("Siren", body)
 	ctx.Audio.playAt("SirenApproach", ctx.Layout.Outside.PoliceStop + Vector3.new(-60, 6, 0), { Duration = 60 })
 	task.spawn(function()
-		local on = true
+		local on = 1
 		while model.Parent do
-			on = not on
-			red.Enabled = on
-			blue.Enabled = not on
+			on = 3 - on
+			for i, l in lights do
+				l.Glow.Enabled = i == on
+				l.Lamp.Color = i == on and l.Color or l.Color:Lerp(Color3.new(0, 0, 0), 0.8)
+				l.Lamp.Material = i == on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			end
+			blue.Enabled = on == 2
 			task.wait(0.35)
 		end
 	end)
 	ctx.Remotes.Notify:FireAllClients(require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Winter")).text("Red and blue light, through the rain."), "objective")
-	local target = ctx.Layout.Outside.PoliceStop + Vector3.new(0, 2.5, 0)
-	local value = Instance.new("CFrameValue")
-	value.Value = CFrame.new(start)
-	value.Changed:Connect(function(cf)
-		model:PivotTo(cf)
-	end)
-	local tw = TweenService:Create(value, TweenInfo.new(7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.new(target) })
-	tw:Play()
+	local stop = ctx.Layout.Outside.PoliceStop
+	local target = V(stop.X, 2.5, stop.Z)
+	Drive.go(model, -220, stop.X, stop, 7, Enum.EasingDirection.Out)
 	if siren then
 		siren.RollOffMaxDistance = 600
 	end

@@ -9,6 +9,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Kit = require(script.Parent.Parent.World.Kit)
+local Drive = require(script.Parent.Parent.World.Drive)
 
 local Delivery = {}
 
@@ -20,6 +21,7 @@ local PORCH = V(2, 1, -34.3)
 local ANSWER_TIMEOUT = 50
 
 -- the route from the car door to the porch (feet positions)
+local PARK = V(-7, 0, -75.5) -- (where the car stops)
 local ROUTE = { V(-5, 0.45, -71.4), V(1.2, 0.75, -67), V(2, 0.6, -61), V(2, 0.6, -41), V(2, 1, -38.4), PORCH }
 
 local function alive(folder: Instance): boolean
@@ -401,9 +403,18 @@ function Delivery.run(ctx, D, onDone)
 	end
 
 	-- the car pulls up in front of the house
-	local car = Kit.sedan(folder, CFrame.lookAt(V(-220, 0.45, -75.5), V(-219, 0.45, -75.5)), Color3.fromRGB(230, 226, 214))
+	local car = Kit.sedan(folder, CFrame.lookAt(V(-220, 0.45, Drive.Lane), V(-219, 0.45, Drive.Lane)), Color3.fromRGB(230, 226, 214), "BlueCar")
 	car.Name = "DeliveryCar"
 	local sign = Kit.box(car, "RoofSign", car:GetPivot() * CF(0, 3.25, 0.6) * ANG(0, math.pi / 2, 0), V(3.2, 1.0, 0.4), Color3.fromRGB(190, 36, 32), Kit.M.Neon)
+	-- (on the roof of the car that takes its place, World/Props, once it's there: a taller one)
+	sign:SetAttribute("PropKeep", true)
+	local function seat()
+		if car:GetAttribute("PropSwapped") then
+			sign.CFrame = car:GetPivot() * CF(0, 4.45, 1.2) * ANG(0, math.pi / 2, 0)
+		end
+	end
+	car:GetAttributeChangedSignal("PropSwapped"):Connect(seat)
+	seat()
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
@@ -433,7 +444,8 @@ function Delivery.run(ctx, D, onDone)
 	end
 	ctx.Audio.playAt("CarEngine", V(-60, 3, -75), { Caption = false, Volume = 0.6 })
 	ctx.Audio.caption("[Headlights sweep across the front windows]", V(2, 5, -30), 90)
-	tweenModel(car, CFrame.lookAt(V(-7, 0.45, -75.5), V(-6, 0.45, -75.5)), 8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	-- (v178: from its own pivot, 2 studs up the car: aimed at the road itself, it sank to its windows as it drove)
+	Drive.go(car, -220, -7, PARK, 8, Enum.EasingDirection.Out).Completed:Wait()
 	if not alive(folder) then
 		finish()
 		return
@@ -586,7 +598,7 @@ function Delivery.run(ctx, D, onDone)
 	task.wait(1)
 	ctx.Audio.playAt("CarEngine", V(-7, 3, -75.5), { Caption = false, Volume = 0.5 })
 	finish()
-	tweenModel(car, CFrame.lookAt(V(240, 0.45, -75.5), V(241, 0.45, -75.5)), 9, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Drive.go(car, -7, 240, PARK, 9, Enum.EasingDirection.In).Completed:Wait()
 	folder:Destroy()
 end
 

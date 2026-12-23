@@ -1049,7 +1049,7 @@ function Interior.build(ctx, root: Instance, refs)
 	---------------------------------------------------------------------------
 	local garage = folder("Garage")
 	-- Mom's Honda, parked nose-in (its local +Z points out through the garage door)
-	local car, _, driverDoor = Kit.sedan(garage, F(53, G, -17, PZ), Color3.fromRGB(110, 28, 30))
+	local car, _, driverDoor = Kit.sedan(garage, F(53, G, -17, PZ), Color3.fromRGB(110, 28, 30), "FamilyCar")
 	car.Name = "Honda"
 	target("Car", driverDoor.Position)
 	ctx.Escape.setupCar(car, driverDoor, {})

@@ -565,8 +565,9 @@ local function build(root: Folder)
 	lampPost(root, V(40, 0.75, 50))
 	local van = Kit.van(root, CFrame.lookAt(ORIGIN + V(68, 0.45, 41.5), ORIGIN + V(60, 0.45, 41.5)), Color3.fromRGB(122, 125, 128))
 	van.Name = "GrayVan"
-	Kit.sedan(root, CFrame.lookAt(ORIGIN + V(-50, 0.45, 32.5), ORIGIN + V(-40, 0.45, 32.5)), Color3.fromRGB(110, 28, 30))
-	Kit.sedan(root, CFrame.lookAt(ORIGIN + V(37.6, 0.7, -18), ORIGIN + V(37.6, 0.7, -28)), Color3.fromRGB(40, 60, 90))
+	Props.swap(van)
+	Props.swap(Kit.sedan(root, CFrame.lookAt(ORIGIN + V(-50, 0.45, 32.5), ORIGIN + V(-40, 0.45, 32.5)), Color3.fromRGB(110, 28, 30), "GreenCar"))
+	Props.swap(Kit.sedan(root, CFrame.lookAt(ORIGIN + V(37.6, 0.7, -18), ORIGIN + V(37.6, 0.7, -28)), Color3.fromRGB(40, 60, 90), "FamilyCar"))
 
 	-- (v99) across the street, under the far streetlamp in the fog: him. Dead still, head laid over
 	-- on one side, looking at the house; the clients animate him like the real one (Creature), so

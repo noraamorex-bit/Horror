@@ -62,6 +62,7 @@ function World.build()
 	Depth.resolve(f)
 	-- nicer Creator Store models for the small props, loaded in the background
 	Props.watch(f)
+	Props.preload("PoliceCar")
 	-- objective markers for doors
 	for _, door in ctx.Doors.all() do
 		ctx.Objectives.setTarget("Door_" .. door.Id, door.Position)

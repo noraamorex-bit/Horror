@@ -87,7 +87,7 @@ function Neighborhood.build(ctx, root: Instance)
 		box("Driveway", gx - 5, 0, front, gx + 5, 0.6, sidewalkEdge, Color3.fromRGB(96, 96, 96), M.Concrete)
 		if spec[12] then
 			local carZ = (front + sidewalkEdge) / 2
-			Kit.sedan(f, F(gx, 0.6, carZ, north and PZ or NZ), spec[12])
+			Kit.sedan(f, F(gx, 0.6, carZ, north and PZ or NZ), spec[12], ({ "BlueCar", "GreenCar", "FamilyCar" })[i % 3 + 1])
 		end
 		-- mailbox by the sidewalk, facing the street
 		Kit.mailbox(f, F(doorX + 3.5, 0.5, sidewalkEdge + (north and 1.2 or -1.2), north and NZ or PZ), Color3.fromHSV((i * 0.17) % 1, 0.3, 0.3))

@@ -57,7 +57,7 @@ window.addProps = async function (scene, stage, models, meshes, textures) {
     const bs = [bmx[0] - bmn[0], bmx[1] - bmn[1], bmx[2] - bmn[2]];
     const ps = [h.max[0] - h.min[0], h.max[1] - h.min[1], h.max[2] - h.min[2]];
     const r = [0, 1, 2].map(k => ps[k] / Math.max(bs[k], 0.01));
-    let s = h.entry.Fit === 'width' ? Math.min(r[0], r[1] * 1.25) : h.entry.Fit === 'height' ? r[1] : Math.min(r[0], r[1], r[2]);
+    let s = h.entry.Fit === 'width' ? Math.min(r[0], r[1] * 1.25) : h.entry.Fit === 'height' ? r[1] : h.entry.Fit === 'depth' ? r[2] : Math.min(r[0], r[1], r[2]);
     if (h.name === 'Plate' || h.name === 'BrokenPlate') s = Math.max(r[0], r[2]);
     const hgt = bs[1] * s;
     const frame = cfm(h.frame);

@@ -282,7 +282,7 @@ function Exterior.build(ctx, root: Instance, refs)
 	refs.Van = van
 
 	-- a neighbor's car across the street, for scale and life
-	Kit.sedan(f, F(-10, 0.45, -90, NX), Color3.fromRGB(40, 60, 90))
+	Kit.sedan(f, F(-10, 0.45, -90, NX), Color3.fromRGB(40, 60, 90), "BlueCar")
 
 	---------------------------------------------------------------------------
 	-- Phone junction box on the garage's east wall
@@ -382,7 +382,7 @@ function Exterior.build(ctx, root: Instance, refs)
 	Kit.floorLamp(nhouse, F(98, 1, -4, NZ))
 	-- her car in her driveway
 	B.box(nhouse, "NDriveway", V(132, 0, -62), V(146, 1, -8), Color3.fromRGB(96, 96, 96), M.Concrete)
-	Kit.sedan(nhouse, F(139, 0.95, -24, PZ), Color3.fromRGB(200, 196, 180))
+	Kit.sedan(nhouse, F(139, 0.95, -24, PZ), Color3.fromRGB(200, 196, 180), "GreenCar")
 	Kit.picketFence(nhouse, V(90, 0.5, -28), V(90, 0.5, 20), 3.5)
 
 	-- invisible world bounds

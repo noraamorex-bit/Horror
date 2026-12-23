@@ -1334,3 +1334,11 @@ WeldConstraints (those kept the pose the parts happened to be in). The shirt's s
 Woven rugs, a mosaic and an octagon-tile floor, bare boards and lined gables in the attic, a brick cellar, bare winter trees in the yard and the
 lobby, and the hole in the wall by the stairs closed. The lobby has its own **ENDLESS** board (longest survived) with your own best under it.
 
+## Real cars (v178)
+Every car was built of boxes; the police car was four. Now (World/Props, `Fit = "depth"`: as long as our own, which stays as the collider and the
+fallback): Mom's burgundy sedan in the garage, a sage-green 1930s saloon on Mrs. Okafor's drive, slate-blue ones on the street and for the pizza
+man (his sign on its roof), a weathered gray step van at the curb, a black-and-white cruiser for the police with lamps that flash. 140 to
+5,000 triangles each. `Kit.sedan(parent, cf, color, key)`; parts marked `PropKeep` stay visible on the model that takes over.
+`World/Drive` takes the pizza car and the police down the lane, past the parked van (they drove through it), and in to the curb. The pizza car no
+longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
+

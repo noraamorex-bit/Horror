@@ -361,8 +361,8 @@ Layout.Outside = {
 	NeighborPorch = Vector3.new(110, 2, -34),
 	NeighborDoor = Vector3.new(110, 1, -30.5),
 	NeighborSafe = Vector3.new(110, 4, -20),
-	Van = Vector3.new(-70, 0, -74),
-	PoliceStop = Vector3.new(0, 0, -70),
+	Van = Vector3.new(-70, 0, -72), -- (v178: -74, a yard off the curb and in the way of whoever drove by)
+	PoliceStop = Vector3.new(0, 0, -72.8), -- (v178: -70 had its wheels on the curb)
 	JunctionBox = Vector3.new(66.6, 5, -12),
 }
 
