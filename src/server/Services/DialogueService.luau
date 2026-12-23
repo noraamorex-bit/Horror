@@ -5,7 +5,8 @@
 	Blocks until the conversation ends. Anyone in the Audience can pick a line (two options per
 	turn): the first click moves it on, and that player says it (v106, the owner: "let both players
 	chat with the guy and it just moves on when someone clicks something"). If nobody picks in
-	time, the first option is taken so the night keeps moving.
+	time, the first option is taken so the night keeps moving. A line without a choice can be moved on
+	early the same way (v181: a tap on the box, DialogueChoice with 0), once it's been up NEXT_AFTER.
 
 	Dialogue.say({ {Speaker = player, Text = "..."}, ... }, audience) -> bool
 	Players talking among themselves: the same box, no choices, and it leaves the controls
@@ -18,6 +19,7 @@ local Dialogue = {}
 local ctx
 
 local CHOICE_TIMEOUT = 30
+local NEXT_AFTER = 0.6 -- (v181) a line stays up at least this long, however fast anyone taps
 
 local current = nil -- { Chooser, Options, Picked }
 local ambient = nil -- { Cancel } while players are talking among themselves
@@ -80,6 +82,19 @@ function Dialogue.say(lines, audience): boolean
 	end
 	lastEnded = os.clock()
 	return true
+end
+
+-- a line's time on the screen, cut short by a tap
+local function hold(seconds: number)
+	local up = 0
+	current.Up = 0
+	current.Next = false
+	while up < seconds and not current.Next and not current.Cancel do
+		local step = math.min(0.1, seconds - up)
+		up += task.wait(step) or step
+		current.Up = up
+	end
+	current.Up = nil
 end
 
 function Dialogue.run(opts)
@@ -148,10 +163,10 @@ function Dialogue.run(opts)
 					Text = choice.Say,
 					ChooserId = by.UserId,
 				})
-				task.wait(lineTime(choice.Say) * 0.8)
+				hold(lineTime(choice.Say) * 0.8)
 				nextNode = script.Nodes[choice.Next]
 			else
-				task.wait(lineTime(text))
+				hold(lineTime(text))
 			end
 			if current.Cancel then
 				break
@@ -191,11 +206,20 @@ end
 
 function Dialogue.start()
 	ctx.Remotes.DialogueChoice.OnServerEvent:Connect(function(player, index)
-		if not current or not current.Options or current.Picked then
+		if not current then
 			return
 		end
 		-- (anyone listening; the first click wins)
 		if current.Chooser ~= player and not table.find(current.Audience or {}, player) then
+			return
+		end
+		if index == 0 then
+			if current.Up and current.Up >= NEXT_AFTER then
+				current.Next = true
+			end
+			return
+		end
+		if not current.Options or current.Picked then
 			return
 		end
 		if type(index) == "number" and current.Options[index] then

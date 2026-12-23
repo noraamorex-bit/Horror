@@ -277,6 +277,21 @@ function Objectives.has(id: string): boolean
 	return find(id) ~= nil
 end
 
+-- (v181) steps still to do on the list, the optional ones (and the task `except`) left out
+function Objectives.stepsLeft(except: string?): number
+	local n = 0
+	for _, o in list do
+		if not o.Optional and not o.Done and o.Id ~= except then
+			local open = 0
+			for _, s in o.Steps do
+				open += s.Done and 0 or 1
+			end
+			n += math.max(open, 1)
+		end
+	end
+	return n
+end
+
 function Objectives.allRequiredDone(): boolean
 	for _, o in list do
 		if not o.Optional and not o.Done then

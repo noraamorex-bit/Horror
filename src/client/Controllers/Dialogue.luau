@@ -3,7 +3,8 @@
 
 	The server sends one line at a time: who is speaking, the text (typed out and said out loud:
 	client Voices), and on the last line of a turn two things you could say back. Anyone there
-	can pick (v106): the first click moves it on. Press 1 / 2 or tap a choice.
+	can pick (v106): the first click moves it on. Press 1 / 2 or tap a choice. A line with nothing to
+	answer can be moved on too (v181): tap the box (or 1) once to have the whole line, again for the next.
 ]]
 
 local Players = game:GetService("Players")
@@ -13,8 +14,9 @@ local Dialogue = {}
 local ctx
 local player = Players.LocalPlayer
 
-local panel: Frame
+local panel: TextButton
 local speakerLabel: TextLabel
+local speakerRow: Frame
 local textLabel: TextLabel
 local choiceFrame: Frame
 local waitingLabel: TextLabel
@@ -22,6 +24,10 @@ local buttons: { TextButton } = {}
 local open = false
 local typing = 0
 local canChoose = false
+local canNext = false -- a line with nothing to answer: a tap moves it on
+local typed = true -- the whole line is up
+local shownAt = 0
+local nextLabel: TextLabel
 
 local NPC_COLOR = Color3.fromRGB(245, 245, 245)
 local YOU_COLOR = Color3.fromRGB(190, 190, 190)
@@ -42,6 +48,10 @@ local function choose(i: number)
 	if not canChoose or not buttons[i].Visible then
 		return
 	end
+	-- (a tap meant for the line before must not answer for you)
+	if os.clock() - shownAt < 0.35 then
+		return
+	end
 	canChoose = false
 	for _, b in buttons do
 		b.AutoButtonColor = false
@@ -50,9 +60,28 @@ local function choose(i: number)
 	ctx.Remotes.DialogueChoice:FireServer(i)
 end
 
+local function nextLine()
+	if not canNext or not open or ambient then
+		return
+	end
+	if not typed then
+		typing += 1
+		typed = true
+		textLabel.MaxVisibleGraphemes = -1
+		return
+	end
+	if os.clock() - shownAt < 0.6 then
+		return
+	end
+	canNext = false
+	nextLabel.Visible = false
+	ctx.Remotes.DialogueChoice:FireServer(0)
+end
+
 local function typeOut(text: string)
 	typing += 1
 	local mine = typing
+	typed = false
 	textLabel.Text = text
 	textLabel.MaxVisibleGraphemes = 0
 	task.spawn(function()
@@ -65,6 +94,7 @@ local function typeOut(text: string)
 		end
 		if typing == mine then
 			textLabel.MaxVisibleGraphemes = -1
+			typed = true
 		end
 	end)
 end
@@ -80,6 +110,8 @@ local function show(line)
 		open = false
 		ambient = false
 		canChoose = false
+		canNext = false
+		panel.Active = false
 		ctx.UI.tween(panel, 0.25, { BackgroundTransparency = 1 })
 		task.delay(0.25, function()
 			if not open then
@@ -89,7 +121,12 @@ local function show(line)
 		return
 	end
 	open = true
+	shownAt = os.clock()
 	ambient = line.Ambient == true
+	canNext = not ambient and line.Choices == nil
+	nextLabel.Visible = canNext
+	panel.Active = canNext -- (else touches go through it to the game, as they would through a plain frame)
+	nextLabel.Text = ctx.UI.isTouch() and "tap ▸" or (UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled) and "X ▸" or "press 1 ▸"
 	panel.Visible = true
 	panel.BackgroundTransparency = 0.12
 	-- friends' chatter sits a little higher and narrower, clear of the touch buttons
@@ -123,7 +160,7 @@ local function show(line)
 		textLabel.Font = ctx.UI.Font.Body
 		textLabel.TextColor3 = Color3.fromRGB(240, 236, 228)
 	end
-	speakerLabel.Visible = speakerLabel.Text ~= ""
+	speakerRow.Visible = speakerLabel.Text ~= "" or canNext
 	-- said out loud (client Voices): a friend in their role's voice, the man at the door in his
 	if ctx.Voices and line.Speaker ~= "" then
 		local voice
@@ -172,8 +209,11 @@ end
 
 function Dialogue.start()
 	local UI = ctx.UI
-	panel = UI.new("Frame", {
+	panel = UI.new("TextButton", {
 		Name = "Dialogue",
+		Text = "",
+		AutoButtonColor = false,
+		Active = false,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -28),
 		Size = UDim2.new(0.62, 0, 0, 0),
@@ -189,16 +229,16 @@ function Dialogue.start()
 	UI.stroke(panel, Color3.new(1, 1, 1), 1, 0.8)
 	UI.padding(panel, 14)
 	UI.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = panel })
+	speakerRow = UI.new("Frame", { Name = "SpeakerRow", Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 21, Parent = panel })
 	speakerLabel = UI.label({
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, -94, 1, 0),
 		Text = "",
 		Font = UI.Font.Bold,
 		TextSize = 15,
 		TextColor3 = UI.Color.Dim,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		LayoutOrder = 1,
 		ZIndex = 21,
-		Parent = panel,
+		Parent = speakerRow,
 	})
 	textLabel = UI.label({
 		Size = UDim2.new(1, 0, 0, 0),
@@ -211,6 +251,20 @@ function Dialogue.start()
 		LayoutOrder = 2,
 		ZIndex = 21,
 		Parent = panel,
+	})
+	-- (v181) the whole box is the button while there's nothing to answer
+	nextLabel = UI.label({
+		Name = "Next",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 90, 1, 0),
+		Text = "tap ▸",
+		TextSize = 13,
+		TextColor3 = UI.Color.Dim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = false,
+		ZIndex = 21,
+		Parent = speakerRow,
 	})
 	choiceFrame = UI.new("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
@@ -257,8 +311,17 @@ function Dialogue.start()
 		ZIndex = 21,
 		Parent = panel,
 	})
+	-- (Activated: a tap, never a camera drag)
+	panel.Activated:Connect(nextLine)
 	UserInputService.InputBegan:Connect(function(io, processed)
-		if processed or not canChoose then
+		if processed then
+			return
+		end
+		if canNext and (io.KeyCode == Enum.KeyCode.One or io.KeyCode == Enum.KeyCode.ButtonX) then
+			nextLine()
+			return
+		end
+		if not canChoose then
 			return
 		end
 		if io.KeyCode == Enum.KeyCode.One or io.KeyCode == Enum.KeyCode.ButtonX then

@@ -1343,6 +1343,15 @@ man (his sign on its roof), a weathered gray step van at the curb, a black-and-w
 longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
 
 
+## The pizza man, without the waiting (v181)
+
+The logs had a median 29 s between the last chore and the doorbell, then 68 s of him talking.
+
+- `Director.pizzaDue`: once the pizza is ordered, his car sets off when **one step is left**, not when everything's done, so the bell rings about as you
+  finish. The act then waits for that last step (or for the act's Max) after he's gone.
+- **A tap moves a line on** (`DialogueChoice` with 0): the box itself is the button ("tap ▸", "press 1 ▸", "X ▸"), first to have the whole line, then for the
+  next. Anyone in the conversation can, a line stays up at least 0.6 s, and a tap never answers for you: the choices ignore the first 0.35 s.
+
 ## The leaks (v180)
 
 What the logs of v171-179 said players were losing time and nights to, and what changed.

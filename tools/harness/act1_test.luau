@@ -147,6 +147,16 @@ local ok, err = pcall(function()
 		return realGlance(pl, gp, out)
 	end
 	press("Glass", "Close window")
+	-- (v181) one step left and the pizza ordered: he sets off; not a moment into the night, and not with more to do
+	do
+		local O, D = ctx.Objectives, ctx.Director
+		assert(O.isDone("OrderPizza") and O.stepsLeft() == 1, "one window left, got " .. O.stepsLeft())
+		assert(D.pizzaDue(60, 300) and not D.pizzaDue(5, 300), "his car sets off during the last chore")
+		O.add("Fire")
+		assert(O.stepsLeft() > 1 and O.stepsLeft("Fire") == 1 and not D.pizzaDue(60, 300), "not with more to do")
+		assert(D.pizzaDue(300, 300), "but late is late")
+		O.dismiss("Fire")
+	end
 	press("Glass", "Close window")
 	ctx.Director.windowGlance = realGlance
 	assert(#glances >= 1, "a glance out of the window, got " .. #glances)

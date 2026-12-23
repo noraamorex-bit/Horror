@@ -2027,6 +2027,17 @@ function Director.banterTick(actTime: number)
 	end
 end
 
+-- (v181) the pizza man's car sets off while the last step is still being done, once he's been rung: the logs had a median 29 s
+-- of nothing between the last chore and the doorbell
+function Director.pizzaDue(actTime: number, maxT: number): boolean
+	if actTime >= maxT then
+		return true
+	end
+	local O = ctx.Objectives
+	local ordered = not O.has("OrderPizza") or O.isDone("OrderPizza")
+	return actTime >= 10 and ordered and (O.allRequiredDone() or O.stepsLeft() == 1)
+end
+
 local function actTick()
 	local actTime = os.clock() - state.ActStart
 	local cfg = actLimits(state.Act)
@@ -2118,7 +2129,7 @@ local function actTick()
 	if state.Act == "Evening" then
 		-- once the chores are done (or it's getting late) the pizza arrives; the act ends when
 		-- the delivery man has gone
-		if not state.Delivery and ((ctx.Objectives.allRequiredDone() and actTime >= 10) or actTime >= maxT) then
+		if not state.Delivery and Director.pizzaDue(actTime, maxT) then
 			state.Delivery = true
 			state.DeliveryAt = os.clock()
 			local myState = state
@@ -2135,7 +2146,8 @@ local function actTick()
 				end
 			end)
 		end
-		done = state.DeliveryDone == true or (state.DeliveryAt ~= nil and os.clock() - state.DeliveryAt > 240)
+		-- (he's gone, and that last chore is done too, unless it's getting late)
+		done = (state.DeliveryDone == true and (ctx.Objectives.stepsLeft("Door") == 0 or actTime >= maxT)) or (state.DeliveryAt ~= nil and os.clock() - state.DeliveryAt > 240)
 	elseif state.Act == "SmallThings" then
 		-- Mom's news texts come once the house is locked (or, if nobody gets round to it, partway
 		-- through the act); the act waits for the report to be watched

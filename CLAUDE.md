@@ -872,6 +872,12 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   Caption: `don't open the last present 👀 game in comments`. New shared tools: **`tools/xmas.py`** (a reel's `Reel` class, lights, tree, box);
   film2 extras take `text` / `img` / `wrap`, avatars `rot`; `reel84/photo.py` makes the photo; `FESTIVE=1` skin_frames, `BOX=1` stage_dump. **Keep the picture clear of the words**: the hook
   title covers y 0.34-0.68 of the frame, captions y 0.73-0.82: put him, faces and written props above or below them.
+  Reel 85 = **#11** (`cant_play_alone_11_v4.mp4`, 23 Dec), the game's own piano: "night 28: someone was playing our piano." → "none of us can
+  play." → "so we locked it. he played it anyway." (a chain and a padlock; the chain on the floor) → "tonight he set out four chairs." → "one had my
+  name on it." → "the others were already taken." (the family sat there, smiling, clapping) → "then he stopped playing." (his head turns; the candles
+  go) → his face on 22.15 s → RUN; end card "don't clap...". The piano is in the track and stops when he does. Caption: `none of us can play piano 👀
+  game in comments`. film2 extras take `shape: "ring"`; `reel85/post.py` `LIFT` raises a dark shot's shadows before the comp's contrast (it puts everything
+  under ~0.07 at black: use it for any candle-lit shot).
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
@@ -1131,6 +1137,11 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **23 Dec (v181, NOT PUBLISHED YET: the full test suite is still running)**, same request. The logs again: 29 s of nothing between the last chore and the doorbell, then 68 s of the
+  pizza man talking. Done (GDD "The pizza man, without the waiting (v181)"): his car sets off while the last step is still being done, and a tap on the
+  conversation box moves a line on (anyone in it; it never picks an answer). Can't see the real client: check on a phone that a tap on the box works and the
+  thumbstick still does once he's gone. Next: `--since=181`: Windows -> Door (want ~10 s, was 29), Door -> act II (was 68 s).
 
 - **23 Dec (v180 = place version 180)**, published; the owner: "Find work for yourself and work. Keep working". From the logs of v171-179: **the first
   task is the leak** (first-nighters took a median 41 s to find the pizza menu, alone 48-76 s, veterans ~17 s; 106 of 219 solo first nights ended with

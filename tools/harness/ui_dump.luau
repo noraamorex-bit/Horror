@@ -194,6 +194,9 @@ elseif SCENE == "captured" then
 	player:SetAttribute("Captured", true)
 	R.Notify.OnClientEvent:Fire("He's got you. STRUGGLE to get free, or wait for a friend.", "danger")
 end
+if SCENE == "dialogue" then
+	ctx.Remotes.Dialogue.OnClientEvent:Fire({ Speaker = "Delivery man", Text = "Creek Road's going under. I'm the last one getting through tonight.", ChooserId = 1 })
+end
 if SCENE == "vote" then
 	player:SetAttribute("StatNights", 6)
 	player:SetAttribute("StatEscapes", 2)
