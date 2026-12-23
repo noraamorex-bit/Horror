@@ -318,7 +318,7 @@ if (spec.avatars && spec.avatars.length) {
     const T = THREE;
     for (const a of avatars) {
       const g = a.rbx ? await window.buildRobloxAvatar(a) : window.buildAvatar(a);
-      g.position.set(...a.pos); g.rotation.order = "YXZ"; g.rotation.set(a.pitch || 0, a.yaw || 0, 0);
+      g.position.set(...a.pos); g.rotation.order = "YXZ"; if (a.rot) g.rotation.set(...a.rot, 'YXZ'); else g.rotation.set(a.pitch || 0, a.yaw || 0, 0, 'XYZ');
       window.S.add(g); g.updateMatrixWorld(true);
       (window.AV = window.AV || []).push(g);
       if (a.flashlight) {
@@ -351,9 +351,42 @@ if (spec.avatars && spec.avatars.length) {
     }
   }, spec.avatars);
 }
+// (reel 83) writing on things: the world's (stage_dump `texts`) and an extra's own (`text`: { t, col, font: 'hand'|'print', bg }), plus
+// pictures on an extra's front (`img`: a png path; both on local -Z)
+// (spec.texts: [{ n, of, t, font, col }]: another text on the same thing as the world's text `of`, as its own mesh `n`: hide either per shot)
+for (const e of spec.texts || []) { const o = (world.texts || []).find(q => q.n === e.of && (!e.was || q.t === e.was)); if (o) (world.texts = world.texts || []).push(Object.assign({}, o, e)); }
+// (an extra's `wrap`: an image id from the props cache repeated over all its sides, `wrapS` studs a tile, `wrapCol` its tint)
+for (const e of spec.extras || []) if (e.wrap) e.wrapData = 'data:image/png;base64,' + fs.readFileSync(`${spec.props.cache}/${e.wrap}.bin`).toString('base64');
+{
+  const F1 = '/mnt/skills/examples/canvas-design/canvas-fonts/NothingYouCouldDo-Regular.ttf', F2 = '../../fonts/EBGaramond.ttf';
+  const b64 = (f) => fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : null;
+  const usesText = (world.texts || []).length || (spec.extras || []).some(e => e.text);
+  if (usesText) await page.evaluate(async ([a, b]) => { for (const [n, d] of [['Hand', a], ['Print', b]]) if (d) { const f = new FontFace(n, `url(data:font/ttf;base64,${d})`); await f.load(); document.fonts.add(f); } }, [b64(F1), b64(F2)]);
+  for (const e of spec.extras || []) if (e.img) e.imgData = 'data:image/png;base64,' + b64(e.img);
+  await page.evaluate((texts) => {
+    const T = THREE;
+    // text filling a w x h face, as large as fits (TextScaled)
+    window.textTex = (t, w, h, col, font, bg) => {
+      const k = Math.min(900 / w, 900 / h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext('2d'); if (bg) { g.fillStyle = `rgb(${bg})`; g.fillRect(0, 0, c.width, c.height); }
+      const L = t.split('\n'); let px = c.height / L.length / 1.15; const fam = font === 'print' ? 'Print' : 'Hand', bold = font === 'print' ? '' : 'bold ';
+      g.font = `${bold}${px}px ${fam}`; const wide = Math.max(...L.map(q => g.measureText(q).width)); if (wide > c.width * 0.9) px *= c.width * 0.9 / wide;
+      g.font = `${bold}${px}px ${fam}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = g.strokeStyle = `rgb(${col})`; g.lineWidth = font === 'print' ? 0 : px * 0.035;
+      L.forEach((q, i) => { const y = c.height / 2 + (i - (L.length - 1) / 2) * px * 1.15; g.fillText(q, c.width / 2, y); if (g.lineWidth && font !== 'print') g.strokeText(q, c.width / 2, y); });
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; return tex;
+    };
+    for (const e of texts) {
+      if (e.f !== 'Front') continue;
+      const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: window.textTex(e.t, e.s[0], e.s[1], e.col, /Garamond/.test(e.font) ? 'print' : 'hand'), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const c = e.c, M = new T.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
+      M.multiply(new T.Matrix4().makeTranslation(0, 0, -e.s[2] / 2 - 0.006)).multiply(new T.Matrix4().makeRotationY(Math.PI)).multiply(new T.Matrix4().makeScale(e.s[0], e.s[1], 1));
+      m.matrixAutoUpdate = false; m.matrix.copy(M); m.userData.pos = new T.Vector3(c[0], c[1], c[2]); m.userData.name = e.n; window.S.add(m);
+    }
+  }, world.texts || []);
+}
 // extra props for staged shots (spec.extras: boxes/balls with optional glow)
 if (spec.extras && spec.extras.length) {
-  await page.evaluate((extras) => {
+  await page.evaluate(async (extras) => {
     const T = THREE;
     for (const e of extras) {
       const geo = e.shape === 'ball' ? new T.SphereGeometry(0.5, 32, 20) : (e.shape === 'cyl' ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : new T.BoxGeometry(1, 1, 1));
@@ -372,6 +405,16 @@ if (spec.extras && spec.extras.length) {
         const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
         const mats = [0, 1, 2, 3, 4, 5].map(i => i === e.face ? new T.MeshStandardMaterial(Object.assign({}, o, { map: tex, color: new T.Color(1, 1, 1) })) : mat);
         mat = mats;
+      }
+      if (e.text || e.imgData) {
+        const tex = e.text ? window.textTex(e.text.t, e.s[0], e.s[1], e.text.col || [30, 26, 30], e.text.font, e.col) : await new T.TextureLoader().loadAsync(e.imgData);
+        tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+        mat = [0, 1, 2, 3, 4, 5].map(i => i === 5 ? new T.MeshStandardMaterial(Object.assign({}, o, { map: tex, color: new T.Color(1, 1, 1) }, e.emissive ? { emissiveMap: tex } : {})) : mat);
+      }
+      if (e.wrapData) {
+        const base = await new T.TextureLoader().loadAsync(e.wrapData); base.colorSpace = T.SRGBColorSpace;
+        mat = [0, 1, 2, 3, 4, 5].map(i => { const [w, h] = i < 2 ? [e.s[2], e.s[1]] : i < 4 ? [e.s[0], e.s[2]] : [e.s[0], e.s[1]]; const t = base.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(w / e.wrapS[0], h / e.wrapS[1]); t.anisotropy = 8; t.needsUpdate = true;
+          return new T.MeshStandardMaterial({ map: t, color: new T.Color(`rgb(${e.wrapCol || [235, 235, 235]})`), roughness: 0.7 }); });
       }
       const m = new T.Mesh(geo, mat);
       m.position.set(...e.pos); m.rotation.set(...(e.rot || [0, 0, 0]), 'YXZ'); m.scale.set(...e.s);
@@ -517,13 +560,13 @@ for (const fr of spec.frames) {
     } else window.BURST.intensity = 0;
     if (window.DOOR && window.DOOR.length) {
       const h = shotCfg.door.hinge, a = fr.door || 0;
-      const R = shotCfg.door.axis === 'x' ? new T.Matrix4().makeRotationX(a) : shotCfg.door.axis === 'z' ? new T.Matrix4().makeRotationZ(a) : new T.Matrix4().makeRotationY(a);
+      const R = Array.isArray(shotCfg.door.axis) ? new T.Matrix4().makeRotationAxis(new T.Vector3(...shotCfg.door.axis).normalize(), a) : shotCfg.door.axis === 'x' ? new T.Matrix4().makeRotationX(a) : shotCfg.door.axis === 'z' ? new T.Matrix4().makeRotationZ(a) : new T.Matrix4().makeRotationY(a);
       const M = new T.Matrix4().makeTranslation(h[0], h[1] || 0, h[2]).multiply(R).multiply(new T.Matrix4().makeTranslation(-h[0], -(h[1] || 0), -h[2]));
       for (const o of window.DOOR) o.matrix.copy(M.clone().multiply(o.userData.m0));
     }
     if (window.DOOR2 && window.DOOR2.length) {
       const h = shotCfg.door2.hinge, a = fr.door2 || 0;
-      const R = shotCfg.door2.axis === 'x' ? new T.Matrix4().makeRotationX(a) : shotCfg.door2.axis === 'z' ? new T.Matrix4().makeRotationZ(a) : new T.Matrix4().makeRotationY(a);
+      const R = Array.isArray(shotCfg.door2.axis) ? new T.Matrix4().makeRotationAxis(new T.Vector3(...shotCfg.door2.axis).normalize(), a) : shotCfg.door2.axis === 'x' ? new T.Matrix4().makeRotationX(a) : shotCfg.door2.axis === 'z' ? new T.Matrix4().makeRotationZ(a) : new T.Matrix4().makeRotationY(a);
       const M = new T.Matrix4().makeTranslation(h[0], h[1] || 0, h[2]).multiply(R).multiply(new T.Matrix4().makeTranslation(-h[0], -(h[1] || 0), -h[2]));
       for (const o of window.DOOR2) o.matrix.copy(M.clone().multiply(o.userData.m0));
     }
@@ -539,7 +582,7 @@ for (const fr of spec.frames) {
       for (const g of window.AV) g.visible = false;
       for (const a of fr.av) {
         const g = window.AV[a.i]; if (!g) continue;
-        g.visible = true; g.position.set(...a.pos); g.rotation.set(a.pitch || 0, a.yaw || 0, 0);
+        g.visible = true; g.position.set(...a.pos); if (a.rot) g.rotation.set(...a.rot, 'YXZ'); else g.rotation.set(a.pitch || 0, a.yaw || 0, 0, 'XYZ');
         if (a.pose) window.poseAvatar(g, a.pose);
         if (a.face !== undefined && g.userData.setFace) g.userData.setFace(a.face);
       }

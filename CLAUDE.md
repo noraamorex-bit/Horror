@@ -185,7 +185,7 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   call from the attic. `Director/AtticRun`, `Config.Attic`, test `attic_test`. **He's never caught**: every ending says he got
   away / was never found (no arrest). New story parts: ask the owner first.
   **v155 (the v154 logs: 906 drops, then 1,538 captures, 158 plugs, 559 of those nights ended on Mrs. Okafor's call)**: whoever's at
-  the window when the call drops is spared `DropGrace` 20 s (Hard 8) to get to the hatch; Mrs. Okafor waits `OkaforWait` 60 s
+  the window when the call drops is spared `DropGrace` 32 s (v176; was 20; Hard 8) to get to the hatch; Mrs. Okafor waits `OkaforWait` 60 s
   longer while the booster's still out; and the attic is no safe room: stay up there `CampAfter` 18 s (`CampPending` 30 while the
   booster still needs plugging; Hard x0.6) and he comes up the ladder after you (his routes into the attic used to just fail).
   **v157 (the owner's screenshot: him standing still in the attic, "He isn't even doing anything... the messages... 911 what's your
@@ -419,6 +419,13 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   stands nearer the house every act and is never seen moving, the dead tree lighting up once in the hunt. **Five presents hidden in the
   house every night** (+2 for surviving; 3 / 10 / 20 unlock Northern Lights, First Snow, Naughty List) and **one a day under the lobby's
   big tree** (75 coins; more on 24-26 Dec and 1 Jan). `WinterService`, client `Winter`, test `winter_test`. Next holiday: copy this pattern.
+  **v176 (the owner: "go hard on creepy Christmas vibes")**: he wears sleigh bells and holly while it runs (shared `Festive`; one jingle a step,
+  every other one in a run, silence when he stands still) and has a few Christmas lines; the stockings have names (DAD, MOM, JAMIE, LILY and a
+  fifth in his handwriting: "me"); milk and cookies by the fire with Lily's letter to Santa: a couple gone every act, after the blackout crumbs
+  and an answer under her letter; and **the present nobody bought** (`Winter.putBox` / `openBox`): some time after the blackout, while nobody's in
+  the room, a box as tall as you stands by the tree in our own wallpaper, "To: all of you / From: me". It knocks if you come near. Open it (your
+  choice): he rises out of it to a music box, lunges, gone (client `Effects.unbox`); +2 presents and 40 coins for everyone there, and the noise
+  brings the real one. All of it goes with the event on 5 Jan.
 - **v174 — THE GRAND HOUSE (the owner, about a hotel horror trailer: "I like this map design much better and the graphics look really good")**:
   halls in gold fans on deep emerald over ivory panels, a **black and ivory marble checker floor** in the front hall and the downstairs bathroom,
   brass beads on the rails, valances over the windows; ivory damask + emerald curtains in the living room, a sage kitchen, blue-grey damask in the
@@ -848,6 +855,15 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   RUN; end card "count them again...". Caption: `we only lit five candles 👀 game in comments`. film2 gained `fr.xli` { index: factor } (a
   shot's lights one by one); `reel82/post.py` puts the glow round flames; comp_cantplay's first frame isn't black any more, and `text.polaroid` puts his real face on the card (`reel82/face_card.png`: use it from now on). Its
   clip filter multiplies by 1.45 unless edit.py sets `bright` (~1.1 for the fx renders, or the marble burns out).
+  Reels 83-84 = **#9 and #10**, 23 Dec (the owner: "like the original style but go hard on creepy Christmas vibes"), in the v176 house. **#9**
+  (`cant_play_alone_9_v4.mp4`): him walking the roof ridge across a huge moon, "christmas eve: lily heard bells on the roof." → "so we left cookies
+  out." → "he ate them all. then he wrote back." ("Thank you, Lily.") → "then the bells came upstairs." → "one jingle. every step." → "then they
+  stopped. at my door." (his feet in the light under it) → "that's not santa." → RUN. Its sound is the story: one jingle a step, then none.
+  Caption: `if you hear bells, hide 👀 game in comments`. **#10** (`cant_play_alone_10_v4.mp4`): "christmas morning: one more present." ("To: Jamie
+  / From: me") → "wrapped in our own wallpaper." → "inside: a photo. of me, asleep." (he's in it, by the bed: so who took it?) → "it was taken
+  last night." → "then we saw the big one." → "it was breathing." (his face in the gap) → "don't open it." (the lid goes up, he rises) → RUN.
+  Caption: `don't open the last present 👀 game in comments`. New shared tools: **`tools/xmas.py`** (a reel's `Reel` class, lights, tree, box);
+  film2 extras take `text` / `img` / `wrap`, avatars `rot`; `reel84/photo.py` makes the photo; `FESTIVE=1` skin_frames, `BOX=1` stage_dump.
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
@@ -1107,6 +1123,19 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **23 Dec (v176 = place version 176, reels 83-84 = #9-#10 of the new run)**, published; the owner: "Continue updating and refining the game.
+  Make the next two reels. I want it like the original style but go hard on creepy Christmas vibes." Logs since 171 (1,827 lobby visits; 695
+  nights on 174-175): first-nighters quit mid-night 48% (phones 56%, PC 38%), saw the end 61%, ANOTHER NIGHT 14%; solo nights 24%, 83% no ending;
+  join-the-community 992 asked / 51 joined; his body ok 1,324 / fallback 1; deaths 0.27 and captures 0.65 / player; heartbeat 993 passed / 216
+  failed; the stare 0.08, surprises begun 0.27 / landed 0.04. 110,696 R$ since 15 Oct, rates unchanged, no price changed. Done: the Christmas
+  layer (see World, winter event v176); **he stood still under anyone on the ladder, in the hatch or up on furniture** (one night in 15 logged up
+  to 384 failed routes: such a goal is now taken at the floor under it, and he gets off a cut-off spot of the survey first:
+  `NavGrid.findPathOff`, stat `Off`, test `navai_test pockets`); `Attic.DropGrace` 20 → 32 (65 of ~110 captures within 40 s of the dropped call
+  were in that bathroom). Can't hear or see the real client: check on a phone that the bells read as sleigh bells and aren't too loud or constant,
+  the names on the stockings, the letter's prompt, and that he rises out of the present (not through its side). Next: `--since=176`:
+  FailGrid_UpperHall_UpperHall (was 5.5 a hunt), HallBath captures, `GiftBox` / `Letter` per night, act I quitters who'd done nothing yet (43 of
+  ~140, mostly phones). **After 5 Jan: put the usual icon, title and description back.** Next reel: #11.
 
 - **22 Dec (reel 82)**: #8 of the new run, five candles (see Marketing). No game change. Next: its views against #7 (Christmas) and the trailer;
   if people comment counts, make another one the viewer can check (count, spot the change). Next reel: #9.
@@ -1984,7 +2013,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 175; "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 176; "v176" = place version 176, "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680
