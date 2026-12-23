@@ -266,6 +266,27 @@ local okRun, err = pcall(function()
 		local p = S.Root.Position
 		print(("probe: arrived %s failed %s at %.1f %.1f %.1f after %.1f s; fails %d"):format(tostring(S.Nav.Arrived), tostring(S.Nav.Failed), p.X, p.Y, p.Z, t, S.Nav.Stats.Fail))
 		for k, v in S.Nav.Stats do if string.sub(k, 1, 4) == "Fail" and k ~= "Fail" then print("  ", k, v) end end
+	elseif MODE == "pockets" then
+		-- (v176) ROOM=UpperHall: every spot in a room, at a few heights, that no route from the middle of the hall leads to (a goal),
+		-- or that no route leads out of (him). Live nights with hundreds of FailGrid_UpperHall_UpperHall: where?
+		local rm
+		for _, r in ctx.Rooms.List do if r.Name == (process.env.ROOM or "UpperHall") then rm = r end end
+		local hub = V(tonumber(process.env.HX or "2"), rm.Min.Y + 5.4, tonumber(process.env.HZ or "-18"))
+		for _, h in { 3.2, 5.4, 8, 10, 11.5, 13 } do
+			local rows = {}
+			for z = math.ceil(rm.Min.Z), math.floor(rm.Max.Z) do
+				local row = {}
+				for x = math.ceil(rm.Min.X), math.floor(rm.Max.X) do
+					local q = V(x, rm.Min.Y + h, z)
+					local to = NavGrid.findPath(hub, q, 6) ~= nil or NavGrid.findPath(hub, V(q.X, rm.Min.Y + 3.4, q.Z), 6) ~= nil
+					local from = NavGrid.findPath(q, hub, 6) ~= nil or NavGrid.findPathOff(q, hub, 6) ~= nil
+					table.insert(row, to and from and "." or to and "f" or from and "g" or "#")
+				end
+				table.insert(rows, string.format("%4d %s", z, table.concat(row)))
+			end
+			print("height above the floor " .. h .. "  (g: a goal he can't reach, f: a spot he can't leave, #: both)")
+			print(table.concat(rows, "\n"))
+		end
 	elseif MODE == "bench" then
 		-- routes between random spots: how long A* takes, and how close to walls the routes run
 		local goals = {}

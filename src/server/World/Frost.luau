@@ -15,6 +15,7 @@
 
 local Kit = require(script.Parent.Kit)
 local Props = require(script.Parent.Props)
+local Textures = require(script.Parent.Textures)
 
 local Frost = {}
 
@@ -226,6 +227,186 @@ function Frost.stocking(parent: Instance, cf: CFrame, color: Color3, cuff: Color
 	Kit.ellipsoid(m, "StockingToe", cf * CF(0.55 * s, -1.26 * s, 0), V(0.4, 0.42, 0.28) * s, cuff, Enum.Material.SmoothPlastic, o)
 	Kit.soft(m, "StockingCuff", cf * CF(0, -0.14 * s, 0), V(0.6, 0.32, 0.28) * s, 0.1 * s, cuff, Enum.Material.SmoothPlastic, o)
 	return m
+end
+
+-- writing on the front (-Z, or `face`) of a part
+local function words(p: BasePart, text: string, color: Color3, font: Enum.Font, face: Enum.NormalId?, ppu: number?): TextLabel
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Words"
+	gui.Face = face or Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = ppu or 160
+	gui.LightInfluence = 1
+	gui.MaxDistance = 40
+	gui.Parent = p
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = font
+	t.TextScaled = true
+	t.TextColor3 = color
+	t.Text = text
+	t.Parent = gui
+	return t
+end
+
+-- a name on a stocking's cuff (`h`: the stocking's height). His is sewn on by hand: crooked, in the wrong thread
+function Frost.stockingName(parent: Instance, cf: CFrame, h: number, name: string, his: boolean?)
+	local s = h / 1.5
+	local p = Kit.box(parent, "StockingName", cf * CF(0, -0.14 * s, -0.145 * s) * ANG(0, 0, his and 0.13 or 0), V(0.56 * s, 0.24 * s, 0.02), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { CanCollide = false, CanQuery = false, CastShadow = false })
+	p.Transparency = 1
+	words(p, name, his and Color3.fromRGB(150, 24, 26) or Color3.fromRGB(120, 26, 30), his and Enum.Font.IndieFlower or Enum.Font.Garamond)
+end
+
+--[[
+	(v176) Milk and cookies for Santa: a small round table, a plate of five cookies, a glass of milk, a carrot, and Lily's letter
+	(the part named "Letter"). Frost.eaten(m, left) leaves that many cookies: the milk goes down with them, crumbs stay behind.
+]]
+function Frost.cookies(parent: Instance, cf: CFrame): Model
+	local m = Kit.model(parent, "SantaTable")
+	local b = flat(cf)
+	local walnut = Color3.fromRGB(78, 50, 34)
+	local o = { CanCollide = false, CastShadow = false }
+	Kit.vcyl(m, "TableFoot", b * CF(0, 0.07, 0), 0.14, 1.15, walnut, Enum.Material.Wood)
+	Kit.taper(m, "TableStem", b * CF(0, 0.14, 0), 1.95, 0.42, 0.2, 5, walnut, Enum.Material.Wood)
+	Kit.vcyl(m, "TableTop", b * CF(0, 2.15, 0), 0.14, 1.9, walnut, Enum.Material.Wood)
+	Kit.vcyl(m, "Doily", b * CF(0, 2.227, 0), 0.014, 1.5, Color3.fromRGB(232, 226, 212), Enum.Material.SmoothPlastic, o)
+	local top = 2.234
+	Kit.vcyl(m, "Plate", b * CF(-0.2, top + 0.02, -0.22), 0.04, 0.9, Color3.fromRGB(226, 224, 218), Enum.Material.SmoothPlastic, o)
+	Kit.vcyl(m, "PlateRim", b * CF(-0.2, top + 0.045, -0.22), 0.012, 0.76, Color3.fromRGB(150, 30, 34), Enum.Material.SmoothPlastic, o)
+	Kit.vcyl(m, "PlateWell", b * CF(-0.2, top + 0.05, -0.22), 0.012, 0.7, Color3.fromRGB(238, 236, 230), Enum.Material.SmoothPlastic, o)
+	for i, q in { { -0.17, 0.1, 0 }, { 0.17, 0.1, 0 }, { 0, -0.17, 0 }, { -0.05, 0.02, 1 }, { 0.07, -0.02, 2 } } do
+		local c = b * CF(-0.2 + q[1], top + 0.085 + q[3] * 0.065, -0.22 + q[2]) * ANG(0.05 * (i - 3), i * 1.7, 0.04 * (i - 2))
+		local k = Kit.vcyl(m, "Cookie", c, 0.06, 0.31, Color3.fromRGB(186, 132, 78), Enum.Material.Sandstone, o)
+		k:SetAttribute("N", i)
+		for j = 1, 5 do
+			local a = j * 1.26 + i
+			Kit.ellipsoid(m, "Chip", c * CF(math.cos(a) * 0.09, 0.03, math.sin(a) * 0.09), V(0.05, 0.03, 0.05), Color3.fromRGB(52, 32, 24), Enum.Material.SmoothPlastic, o):SetAttribute("N", i)
+		end
+	end
+	for i = 1, 11 do
+		local a, r = i * 2.4, 0.06 + (i % 4) * 0.075
+		local c = Kit.ellipsoid(m, "Crumb", b * CF(-0.2 + math.cos(a) * r, top + 0.065, -0.22 + math.sin(a) * r), V(0.045, 0.025, 0.035) * (0.7 + (i % 3) * 0.3), Color3.fromRGB(172, 120, 70), Enum.Material.Sandstone, o)
+		c.Transparency = 1
+	end
+	-- (milk inside the glass: its height is the level)
+	Kit.vcyl(m, "Milk", b * CF(0.42, top + 0.24, 0.05), 0.42, 0.25, Color3.fromRGB(240, 238, 230), Enum.Material.SmoothPlastic, o)
+	local glass = Kit.vcyl(m, "Glass", b * CF(0.42, top + 0.28, 0.05), 0.56, 0.3, Color3.fromRGB(210, 224, 230), Enum.Material.Glass, o)
+	glass.Transparency = 0.72
+	Kit.cyl(m, "Carrot", b * CF(-0.08, top + 0.05, 0.4) * ANG(0, 0.3, 0), 0.44, 0.09, Color3.fromRGB(222, 118, 44), Enum.Material.SmoothPlastic, o)
+	Kit.ellipsoid(m, "CarrotTop", b * CF(0.19, top + 0.06, 0.32), V(0.2, 0.06, 0.12), Color3.fromRGB(60, 120, 50), Enum.Material.SmoothPlastic, o)
+	-- the letter, leaning on the glass
+	local letter = Kit.box(m, "Letter", b * CF(0.44, top + 0.27, -0.2) * ANG(-0.28, -0.18, 0), V(0.52, 0.56, 0.015), Color3.fromRGB(238, 232, 212), Enum.Material.SmoothPlastic, o)
+	letter.CanQuery = true
+	words(letter, "Dear\nSanta", Color3.fromRGB(176, 40, 44), Enum.Font.IndieFlower)
+	m.PrimaryPart = letter
+	m.WorldPivot = b
+	return m
+end
+
+function Frost.eaten(m: Model, left: number, answered: boolean?)
+	for _, d in m:GetChildren() do
+		if d:IsA("BasePart") then
+			local n = d:GetAttribute("N")
+			if type(n) == "number" then
+				d.Transparency = n > left and 1 or 0
+			elseif d.Name == "Crumb" then
+				d.Transparency = left < 5 and 0 or 1
+			elseif d.Name == "Milk" then
+				local full = 0.42
+				local h = math.max(0.02, full * left / 5)
+				local up = d.CFrame.RightVector -- (a cylinder's own axis)
+				d.CFrame = d.CFrame + up * ((h - d.Size.X) / 2) * (up.Y > 0 and 1 or -1)
+				d.Size = V(h, d.Size.Y, d.Size.Z)
+			elseif d.Name == "Carrot" or d.Name == "CarrotTop" then
+				d.Transparency = left == 0 and 1 or 0
+			elseif d.Name == "Letter" and answered then
+				local t = d:FindFirstChildWhichIsA("TextLabel", true)
+				if t then
+					t.Text = "Thank you,\nLily."
+					t.TextColor3 = Color3.fromRGB(30, 26, 30)
+					t.Font = Enum.Font.Garamond
+				end
+			end
+		end
+	end
+end
+
+--[[
+	(v176) The present nobody bought: a box a tall man could fold himself into, wrapped in the hall's own wallpaper, a dark red ribbon
+	and a bow, a tag. cf: the middle of its floor, its front (-Z) with the tag. The parts of the lid carry Lid = true: Frost.lid(m, k)
+	turns them up on the back edge, 0 shut .. 1 open. Nothing in it (it's black inside).
+]]
+local BOX_W, BOX_H = 4.3, 4.2
+Frost.BoxSize = V(BOX_W, BOX_H + 0.7, BOX_W)
+function Frost.bigPresent(parent: Instance, cf: CFrame, tag: string): Model
+	local m = Kit.model(parent, "LastPresent")
+	local b = flat(cf)
+	local emerald, dark, red = Color3.fromRGB(18, 58, 48), Color3.fromRGB(5, 5, 6), Color3.fromRGB(112, 16, 24)
+	local tone = Color3.fromRGB(235, 235, 235)
+	local o = { CanCollide = false }
+	local F = Enum.NormalId
+	local w, h = BOX_W, BOX_H
+	for i, s in { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
+		local wall = b * CF(s[1] * (w / 2 - 0.05), h / 2, s[2] * (w / 2 - 0.05)) * ANG(0, -(i - 1) * math.pi / 2, 0)
+		local p = Kit.box(m, "BoxSide", wall, V(w - (i % 2 == 0 and 0.2 or 0), h, 0.1), emerald, Enum.Material.SmoothPlastic, o)
+		Textures.apply(p, "Fans", { F.Front }, tone)
+		Kit.box(m, "BoxInside", wall * CF(0, 0, 0.055), V(w - 0.25, h - 0.02, 0.02), dark, Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false })
+		Kit.box(m, "BoxRibbon", wall * CF(0, 0, -0.06), V(0.5, h, 0.03), red, Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false })
+	end
+	Kit.box(m, "BoxInside", b * CF(0, 0.06, 0), V(w - 0.12, 0.1, w - 0.12), dark, Enum.Material.SmoothPlastic, o)
+	local lid = {}
+	local function onLid(p: BasePart): BasePart
+		p:SetAttribute("Lid", true)
+		table.insert(lid, p)
+		return p
+	end
+	local lw = w + 0.24
+	local top = onLid(Kit.box(m, "BoxLid", b * CF(0, h + 0.3, 0), V(lw, 0.72, lw), emerald, Enum.Material.SmoothPlastic, o))
+	Textures.apply(top, "Fans", { F.Top, F.Front, F.Back, F.Left, F.Right }, tone)
+	onLid(Kit.box(m, "BoxRibbon", b * CF(0, h + 0.3, 0), V(0.5, 0.76, lw + 0.06), red, Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false }))
+	onLid(Kit.box(m, "BoxRibbon", b * CF(0, h + 0.3, 0), V(lw + 0.06, 0.76, 0.5), red, Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false }))
+	-- the bow: four loops of ribbon round a knot
+	local y = h + 0.68
+	for i = 0, 3 do
+		local side = b * CF(0, y, 0) * ANG(0, i * math.pi / 2 + 0.4, 0)
+		local r = i % 2 == 0 and 1 or 0.86
+		local prev: Vector3? = nil
+		for j = 0, 9 do
+			local t = j / 9
+			-- (out along the lid and back over the top, pinched at the knot)
+			local q = V(0, 0.05 + math.sin(t * math.pi) * 0.12 + t * 0.62 * math.sin(t * math.pi) + t * 0.12, -math.sin(t * math.pi) * 1.25 * r)
+			if prev then
+				local mid = (prev + q) / 2
+				local d = q - prev
+				local wide = 0.2 + 0.34 * math.sin((j - 0.5) / 9 * math.pi)
+				onLid(Kit.box(m, "BoxBow", side * CF(mid) * ANG(math.atan2(d.Y, -d.Z), 0, 0), V(wide, 0.045, d.Magnitude + 0.05), j % 2 == 0 and red or red:Lerp(dark, 0.14), Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false }))
+			end
+			prev = q
+		end
+	end
+	onLid(Kit.ellipsoid(m, "BoxBow", b * CF(0, y + 0.16, 0), V(0.42, 0.34, 0.42), red, Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false }))
+	-- the tag, hung off the ribbon at the front
+	local card = Kit.box(m, "BoxTag", b * CF(0.86, h - 0.62, -w / 2 - 0.05) * ANG(0.03, 0, -0.09), V(1.15, 0.72, 0.02), Color3.fromRGB(236, 228, 206), Enum.Material.SmoothPlastic, { CanCollide = false, CastShadow = false })
+	words(card, tag, Color3.fromRGB(40, 30, 32), Enum.Font.IndieFlower, nil, 120)
+	card.CanQuery = true
+	m.PrimaryPart = card
+	m.WorldPivot = b
+	for _, p in lid do
+		p:SetAttribute("C0", b:ToObjectSpace(p.CFrame))
+	end
+	return m
+end
+
+function Frost.lid(m: Model, k: number, lift: number?)
+	local b = m.WorldPivot
+	local hinge = CF(0, BOX_H - 0.06, BOX_W / 2 + 0.12)
+	local turn = hinge * ANG(1.95 * k, 0, 0) * hinge:Inverse()
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("Lid") then
+			p.CFrame = b * CF(0, lift or 0, 0) * turn * (p:GetAttribute("C0") :: any)
+		end
+	end
 end
 
 function Frost.string(parent: Instance, a: Vector3, b: Vector3, sag: number, gap: number?): Model

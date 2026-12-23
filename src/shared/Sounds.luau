@@ -117,6 +117,14 @@ Sounds.Library = {
 	LanternRattle = { Id = "rbxassetid://9116641879", Volume = 0.7, Range = 55, Length = 1.4, Caption = "[A lantern rattling, fast]", Gain = 7 },
 	-- his long hands slapping down on the boards when he runs on all fours ("Creature Footsteps Clacky Claw")
 	ClawStep = { Id = "rbxassetid://9125467664", Volume = 0.8, Pitch = 0.7, Range = 60 },
+	-- (v176) the winter event: the sleigh bells he's wearing, one shake a stride (ProSoundEffects "Horse Bells Sleigh Shaking Movement 2 / 1";
+	-- Region: only that part of the file)
+	Jingle1 = { Id = "rbxassetid://9114826043", Volume = 0.6, Range = 60, Region = { 0.86, 1.95 }, Caption = "[Sleigh bells]", Gain = 4 },
+	Jingle2 = { Id = "rbxassetid://9114826043", Volume = 0.6, Range = 60, Region = { 2.86, 3.7 }, Caption = "[Sleigh bells]", Gain = 4 },
+	Jingle3 = { Id = "rbxassetid://9114826038", Volume = 0.6, Range = 60, Region = { 0.36, 1.2 }, Caption = "[Sleigh bells]", Gain = 4 },
+	-- the present nobody bought: APM's "Silent Night" on a music box, and a big cardboard lid
+	SilentNight = { Id = "rbxassetid://1838103193", Volume = 0.5, Range = 60, Caption = "[A music box: Silent Night]" },
+	GiftLid = { Id = "rbxassetid://9113722147", Volume = 0.8, Range = 40, Region = { 3.05, 4.4 }, Caption = "[A lid, lifting]", Gain = 4 },
 	-- a deep, wordless whisper (ProSoundEffects "Whisper Bursts Eerie Unintelligible Phrases")
 	CreatureWhisper = { Id = "rbxassetid://9126213744", Volume = 0.8, Range = 40, Caption = "[Whispering]", Gain = 1.6 },
 	-- fingernails on the glass ("Tap On Glass Window 1")

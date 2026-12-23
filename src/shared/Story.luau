@@ -214,6 +214,17 @@ Story.Documents = {
 		Body = "Jamie -\n\nBack Sunday night. Pizza money is in the drawer by the phone. Friends are FINE, parties are NOT.\n\nLock up. Don't let Lily's fish die.\n\nLove, Mom\n\nP.S. The garage keypad is acting up again. Don't use it, Dad will call the company Monday.",
 		ObserverExtra = "The keypad has been 'acting up' for weeks. The note says so like it's old news.",
 	},
+	-- (v176, the winter event) by the fireplace, beside the milk and cookies; the second is what it says after the blackout
+	SantaNote = {
+		Title = "A letter to Santa",
+		Body = "DEAR SANTA,\n\nWE ARE GOING TO A WEDDING SO I PUT THESE OUT EARLY. THE CARROT IS FOR THE REINDEER.\n\nPLEASE DO NOT GO IN THE ATTIC. THAT IS WHERE HE SLEEPS.\n\nLOVE, LILY\n\nP.S. HE DOES NOT HAVE A STOCKING. CAN WE GET ONE",
+		ObserverExtra = "There are five stockings on the mantel.",
+	},
+	SantaAnswer = {
+		Title = "A letter to Santa",
+		Body = "DEAR SANTA,\n\nWE ARE GOING TO A WEDDING SO I PUT THESE OUT EARLY. THE CARROT IS FOR THE REINDEER.\n\nPLEASE DO NOT GO IN THE ATTIC. THAT IS WHERE HE SLEEPS.\n\nLOVE, LILY\n\n\n(Underneath, in long, thin, old-fashioned handwriting:)\n\nThank you, Lily. They were very good.\nI waited up all night. Nobody came down the chimney.\nIt is only me.",
+		ObserverExtra = "The ink is still wet.",
+	},
 	WarmMug = {
 		Title = "A mug in the sink",
 		Body = "A chipped mug with an inch of black coffee in it.\n\nIt's still warm.",
@@ -596,6 +607,24 @@ Story.HisLines = {
 	Closet = { "Come closer...", "In here." },
 	-- (v126) he knows where you are, and he's coming: as he starts his run at you
 	Sense = { "I know where you are.", "I'm coming for you.", "I can smell you from here.", "Stay right there.", "Don't move. I'm coming." },
+}
+
+--[[
+	The winter event's own words (v176; server WinterService, shared Winter.apply puts his lines with the rest while it runs).
+]]
+Story.Winter = {
+	HisLines = {
+		Murmur = { "I hung my stocking, too.", "I ate the cookies. I hope that's all right.", "Did you get my present?", "Nobody should be alone at Christmas." },
+		Found = { "Merry Christmas.", "Have you been good?" },
+		Lost = { "I saved you a place at the table." },
+		Inspect = { "Is there something in here for me?" },
+		Grab = { "All I wanted was a family.", "Merry Christmas." },
+	},
+	Stockings = { "DAD", "MOM", "JAMIE", "LILY", "me" },
+	Tag = "To: all of you\nFrom: me",
+	Box = "That box wasn't there before. Is that... our wallpaper?",
+	Knock = "Something in that present just knocked.",
+	Empty = "There's nobody in it. There's a dent in the paper. Like someone's been sitting in there.",
 }
 
 --[[

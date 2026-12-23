@@ -727,6 +727,39 @@ function NavGrid.findPath(from: Vector3, to: Vector3, reach: number?): { Vector3
 	return out
 end
 
+-- (v176) he's on an island of the survey (in the gap behind a console, on top of something, on the stairwell's ledge): the nearest
+-- spot within `radius` of him that does lead to `to`, and the route on from there. It used to be tried only from the nearest spot of
+-- any kind, the island's own, so every route failed and he stood there for the rest of the night (live: hundreds of
+-- FailGrid_UpperHall_UpperHall in a row, in one night of fifteen)
+function NavGrid.findPathOff(from: Vector3, to: Vector3, reach: number?, radius: number?): { Vector3 }?
+	if not G then
+		return nil
+	end
+	local a0 = snap(from, 2.5)
+	local seen = {}
+	if a0 then
+		seen[G.Comp[a0]] = true
+	end
+	-- (the areas the goal can be reached in, nearest first: its own spot's, then what's around it)
+	for _, r in { 1.5, 4, reach or 6 } do
+		local b = snap(to, r)
+		local comp = b and G.Comp[b]
+		if comp and not seen[comp] then
+			seen[comp] = true
+			local a = snap(from, radius or 7, comp)
+			local cells = a and astar(a, b)
+			if cells then
+				local out = {}
+				for _, id in smooth(cells) do
+					table.insert(out, nodePos(id))
+				end
+				return out
+			end
+		end
+	end
+	return nil
+end
+
 -- somewhere `rMin`..`rMax` studs from `center` that he can walk to in a straight line from it
 function NavGrid.randomNear(center: Vector3, rMin: number, rMax: number, rng: Random?): Vector3?
 	if not G then

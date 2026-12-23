@@ -1,4 +1,5 @@
 -- lune run stage_dump.luau <out.json> [plain]   (from tools/harness; plain: without the winter event)
+-- BOX=1: with the present nobody bought, and the cookies' crumbs (reels: hide what a shot shouldn't show; the lid's parts are "LidPart")
 -- The built house for tools/assets/stage.mjs: every visible part (as the reel renderer's dump,
 -- plus "ph" = the Props key of the furniture it belongs to) and every placeholder Props would swap:
 -- its key, its upright frame and its box in that frame (the same maths as World/Props fit()).
@@ -33,6 +34,16 @@ local ok, err = pcall(function()
 		ctx[k].init(ctx)
 	end
 	ctx.World.build()
+	if process.env.BOX then
+		ctx.Winter.putBox()
+		for _, d in H.unwrap(ctx.World.folder()):GetDescendants() do
+			if d.Name == "Crumb" then
+				d.Transparency = 0
+			elseif d:IsA("BasePart") and d:GetAttribute("Lid") then
+				d.Name = "LidPart"
+			end
+		end
+	end
 	local Props = H.load("Server/World/Props")
 	local root = H.unwrap(ctx.World.folder())
 	local R = H.roblox
@@ -180,7 +191,18 @@ local ok, err = pcall(function()
 			end
 		end
 	end
-	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, holders = holders, objs = objs, qparts = qparts }))
+	-- (v176) writing: one TextLabel filling a face (World/Frost's words(): stocking names, letters, tags)
+	local texts = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("SurfaceGui") and d.Name == "Words" and d.Parent and d.Parent:IsA("BasePart") then
+			local t = d:FindFirstChildWhichIsA("TextLabel")
+			if t then
+				table.insert(texts, { n = "Words" .. d.Parent.Name, t = t.Text, font = t.Font.Name, f = d.Face.Name, col = { math.floor(t.TextColor3.R * 255), math.floor(t.TextColor3.G * 255), math.floor(t.TextColor3.B * 255) },
+					s = { d.Parent.Size.X, d.Parent.Size.Y, d.Parent.Size.Z }, c = { d.Parent.CFrame:GetComponents() } })
+			end
+		end
+	end
+	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, holders = holders, objs = objs, qparts = qparts, texts = texts }))
 	print("stage:", #parts, "parts,", #holders, "placeholders ->", out)
 	for _, h in holders do print("  ", h.key, h.entry.Id, ("%.1f x %.1f x %.1f"):format(h.max[1] - h.min[1], h.max[2] - h.min[2], h.max[3] - h.min[3])) end
 end)

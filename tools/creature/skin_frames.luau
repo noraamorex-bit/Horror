@@ -8,6 +8,7 @@
 	                   "opts": { "Look": [yaw, pitch], "Duck": 0..1.6, "Scream": 0..1, ... } }, ...]
 	Out: { skin = { scale, bones = [{ name, parent, rest }] }, frames = { [f] = { root = {x, y, z, yaw},
 	       tr = { [bone] = {12} }, glow = {x, y, z} } } }
+	FESTIVE=1 in the environment: his winter holly and sleigh bells (src/shared/Festive.luau), as the server dresses him.
 	Run from the repo root: lune run tools/creature/skin_frames.luau in.json out.json [mask.json]
 	(reels) A frame can also carry "head": { pos, look, roll } (the mask placed there) and "noSkin" (no body).
 	(v114) With mask.json (tools/harness/mask_dump.luau) he wears the porcelain mask and the hair, kept on
@@ -84,6 +85,11 @@ end
 -- (v174) his rigid props (the porcelain head and hat, the collar, the lantern, the maw): film2 "parts", placed per frame
 local plist, pgroups = {}, {}
 if not mask then
+	if process.env.FESTIVE then
+		local fenv = table.clone(env)
+		fenv.Instance, fenv.Color3, fenv.Enum = roblox.Instance, roblox.Color3, roblox.Enum
+		luau.load(fs.readFile("src/shared/Festive.luau"), { debugName = "Festive", environment = fenv })().dress(model)
+	end
 	SkinPose.bindProps(rig, model)
 	local function num(c)
 		return math.floor(c * 255 + 0.5)

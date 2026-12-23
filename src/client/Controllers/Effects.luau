@@ -31,6 +31,10 @@ local function localSound(name: string, parent: Instance?): Sound?
 	s.Volume = ctx.Sounds.volume(name)
 	s.PlaybackSpeed = def.Pitch or 1
 	s.Looped = def.Looped or false
+	if def.Region then
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = NumberRange.new(def.Region[1], def.Region[2])
+	end
 	s.Parent = parent or SoundService
 	return s
 end
@@ -497,28 +501,62 @@ end
 -- the room's lights (Power.flickerRoom, Events.ApparitionLights: switch or no switch, left on at the end); in the dark
 -- house it's your own flashlight that stutters. Same timeline either way.
 local apparitionBusy = false
-function Effects.apparition(cf: CFrame, roomName: string?, powered: boolean?)
-	if apparitionBusy or typeof(cf) ~= "CFrame" then
-		return
-	end
-	apparitionBusy = true
-	-- (no power: your flashlight is the light that goes)
+-- (no power: your flashlight is the light that goes)
+local function flashlightSwitch(): (boolean) -> ()
 	local lights = {}
-	if not powered then
-		local beamPart = workspace:FindFirstChild("LocalFlashlight")
-		for _, d in beamPart and beamPart:GetChildren() or {} do
-			if d:IsA("Light") then
-				table.insert(lights, { L = d, B = d.Brightness })
-			end
+	local beamPart = workspace:FindFirstChild("LocalFlashlight")
+	for _, d in beamPart and beamPart:GetChildren() or {} do
+		if d:IsA("Light") then
+			table.insert(lights, { L = d, B = d.Brightness })
 		end
 	end
-	local function set(on: boolean)
+	return function(on: boolean)
 		for _, e in lights do
 			if e.L.Parent then
 				e.L.Brightness = on and e.B or 0
 			end
 		end
 	end
+end
+
+-- how both scares end. (v139, "crappy jumpscares": he no longer just stands there) he lunges at you, then a snap of dark, the hit,
+-- and he's gone
+local function lungeAndSnap(fig: Model?, at: Vector3, reach: number, set: (boolean) -> ())
+	local cam = workspace.CurrentCamera
+	if fig and fig.Parent and cam then
+		local from = fig:GetPivot()
+		local to = cam.CFrame.Position
+		local flat = Vector3.new(to.X - from.Position.X, 0, to.Z - from.Position.Z)
+		local step = flat.Magnitude > 0.1 and flat.Unit * math.min(reach, flat.Magnitude * 0.45) or Vector3.zero
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.18 and fig.Parent do
+			local k = (os.clock() - t0) / 0.18
+			fig:PivotTo(from + step * (k * k))
+			task.wait()
+		end
+	end
+	set(false)
+	if fig and fig.Parent then
+		fig:Destroy()
+	end
+	Effects.playSound("HorrorHit", nil, { Volume = 1, Caption = false })
+	Effects.playSound("HorrorHitLow", nil, { Volume = 0.8, Caption = false })
+	Effects.playSound("Screech", at, { Volume = 0.8, Caption = false })
+	Effects.shake(0.9, 0.4)
+	if cam then
+		local fov = cam.FieldOfView
+		cam.FieldOfView = fov - 10
+		ctx.UI.tween(cam, 0.35, { FieldOfView = fov })
+	end
+	task.wait(0.35)
+end
+
+function Effects.apparition(cf: CFrame, roomName: string?, powered: boolean?)
+	if apparitionBusy or typeof(cf) ~= "CFrame" then
+		return
+	end
+	apparitionBusy = true
+	local set = if powered then function(_: boolean) end else flashlightSwitch()
 	task.spawn(function()
 		local ok = pcall(function()
 			Effects.playSound("BreakerClick", cf.Position + Vector3.new(0, 6, 0), { Volume = 0.35 })
@@ -536,40 +574,51 @@ function Effects.apparition(cf: CFrame, roomName: string?, powered: boolean?)
 			Effects.playSound("Stinger", nil, { Volume = 0.55, Caption = false })
 			Effects.playSound("BoneCrack1", cf.Position + Vector3.new(0, 6, 0), { Volume = 0.6, Caption = false })
 			task.wait(0.5)
-			-- (v139, "crappy jumpscares": he no longer just stands there) he lunges at you...
-			local cam = workspace.CurrentCamera
-			if fig and fig.Parent and cam then
-				local from = fig:GetPivot()
-				local to = cam.CFrame.Position
-				local flat = Vector3.new(to.X - from.Position.X, 0, to.Z - from.Position.Z)
-				local step = flat.Magnitude > 0.1 and flat.Unit * math.min(3.5, flat.Magnitude * 0.45) or Vector3.zero
-				local t0 = os.clock()
-				while os.clock() - t0 < 0.18 and fig.Parent do
-					local k = (os.clock() - t0) / 0.18
-					fig:PivotTo(from + step * (k * k))
-					task.wait()
-				end
-			end
-			-- ...snap: dark, the hit, gone
-			set(false)
-			if fig and fig.Parent then
-				fig:Destroy()
-			end
-			Effects.playSound("HorrorHit", nil, { Volume = 1, Caption = false })
-			Effects.playSound("HorrorHitLow", nil, { Volume = 0.8, Caption = false })
-			Effects.playSound("Screech", cf.Position + Vector3.new(0, 6, 0), { Volume = 0.8, Caption = false })
-			Effects.shake(0.9, 0.4)
-			if cam then
-				local fov = cam.FieldOfView
-				cam.FieldOfView = fov - 10
-				ctx.UI.tween(cam, 0.35, { FieldOfView = fov })
-			end
-			task.wait(0.35)
+			lungeAndSnap(fig, cf.Position + Vector3.new(0, 6, 0), 3.5, set)
 		end)
 		set(true)
 		apparitionBusy = false
 		if not ok then
 			warn("[Effects] the room scare didn't finish")
+		end
+	end)
+end
+
+--[[
+	(v176) The present nobody bought (server WinterService): the lid's up, and he stands up out of it, slowly: the hat, the face, all of
+	him; he looks at you; then the lunge and the snap, and the box is empty. `cf`: where he'd stand in the box, facing you.
+]]
+Effects.UnboxRise = 1.9
+Effects.UnboxLook = 0.55
+function Effects.unbox(cf: CFrame)
+	if apparitionBusy or typeof(cf) ~= "CFrame" then
+		return
+	end
+	apparitionBusy = true
+	local set = flashlightSwitch()
+	task.spawn(function()
+		local ok = pcall(function()
+			local rise = Effects.UnboxRise
+			local fig = Effects.figure(cf - Vector3.new(0, 9.8, 0), rise + Effects.UnboxLook + 0.6, "Stare")
+			local from = fig and fig:GetPivot()
+			local t0 = os.clock()
+			while fig and from and fig.Parent and os.clock() - t0 < rise do
+				-- (in little jerks, like something being wound up)
+				local k = math.floor((os.clock() - t0) / rise * 13) / 13
+				fig:PivotTo(from + Vector3.new(0, 9.8 * (1 - (1 - k) ^ 1.6), 0))
+				task.wait()
+			end
+			if fig and from and fig.Parent then
+				fig:PivotTo(from + Vector3.new(0, 9.8, 0))
+			end
+			Effects.playSound("Stinger", nil, { Volume = 0.5, Caption = false })
+			task.wait(Effects.UnboxLook)
+			lungeAndSnap(fig, cf.Position + Vector3.new(0, 6, 0), 5, set)
+		end)
+		set(true)
+		apparitionBusy = false
+		if not ok then
+			warn("[Effects] the present didn't finish")
 		end
 	end)
 end
@@ -623,6 +672,7 @@ function Effects.start()
 	end)
 	ctx.Remotes.Figure.OnClientEvent:Connect(Effects.figure)
 	ctx.Remotes.Apparition.OnClientEvent:Connect(Effects.apparition)
+	ctx.Remotes.GiftBox.OnClientEvent:Connect(Effects.unbox)
 	ctx.Remotes.PlaySound.OnClientEvent:Connect(Effects.playSound)
 	ctx.Remotes.Zap.OnClientEvent:Connect(function(from, to, hit)
 		if typeof(from) == "Vector3" and typeof(to) == "Vector3" then

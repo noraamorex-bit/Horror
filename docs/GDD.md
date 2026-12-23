@@ -1266,6 +1266,21 @@ frame and arch. Everything of his but the root box is now in the `IntruderGhost`
   dead tree lights up once for ~2.6 s, with a few notes of the music box, when someone's in the room.
 - Client: flakes in a box that follows the camera outdoors, and in four bands past the windows; no rain sound, more wind.
 
+### More Christmas (v176, same dates)
+- **Bells and holly:** he has a sprig of holly in his hat and sleigh bells on the lantern (`shared/Festive`, `Rig`). Every step is a jingle
+  (every other one in a run), so you hear where he is; when he stands still there's nothing. Captions say so.
+- **Milk, cookies and Lily's letter** by the fireplace (`Frost.cookies`): 5 / 3 / 1 / 0 left as the acts go by, only changed while nobody's in the
+  living room. After the blackout the letter has an answer underneath in his handwriting (documents `SantaNote`, `SantaAnswer`).
+- **Names on the stockings:** DAD, MOM, JAMIE, LILY, and "me" on the fifth.
+- **The present nobody bought:** put beside the tree in the Guest act while the room's empty. Solid to players, not to him. Three knocks from
+  inside the first time someone's within 13 studs. Opening (hold 1.2 s) is optional: lid, music box, he rises for everyone in the living room (not if
+  the real one is within 24 studs), lunge, gone. -14 nerve, a door-slam's worth of noise, then `Economy.Winter.Box` (2 presents, 40 coins) each.
+- Night log: `Letter`, `GiftBox`. Test `winter_test`.
+
+## Routes to somebody above the floor (v176)
+- A goal well above the floor of its room (ladder, hatch, the top of a cupboard) is planned to the floor under it. If he's on an island of the
+  survey himself, `NavGrid.findPathOff` starts the route from the nearest spot within 7 studs that belongs to the goal's area (`Stats.Off`).
+
 ## The Lodger (v174; replaces "A man, not a creature")
 - **Who you see:** a gentleman, about 9.4 studs with his hat. Long black mourning coat, waistcoat, dark red tie, white gloves, hard leather
   shoes, a top hat. A calm porcelain face, broken once and mended with gold; two black hollows with an ember far inside. A candle lantern.

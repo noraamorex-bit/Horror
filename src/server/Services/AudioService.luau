@@ -32,6 +32,11 @@ local function build(name: string, opts)
 	s.RollOffMinDistance = opts.Min or def.Min or 6
 	s.RollOffMaxDistance = opts.Range or def.Range or 80
 	s.Looped = if opts.Looped ~= nil then opts.Looped else (def.Looped or false)
+	if def.Region then
+		-- (v176: one part of a longer file, e.g. a single shake of the bells)
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = NumberRange.new(def.Region[1], def.Region[2])
+	end
 	return s, def
 end
 

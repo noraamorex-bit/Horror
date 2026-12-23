@@ -134,6 +134,7 @@ Economy.Winter = {
 	Survive = 2,
 	Coins = 5, -- in each present found in the house
 	Steps = { "Beam_Aurora", "Trail_Snow", "Title_Naughty" },
+	Box = { Coins = 40, Gifts = 2 }, -- (v176) the big present that turns up in the dark: for everyone in the room when it's opened
 	Daily = { Coins = 75, Gifts = 1 }, -- the present under the lobby's tree, once a day (UTC, like the daily reward)
 	-- (days that give more: days since 1970, UTC)
 	Special = {

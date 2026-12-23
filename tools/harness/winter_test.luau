@@ -276,6 +276,106 @@ local ok, err = pcall(function()
 	assert(litParts() == 0, "and went dark again")
 	print("lights ok")
 
+	-- 5b. (v176) names on the stockings, cookies and Lily's letter, the present nobody bought
+	local names = {}
+	for _, d in w:GetDescendants() do
+		if d:IsA("TextLabel") and d.Parent.Parent.Name == "StockingName" then table.insert(names, d.Text) end
+	end
+	table.sort(names)
+	assert(table.concat(names, " ") == "DAD JAMIE LILY MOM me", "whose stockings: " .. table.concat(names, " "))
+	local st = w:FindFirstChild("SantaTable")
+	local function cookiesLeft()
+		local n = 0
+		for _, d in st:GetChildren() do if d.Name == "Cookie" and d.Transparency < 0.5 then n += 1 end end
+		return n
+	end
+	local function read()
+		fired = {}
+		local pr = st:FindFirstChild("LetterPrompt", true)
+		H.wrap(pr).Triggered:Fire(p)
+		for _, e in fired do if e[1] == "Document" then return e[3] end end
+	end
+	ctx.Rooms = H.load("RS/Shared/Rooms")
+	hrp.CFrame = R.CFrame.new(-26, 4, -10) -- (in the living room)
+	Frost.eaten(H.wrap(st), 5)
+	assert(cookiesLeft() == 5 and read() == "SantaNote", "five cookies, Lily's letter")
+	ws:SetAttribute("Act", "SmallThings")
+	WS.onAct("SmallThings")
+	H.run(4)
+	assert(cookiesLeft() == 5, "nobody sees them go")
+	hrp.CFrame = R.CFrame.new(-20, 4, 15) -- (the kitchen)
+	H.run(4)
+	assert(cookiesLeft() == 3, "fewer: " .. cookiesLeft())
+	assert(ctx.Story.Documents.SantaNote and ctx.Story.Documents.SantaAnswer, "both letters exist")
+	assert(WS.box() == nil, "no big present before the dark")
+	ws:SetAttribute("Act", "Guest")
+	hrp.CFrame = R.CFrame.new(-26, 4, -10)
+	WS.onAct("Guest")
+	H.run(4)
+	assert(WS.box() == nil and cookiesLeft() == 3, "not while someone's in the room")
+	hrp.CFrame = R.CFrame.new(-20, 4, 15)
+	H.run(4)
+	assert(cookiesLeft() == 0 and read() == "SantaAnswer", "all gone, and an answer")
+	local big = WS.box()
+	assert(big, "the present nobody bought")
+	-- it stands on free floor: nothing solid of the house inside it, and not in anyone's way
+	local bc, half = WS.BoxAt * R.CFrame.new(0, 2.4, 0), Frost.BoxSize / 2 - V3(0.25, 0.3, 0.25)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide and not d:IsDescendantOf(H.unwrap(big)) then
+			local q = bc:PointToObjectSpace(d.CFrame.Position)
+			local s0 = d.Size / 2
+			local reach = math.min(s0.X, s0.Y, s0.Z)
+			if s0.Magnitude < 6 and math.abs(q.X) < half.X + reach and math.abs(q.Y) < half.Y + reach and math.abs(q.Z) < half.Z + reach then
+				error("the big present stands in " .. d:GetFullName() .. " " .. tostring(q))
+			end
+		end
+	end
+	for _, n in ctx.Layout.Nodes do
+		assert((V3(n.Pos.X, 0, n.Pos.Z) - V3(WS.BoxAt.X, 0, WS.BoxAt.Z)).Magnitude > 4 or math.abs(n.Pos.Y - 4) > 5, "off his nodes")
+	end
+	-- near it: it knocks, once. Opened: the lid up, him out of it, a pay for everyone in the room, the box stays open
+	fired = {}
+	ctx.Intruder = { position = function() return V3(20, 18, 0) end }
+	ctx.PlayerState = { addNerve = function(_, n) table.insert(fired, { "nerve", n }) end }
+	local noise = 0
+	ctx.Noise = { emit = function() noise += 1 end }
+	ctx.Director.think = function(_, line) table.insert(fired, { "think", line }) end
+	hrp.CFrame = R.CFrame.new(-19, 4, -8)
+	H.run(5)
+	local knocks = 0
+	for _, e in fired do if e[1] == "sound" and e[2] == "Knock" then knocks += 1 end end
+	assert(knocks == 3, "three knocks from inside: " .. knocks)
+	local lidPart
+	for _, d in H.unwrap(big):GetChildren() do if d.Name == "BoxLid" then lidPart = d end end
+	local y0, c2, g2 = lidPart.CFrame.Position.Y, E.coins(p), E.gifts(p)
+	fired = {}
+	rawset(p, "Parent", H.services.Players)
+	H.task.spawn(WS.openBox, p)
+	H.run(2.4)
+	assert(lidPart.CFrame.Position.Y > y0 + 1, "the lid's up")
+	local out
+	for _, e in fired do if e[1] == "GiftBox" then out = e[3] end end
+	assert(out and (out.Position - WS.BoxAt.Position).Magnitude < 4, "he stands up out of it")
+	assert(litParts() > 20, "with the tree lit behind him")
+	H.run(6)
+	assert(litParts() == 0, "then dark")
+	assert(E.coins(p) >= c2 + Cat.Winter.Box.Coins and E.gifts(p) == g2 + Cat.Winter.Box.Gifts and noise == 1, string.format("it pays, and it is loud: %d %d noise %d", E.coins(p) - c2, E.gifts(p) - g2, noise))
+	WS.openBox(p)
+	H.run(6)
+	assert(E.gifts(p) == g2 + Cat.Winter.Box.Gifts, "once")
+	-- his Christmas lines, and what he wears
+	assert(table.find(ctx.Story.HisLines.Murmur, "I hung my stocking, too."), "his lines")
+	for _, k in { "Jingle1", "Jingle2", "Jingle3", "SilentNight", "GiftLid" } do assert(ctx.Sounds.get(k), k) end
+	local Rig = H.load("Server/Intruder/Rig")
+	local him = Rig.build(ctx.Builder)
+	local holly, bells = 0, 0
+	for _, d in him:GetDescendants() do
+		if d.Name == "HollyLeaf" or d.Name == "HollyBerry" then holly += 1 end
+		if d.Name == "Bell" then bells += 1 end
+	end
+	assert(him:GetAttribute("Skinned") ~= true or (holly >= 10 and bells == 4), "holly " .. holly .. ", bells " .. bells)
+	print("the present ok (" .. holly .. " holly, " .. bells .. " bells)")
+
 	-- 6. after the event: nothing
 	Cat.Winter.Until = os.time() - 1
 	ctx.Power.reset()

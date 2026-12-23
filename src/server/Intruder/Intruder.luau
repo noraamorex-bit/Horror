@@ -243,6 +243,7 @@ end
 local onClimb: (Vector3, boolean, boolean) -> number? -- (v158, set below: the ladder climb)
 
 local function ensureModel()
+	S.Bells = ctx.Winter ~= nil and ctx.Winter.live() -- (v176: the sleigh bells on his lantern)
 	if S.Model and S.Model.Parent then
 		return
 	end
@@ -2871,9 +2872,22 @@ local function animate(dt: number)
 			Min = 10,
 			Range = running and 110 or 60,
 			Caption = caption,
-			CaptionText = running and "[Heavy footsteps, running]" or "[Heavy footsteps]",
+			CaptionText = S.Bells and (running and "[Sleigh bells, running]" or "[Sleigh bells, coming closer]") or running and "[Heavy footsteps, running]" or "[Heavy footsteps]",
 			CaptionRange = running and 70 or 28,
 		})
+		-- (v176, the winter event) and the bells he's wearing: one shake a stride, every other one when he runs. Standing still, not a sound
+		if S.Bells then
+			S.BellStep = (S.BellStep or 0) + 1
+			if not running or S.BellStep % 2 == 0 then
+				ctx.Audio.playAt("Jingle" .. soundDice:NextInteger(1, 3), pos(), {
+					Volume = running and 0.75 or 0.5,
+					Pitch = 0.86 + soundDice:NextNumber() * 0.1,
+					Min = 8,
+					Range = running and 85 or 55,
+					Caption = false,
+				})
+			end
+		end
 		-- (v174: the heel after the sole: hard leather on boards)
 		if running and not below then
 			task.delay(interval * 0.45, function()

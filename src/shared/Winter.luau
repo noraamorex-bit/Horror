@@ -76,6 +76,17 @@ function Winter.apply(story: any): boolean
 		return false
 	end
 	Winter._applyTo(story)
+	-- (v176) and a few things he only says at Christmas
+	local his, more = story.HisLines, story.Winter and story.Winter.HisLines
+	if his and more then
+		for kind, lines in more do
+			for _, line in lines do
+				if his[kind] and not table.find(his[kind], line) then
+					table.insert(his[kind], line)
+				end
+			end
+		end
+	end
 	return true
 end
 

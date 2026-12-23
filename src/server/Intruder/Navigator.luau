@@ -207,6 +207,22 @@ function Navigator:_planGrid(): boolean
 		-- failed routes each, a chase re-planning the same impossible route every second)
 		path = NavGrid.findPath(from, goal, 6)
 	end
+	if not path then
+		-- (v176) someone up on the ladder, in the hatch or on top of the furniture: high above any floor, and he gave up and stood
+		-- still. To the floor under them
+		local room = self.ctx and self.ctx.Rooms and self.ctx.Rooms.find(goal)
+		local low = room and Vector3.new(goal.X, room.Min.Y + 3.4, goal.Z) or goal
+		if room and goal.Y - low.Y > 1 then
+			path = NavGrid.findPath(from, low, 6)
+		end
+		-- (and he's somewhere cut off himself: off it first)
+		if not path then
+			path = NavGrid.findPathOff(from, low, 6)
+			if path then
+				self.Stats.Off = (self.Stats.Off or 0) + 1
+			end
+		end
+	end
 	self.Stats.Plans += 1
 	self.Stats.PlanMs += (os.clock() - t0) * 1000
 	if not path then

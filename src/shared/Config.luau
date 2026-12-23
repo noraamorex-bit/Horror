@@ -401,7 +401,7 @@ Config.Attic = {
 	-- (v155, the v154 logs: 906 drops, then 1,538 captures; only 158 plugged the booster in and 559 of those nights ended on Mrs.
 	-- Okafor's call instead) whoever's at the window when the call drops gets this long before he comes for them, to get to the
 	-- hatch; and while the booster's still out, Mrs. Okafor waits this much longer before she calls
-	DropGrace = 20,
+	DropGrace = 32,
 	DropGraceHard = 8,
 	OkaforWait = 60,
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)

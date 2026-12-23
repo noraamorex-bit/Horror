@@ -22,6 +22,7 @@ local NAMES = {
 	"Lobby", -- (state)
 	"Figure", -- (cframe, duration) a figure only this player sees
 	"Apparition", -- (cframe, roomName, powered) the room scare: the lights stutter, him for a second, a snap and a hit (v132)
+	"GiftBox", -- (cframe) v176: the present nobody bought has been opened: he stands up out of it (client Effects.unbox)
 	"Knockdown", -- (direction: Vector3) shoved off your feet (your client owns your physics)
 	"Queue", -- (state | nil) lobby: your queue circle
 	"Thought", -- (text, hintKey?) your character thinking out loud

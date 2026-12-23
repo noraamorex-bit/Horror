@@ -575,6 +575,11 @@ function Rig.skin(model: Model, root: BasePart, upperTorso: BasePart): boolean
 		l.Shadows = true
 		l.Parent = flame
 	end
+	-- (v176) the winter event: holly in his hatband, sleigh bells on the lantern's handle
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	if (require(Shared:WaitForChild("Winter")) :: any).live() then
+		(require(Shared:WaitForChild("Festive")) :: any).dress(model)
+	end
 	local props = 0
 	for _, d in model:GetChildren() do
 		-- (its own frame would throw a black disc on every ceiling)
