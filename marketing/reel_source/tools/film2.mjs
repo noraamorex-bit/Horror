@@ -397,7 +397,7 @@ if (spec.extras && spec.extras.length) {
   await page.evaluate(async (extras) => {
     const T = THREE;
     for (const e of extras) {
-      const geo = e.shape === 'ball' ? new T.SphereGeometry(0.5, 32, 20) : (e.shape === 'cyl' ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : new T.BoxGeometry(1, 1, 1));
+      const geo = e.shape === 'ball' ? new T.SphereGeometry(0.5, 32, 20) : (e.shape === 'cyl' ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : (e.shape === 'ring' ? new T.TorusGeometry(0.4, e.tube || 0.1, 12, 24) : new T.BoxGeometry(1, 1, 1))); // (ring: reel 85, a chain's link)
       const o = { color: new T.Color(`rgb(${e.col[0]},${e.col[1]},${e.col[2]})`), roughness: e.rough ?? 0.75, metalness: 0 };
       if (e.emissive) { o.emissive = new T.Color(`rgb(${e.emissive[0]},${e.emissive[1]},${e.emissive[2]})`); o.emissiveIntensity = e.ei ?? 1.5; }
       let mat = new T.MeshStandardMaterial(o);
