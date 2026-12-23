@@ -234,21 +234,25 @@ function Doors.all()
 	return list
 end
 
-function Doors.open(door, byWho: string?, fast: boolean?)
+-- (v180) by: whoever opened it, when it was a player. Only a player's door is a noise he goes to: until v179 he heard his own too, and the
+-- slam of every shut door he ran through on his way to you (45 studs) re-aimed the run at the door itself. He dropped you, paced round it
+-- for a few seconds and went off somewhere else
+function Doors.open(door, byWho: string?, fast: boolean?, by: Player?)
 	if door.IsOpen then
 		return
 	end
 	door.IsOpen = true
 	tweenTo(door, door.OpenAngle, fast and 0.35 or 0.9)
 	updatePrompts(door)
+	local kind = byWho == "Player" and "Door" or "Intruder"
 	if fast then
 		ctx.Audio.playAt("DoorSlam", door.Position)
-		ctx.Noise.emit(door.Position, ctx.Config.Noise.DoorSlam, "Door")
+		ctx.Noise.emit(door.Position, ctx.Config.Noise.DoorSlam, kind)
 	else
 		-- he eases doors open; you only hear it if you're close
 		local sneaky = byWho == "Intruder"
 		ctx.Audio.playAt("DoorOpen", door.Position, { Caption = false, Volume = sneaky and 0.3 or nil, Range = sneaky and 30 or nil })
-		ctx.Noise.emit(door.Position, ctx.Config.Noise.Door, "Door")
+		ctx.Noise.emit(door.Position, ctx.Config.Noise.Door, kind, by)
 	end
 end
 
@@ -298,7 +302,7 @@ function Doors.tryOpen(door, player: Player)
 		end
 		return
 	end
-	Doors.open(door, "Player")
+	Doors.open(door, "Player", nil, player)
 	if ctx.Director then
 		ctx.Director.onDoorOpened(door, player)
 	end
@@ -355,11 +359,11 @@ function Doors.intruderOpen(door, hurry: boolean?): number
 			-- he picks privacy locks with a coin / knows the deadbolts; a short pause
 			wait = door.LockType == "Privacy" and 2.5 or 1.2
 			ctx.Audio.playAt("DoorRattle", door.Position)
-			ctx.Noise.emit(door.Position, ctx.Config.Noise.Door, "Rattle")
+			ctx.Noise.emit(door.Position, ctx.Config.Noise.Door, "Intruder")
 		else
 			wait = ctx.Config.Intruder.ForceLockTime
 			ctx.Audio.playAt("DoorForce", door.Position)
-			ctx.Noise.emit(door.Position, 60, "Force")
+			ctx.Noise.emit(door.Position, 60, "Intruder")
 		end
 		door.Locked = false
 	end

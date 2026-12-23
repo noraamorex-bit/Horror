@@ -117,6 +117,7 @@ local ok, err = pcall(function()
 	end
 	ctx.Intruder.spare = realSpare
 	assert(ctx.AtticRun.pending(), "the booster's still out: Mrs. Okafor waits longer (Director)")
+	assert(ctx.AtticRun.okaforWait() == ctx.Config.Attic.OkaforWait, "her wait while it's out")
 	-- (PlayerState's tick isn't driven here: ask its signal function directly)
 	local function bars(at) return ctx.PlayerState._signal(at) end
 	assert(bars(spot) == 0, "zero bars even at the window: " .. bars(spot))
@@ -154,6 +155,8 @@ local ok, err = pcall(function()
 	assert(ws:GetAttribute("BoosterOn") == true and not ws:GetAttribute("SignalDead"), "plugged in")
 	assert(bars(attic.Position) == 3, "full bars up in the attic: " .. bars(attic.Position))
 	assert(bars(spot) == 1, "the window's bar is back")
+	-- (v180) plugged in, she still holds off: she used to call the police that same second, before you could
+	assert(ctx.AtticRun.okaforWait() > 1e6, "Mrs. Okafor lets you make the call yourself")
 	local onLadder = ctx.Story.Thoughts.OnTheLadder:match("^(.-)|")
 	H.flush(ctx.Config.Attic.HeHearsAfter + 0.5)
 	local warned = false
@@ -209,6 +212,11 @@ local ok, err = pcall(function()
 	caps = {}
 	for _ = 1, ctx.Config.Help.CellCallDurationNormal + 2 do root.CFrame = attic; p:SetAttribute("Signal", 3); H.flush(1) end
 	assert(ctx.Escape.helpCalled(), "help is on the way")
+	do
+		local st = ctx.AtticRun.state()
+		st.FixedAt -= ctx.Config.Attic.OkaforAfterPlug
+		assert(ctx.AtticRun.okaforWait() == 0, "but not for ever")
+	end
 	-- (v157) the dispatcher calls back where she lost you; not "what's your emergency" again
 	assert(idx(ctx.Story.Calls.Redial[1]) and not idx(D[1]), "the redial lines: " .. table.concat(caps, " / "))
 	ctx.Audio.caption = realCaption

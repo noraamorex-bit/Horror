@@ -59,6 +59,16 @@ local ok, err = pcall(function()
 		end
 		print(label, table.concat(lines, " | "))
 	end
+	-- (v180) and in view: the menu hangs at eye level, nothing of it above 7 (it was at the top edge of the screen)
+	do
+		local m = world:FindFirstChild("PizzaMenu", true)
+		assert(m and m.CFrame.Position.Y + m.Size.Y / 2 < ctx.Layout.Y.Ground + 7 and m.CFrame.Position.Y - m.Size.Y / 2 > ctx.Layout.Y.Ground + 4, "the menu is at eye level")
+		for _, d in world:GetDescendants() do
+			if d:IsA("ProximityPrompt") and d.ObjectText == "Fridge" then
+				assert(not d.Enabled, "the fridge waits for the menu")
+			end
+		end
+	end
 	-- (v111) the first task has to be in reach where you land: from every spawn, the menu's and the
 	-- note's prompts show without a step (v110 put the spawns 5 studs from the fridge, but the menu sits
 	-- 9.4 up and its prompt reached 6: you stood facing a fridge with nothing to press)

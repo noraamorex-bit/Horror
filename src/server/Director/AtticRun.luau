@@ -66,6 +66,18 @@ function AtticRun.pending(): boolean
 	return state.Dropped and not state.Fixed
 end
 
+-- (v180) how long past her usual time Mrs. Okafor still waits: while the booster's out, and then OkaforAfterPlug s from the moment it's
+-- plugged in, so whoever did it gets to hide and make the call. (Her extra time used to end with the plug: in most nights that got that
+-- far she called within a second of it. 261 calls dropped, 89 plugged it in, 39 called from up there)
+function AtticRun.okaforWait(): number
+	if AtticRun.pending() then
+		return cfg().OkaforWait or 0
+	elseif state.FixedAt and os.clock() - state.FixedAt < (cfg().OkaforAfterPlug or 0) then
+		return math.huge
+	end
+	return 0
+end
+
 function AtticRun.state()
 	return state
 end
@@ -275,6 +287,7 @@ function AtticRun.setup(part: BasePart, light: BasePart)
 			return
 		end
 		state.Fixed = true
+		state.FixedAt = os.clock()
 		workspace:SetAttribute("SignalDead", nil)
 		workspace:SetAttribute("BoosterOn", true)
 		ctx.Audio.playAt("CountBeep", part.Position, { Caption = false })

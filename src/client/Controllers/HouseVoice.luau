@@ -51,7 +51,7 @@ end
 local SETTLE = { "HouseCreak1", "HouseCreak2", "Floorboard", "PipeGroan2" }
 
 local tones = {}
-local radios: { [BasePart]: { S: Sound, L: Light, Vol: number } } = {}
+local radios: { [BasePart]: { S: Sound, L: Light, Vol: number, Begun: boolean? } } = {}
 local clock: Sound?
 local dustPart: BasePart?
 local dust: ParticleEmitter?
@@ -213,7 +213,12 @@ function HouseVoice.start()
 			r.S.Volume = ctx.Sounds.volume("RadioTuning", 0.75 * v * (1 - hush))
 			r.L.Brightness = v > 0 and (0.35 + v * 1.1) * (0.75 + 0.25 * math.noise(os.clock() * 9, part.Position.X)) or 0
 			if v > 0 and not r.S.Playing then
-				r.S:Resume()
+				if r.Begun then
+					r.S:Resume()
+				else
+					r.Begun = true
+					r.S:Play() -- (Resume does nothing to a sound that has never played)
+				end
 				if (part.Position - ear).Magnitude < 34 and os.clock() - saidRadio > 40 then
 					saidRadio = os.clock()
 					ctx.HUD.caption(ctx.Sounds.get("RadioTuning").Caption)

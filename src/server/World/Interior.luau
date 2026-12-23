@@ -29,6 +29,54 @@ local function F(x: number, y: number, z: number, dir: Vector3): CFrame
 	return CFrame.lookAt(V(x, y, z), V(x + dir.X, y, z + dir.Z))
 end
 
+-- the pizza menu's face (v180): what it is, readable from where the night starts
+local function menuFace(menu: BasePart)
+	local PPS = 90
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "MenuFace"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = PPS
+	gui.LightInfluence = 1
+	gui.MaxDistance = 60
+	gui.Parent = menu
+	local CREAM, RED = Color3.fromRGB(248, 236, 206), Color3.fromRGB(168, 34, 28)
+	local function disc(x: number, y: number, d: number, color: Color3)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(x, y)
+		f.Size = UDim2.fromOffset(d, d)
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		f.Parent = gui
+	end
+	local function line(y: number, h: number, text: string, font: Enum.Font, back: Color3?, color: Color3)
+		local t = Instance.new("TextLabel")
+		t.AnchorPoint = Vector2.new(0.5, 0.5)
+		t.Position = UDim2.fromScale(0.5, y)
+		t.Size = UDim2.fromScale(back and 1 or 0.9, h)
+		t.BackgroundTransparency = back and 0 or 1
+		t.BackgroundColor3 = back or color
+		t.BorderSizePixel = 0
+		t.Font = font
+		t.TextScaled = true
+		t.TextColor3 = color
+		t.Text = text
+		t.Parent = gui
+	end
+	line(0.2, 0.13, "TONY'S", Enum.Font.SourceSansBold, CREAM, RED)
+	line(0.33, 0.14, "PIZZA", Enum.Font.SourceSansBold, CREAM, RED)
+	disc(0.5, 0.63, 74, Color3.fromRGB(196, 132, 62))
+	disc(0.5, 0.63, 62, Color3.fromRGB(246, 200, 92))
+	for i, at in { V(0.41, 0.58, 0), V(0.56, 0.55, 0), V(0.62, 0.66, 0), V(0.48, 0.67, 0), V(0.4, 0.7, 0), V(0.55, 0.735, 0) } do
+		disc(at.X, at.Y, 12 + i % 2 * 2, Color3.fromRGB(176, 44, 32))
+	end
+	line(0.91, 0.1, "555-0142", Enum.Font.SourceSansBold, nil, CREAM)
+end
+
 function Interior.build(ctx, root: Instance, refs)
 	local B = ctx.Builder
 	local C, M = B.C, B.M
@@ -772,19 +820,22 @@ function Interior.build(ctx, root: Instance, refs)
 	local fridgeModel, fridge, noteFace = Kit.fridge(kitchen, FRIDGE_CF, 5, 3.2, 10.4)
 	Kit.upperCabinets(kitchen, F(-27.1, G + 10.8, 28.3, NZ), 5.2, 1.6, 1.6, CAB)
 	ctx.Audio.loopOn("FridgeHum", fridge, { Caption = false })
-	local note = paper(kitchen, "FridgeNote", noteFace * CF(-0.2, 5.8, -0.02), V(1.4, 1.8, 0.04))
+	-- (v180) the menu at eye level and Mom's note above it. It hung 8.4 up, at the top edge of the screen from where you land and out of it,
+	-- its "!" and its button too, the moment you walked up to it: first-nighters took a median 41 s to read it (alone 54-76 s; half of them
+	-- never did), players who knew where it was 17 s
+	local note = paper(kitchen, "FridgeNote", noteFace * CF(-0.1, 8.05, -0.02), V(1.4, 1.8, 0.04))
 	ctx.Interaction.document(note, "FridgeNote", { Object = "Note on the fridge", Distance = 10, Key = Enum.KeyCode.R })
-	local menu = paper(kitchen, "PizzaMenu", noteFace * CF(0.25, 8.4, -0.02) * ANG(0, 0, rad(-4)), V(1.3, 1.9, 0.04))
+	local menu = paper(kitchen, "PizzaMenu", noteFace * CF(0.1, 5.8, -0.02) * ANG(0, 0, rad(-3)), V(1.45, 1.95, 0.04))
 	menu.Color = Color3.fromRGB(200, 60, 45)
-	Kit.box(kitchen, "MenuBand", noteFace * CF(0.25, 9.0, -0.045) * ANG(0, 0, rad(-4)), V(1.2, 0.35, 0.01), Color3.fromRGB(245, 230, 190), KM.Plastic)
-	for _, p in { V(-0.2, 6.6, 0), V(0.25, 9.25, 0), V(-0.4, 4.4, 0) } do
+	menuFace(menu)
+	for _, p in { V(-0.1, 8.8, 0), V(0.1, 6.62, 0), V(-0.4, 4.4, 0) } do
 		Kit.cyl(kitchen, "Magnet", noteFace * CF(p.X, p.Y, -0.07) * ANG(0, rad(90), 0), 0.06, 0.26, Color3.fromRGB(60, 120, 200), KM.Plastic)
 	end
 	Kit.box(kitchen, "Drawing", noteFace * CF(-0.3, 4.1, -0.02), V(1.2, 0.9, 0.02), Color3.fromRGB(250, 250, 244), KM.Plastic)
 	target("Fridge", menu.Position)
-	-- (v111: reach 10, so it shows where you land: v110 spawned everyone 5 studs from the fridge, but
-	-- the menu hangs 9.4 up and its prompt reached 7.5; time to the first task doubled, 16-47 s)
+	-- (v111: reach 10, so it shows where you land)
 	ctx.Interaction.document(menu, "Menu", { Object = "Pizza menu", Distance = 10 }, function()
+		refs.Kitchen.menuRead()
 		ctx.Objectives.step("OrderPizza", "Menu")
 	end)
 	local kitchenRefs = { LasagnaGone = false, FridgePos = fridge.Position }
@@ -885,6 +936,17 @@ function Interior.build(ctx, root: Instance, refs)
 				end)
 			end
 			ctx.Noise.emit(fridge.Position, 8, "Fridge", player)
+		end)
+		-- (v180) not until someone's read the menu (or the evening's over): both are E, and up close "Open Fridge" took its place
+		fridgePrompt.Enabled = false
+		local menuRead = false
+		function kitchenRefs.menuRead()
+			menuRead = true
+			fridgePrompt.Enabled = true
+		end
+		workspace:GetAttributeChangedSignal("Act"):Connect(function()
+			local act = workspace:GetAttribute("Act")
+			fridgePrompt.Enabled = menuRead or (act ~= "Lobby" and act ~= "Evening")
 		end)
 	end
 	-- step-on trash can by the back door

@@ -3,6 +3,7 @@ local ok, err = pcall(function()
 	local ctx: any = {}
 	ctx.Config = H.load("RS/Shared/Config")
 	ctx.Config.Intruder.Brain = "Classic" -- (this test covers the classic brain; figure_test covers the Figure one)
+	ctx.Config.Director.Piano = nil -- (v180: its loop waits for the power to go, and in here a wait never stops: it span for ever from v179 on; piano_test covers it)
 	ctx.Rooms = H.load("RS/Shared/Rooms")
 	ctx.Sounds = H.load("RS/Shared/Sounds")
 	ctx.Story = H.load("RS/Shared/Story")

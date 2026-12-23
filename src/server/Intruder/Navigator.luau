@@ -760,6 +760,13 @@ function Navigator:update()
 		local room = self.ctx and self.ctx.Rooms and self.ctx.Rooms.find(pos)
 		local wkey = "Wedge_" .. (room and room.Name or (inGrid(pos) and "House" or "Out"))
 		self.Stats[wkey] = (self.Stats[wkey] or 0) + 1
+		-- (v180: and how his body was standing: anything but Running can't walk)
+		local okS, st = pcall(function()
+			return self.Humanoid:GetState().Name
+		end)
+		if okS and type(st) == "string" and st ~= "Running" and st ~= "RunningNoPhysics" then
+			self.Stats["Wedge_As" .. st] = (self.Stats["Wedge_As" .. st] or 0) + 1
+		end
 		local nextWp = wps[math.min(self.Index, #wps)]
 		local over, last = nil, false -- (where a hop would take him, and is that the corner itself)
 		if self.Stuck >= 3 and self.OnHop and nextWp then

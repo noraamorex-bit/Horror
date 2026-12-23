@@ -148,6 +148,17 @@ local ok, err = pcall(function()
 	-- 6) pass the heartbeat: he walks away
 	ctx.Capture.release(a, nil)
 	assert((S.Spared[a] or 0) > T + ctx.Config.Intruder.FreedGrace - 1, "breaking free gives a head start")
+	-- (v180) longer on your first night ever, on Normal only
+	do
+		local CI = ctx.Config.Intruder
+		assert(math.abs(S.Spared[a] - (T + CI.FreedGrace + CI.RookieFreedGrace)) < 0.01, "a first night: the longer head start")
+		assert(math.abs(S.LeftAlone[a] - (S.Spared[a] + CI.FreedLeaveAlone + CI.RookieFreedLeaveAlone)) < 0.01, "and left alone longer")
+		for _, k in { "Hard" } do
+			local h = ctx.Config.Difficulty[k].Intruder
+			assert(h.RookieFreedGrace == 0 and h.RookieFreedLeaveAlone == 0, "not on " .. k)
+		end
+		assert(ctx.Config.Endless.Intruder.RookieFreedGrace == 0, "nor in ENDLESS")
+	end
 	S.SpotCooldown = {}
 	patrolling()
 	S.Root.CFrame = R.CFrame.new(spot.Exit.Position + R.Vector3.new(0, 0, 3))
@@ -199,8 +210,10 @@ local ok, err = pcall(function()
 	assert(b:GetAttribute("Captured"), "came out in front of him -> caught")
 	print("step out ok")
 	-- 8) just broke free: for FreedGrace seconds he can't hear, see or grab you; then he can
+	b:SetAttribute("StatNights", 3)
 	ctx.Capture.release(b, nil)
 	assert(S.Spared[b], "cut loose -> spared")
+	assert(math.abs(S.Spared[b] - (T + ctx.Config.Intruder.FreedGrace)) < 0.01, "a veteran gets the usual head start")
 	S.Root.CFrame = R.CFrame.new(here)
 	patrolling()
 	local bR = ctx.Util.getRoot(b)
@@ -235,6 +248,30 @@ local ok, err = pcall(function()
 	assert(not ctx.Heartbeat.isActive(b) and not b:GetAttribute("Captured"), "and whoever was inside is off the hook")
 	ctx.Hiding.exit(b)
 	print("firecracker pulls him away ok")
+	-- 10) (v180) his own doors aren't noises: the slam of the one he runs through (45 studs) used to re-aim the run at the door itself.
+	--     A player's door still is one, and he knows whose
+	do
+		local door
+		for _, d in ctx.Doors.all() do
+			if math.abs(d.Position.Y - S.Root.Position.Y) < 6 and not d.IsOpen and not d.Locked and (d.Position - S.Root.Position).Magnitude > 10 and (d.Position - S.Root.Position).Magnitude < 40 then
+				door = d
+			end
+		end
+		assert(door, "a shut door near him")
+		local heard = {}
+		ctx.Noise.listen(function(ev) table.insert(heard, ev) end)
+		patrolling()
+		ctx.Doors.open(door, "Intruder", true)
+		assert(#heard == 1 and heard[1].Kind == "Intruder", "his own door, slammed open: " .. tostring(heard[1] and heard[1].Kind))
+		assert(S.State == "Patrol", "he doesn't go for his own door, got " .. S.State)
+		door.IsOpen = false
+		ctx.Doors.open(door, "Police", true)
+		assert(S.State == "Patrol", "nor the police's, got " .. S.State)
+		door.IsOpen = false
+		ctx.Doors.tryOpen(door, b)
+		assert(heard[3].Kind == "Door" and heard[3].Source == b, "a player's door: a noise, and whose")
+		print("his own doors ok")
+	end
 end)
 print(ok and "FIGURE OK" or ("FIGURE FAIL: " .. tostring(err)))
 for _, e in H.errors do print(e) end

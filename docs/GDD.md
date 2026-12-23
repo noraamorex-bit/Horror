@@ -1343,6 +1343,21 @@ man (his sign on its roof), a weathered gray step van at the curb, a black-and-w
 longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
 
 
+## The leaks (v180)
+
+What the logs of v171-179 said players were losing time and nights to, and what changed.
+
+- **The menu on the fridge.** It hung 8.4 studs up, at the top edge of a phone's screen. It's at eye level now, 1.45 x 1.95, with TONY'S PIZZA, a pizza and
+  the number drawn on it (`Interior` `menuFace`), Mom's note above it. The fridge's "Open" prompt sat in the same place and stole the tap: it's off until the
+  menu has been read or the Evening is over.
+- **His own doors.** Every door slam was one noise for whoever made it, and he is drawn to loud ones: running through a door re-aimed his charge at the door
+  behind him. `Doors.open(door, byWho, fast, by)` now says whose noise it is: a player's is "Door" (with the player as its source), his, the police's and the
+  house's are "Intruder", which he ignores. figure_test "his own doors", navai_test `enter`.
+- **The attic call is worth making.** Mrs. Okafor's fallback call waited only while the booster was out, then came at once. `AtticRun.okaforWait()`: 60 s
+  while it's out, never within `Config.Attic.OkaforAfterPlug` 50 s of plugging it in.
+- **A first night's second chance.** Freed on Normal with no finished night: +16 s of grace and +18 s in which he goes for somebody else. Not on Hard,
+  NIGHTMARE or ENDLESS.
+
 ## The house's own voice (v179)
 Client `HouseVoice` (after the blackout, on each device, never music) and `Dread`:
 - **Places sound like themselves**: drips by the cellar's sump and in the bathrooms, wind in the attic and under the front door.

@@ -199,6 +199,10 @@ Config.Intruder = {
 	-- (v128) just freed: after FreedGrace, neither run picks you for this much longer, and while anyone else
 	-- hasn't been caught yet they come first (v126-127: half the deaths came within 60 s of getting free)
 	FreedLeaveAlone = 22, -- (v177: 45)
+	-- (v180) on your first night (Normal only) both last this much longer: v177-179 logs, half of everyone who reached the hunt died in it
+	-- (v175: 39%) and one in four got out (38%), most of them 36-60 s after getting free. Anyone who's finished a night gets all of him
+	RookieFreedGrace = 16,
+	RookieFreedLeaveAlone = 18,
 	LastLifeLast = true,
 	GrabRange = 4.5,
 	FOV = 90, -- degrees
@@ -286,6 +290,8 @@ Config.Difficulty = {
 			PatrolCheckChance = 0.55,
 			SoloChaseSlowdown = 0.6,
 			RookieChaseSlowdown = 0,
+			RookieFreedGrace = 0,
+			RookieFreedLeaveAlone = 0,
 			ChargeSpeed = 14,
 			InvestigateSpeed = 11,
 			ChaseSpeed = 14.5, -- (Hard: only a sprint gets away)
@@ -405,6 +411,7 @@ Config.Attic = {
 	DropLeaveAlone = 14, -- (v177) and this much longer his runs go elsewhere, but he sees them if they walk into him
 	DropGraceHard = 8,
 	OkaforWait = 60,
+	OkaforAfterPlug = 50, -- (v180) and this long after the booster's plugged in: he comes up, you hide, he goes, you call
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)
 	CampAfter = 12, -- (v177: 18)
 	CampPending = 22, -- (v177: 30) -- (while the booster still needs plugging in: time to find it)
@@ -462,7 +469,7 @@ Config.Endless = {
 		{ Item = "Rocket", Weight = 5 },
 	},
 	-- over his numbers at every level: a rescue buys seconds here, not a minute and a half
-	Intruder = { FreedGrace = 14, FreedLeaveAlone = 0, CaptiveGrace = 14, RetreatAfterCapture = 5, SenseFirst = 2 },
+	Intruder = { FreedGrace = 14, FreedLeaveAlone = 0, RookieFreedGrace = 0, RookieFreedLeaveAlone = 0, CaptiveGrace = 14, RetreatAfterCapture = 5, SenseFirst = 2 },
 }
 
 -- The Director: tension ceilings per act, seconds between scheduled events, storm cadence

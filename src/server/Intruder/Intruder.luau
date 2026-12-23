@@ -336,6 +336,11 @@ local function placeAt(pos: Vector3, look: Vector3?)
 	pcall(function()
 		S.Root:SetNetworkOwner(nil)
 	end)
+	-- (v180) on his feet at once: 53 of 82 hunts logged him standing where he came in for his first ~2.5 s (his body had only ever been
+	-- parked, anchored, till then)
+	pcall(function()
+		S.Humanoid:ChangeState(Enum.HumanoidStateType.Running)
+	end)
 	S.InHouse = true
 end
 
@@ -2929,7 +2934,7 @@ STATES.Trapped = function()
 			d.NextBang = now() + 3 + math.random() * 2
 			S.Nav:goTo(V(9, -10, 1), { Speed = tune().ChargeSpeed })
 			ctx.Audio.playAt("DoorForce", door.Position, { CaptionText = "[Someone slamming into the basement door]", CaptionRange = 90 })
-			ctx.Noise.emit(door.Position, 50, "Force")
+			ctx.Noise.emit(door.Position, 50, "Intruder")
 		end
 	elseif S.Nav.Arrived and now() >= (d.NextMove or 0) then
 		d.NextMove = now() + 5 + math.random() * 5

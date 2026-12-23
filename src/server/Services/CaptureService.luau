@@ -97,9 +97,15 @@ function Capture.release(player: Player, by: Player?)
 		ctx.Audio.caption("The zip tie finally snaps! You won't get a second chance.", nil, nil, { player })
 	end
 	-- a head start: he can't see, hear or grab them for a little while (the second capture kills)
-	local grace = ctx.Intruder and ctx.Intruder._tune and ctx.Intruder._tune().FreedGrace or 0
+	local I = ctx.Intruder and ctx.Intruder._tune and ctx.Intruder._tune() or {}
+	local grace, alone = I.FreedGrace or 0, I.FreedLeaveAlone or 0
+	if (tonumber(player:GetAttribute("StatNights")) or 0) < 1 then
+		-- (v180) their first night ever: longer (Config.Intruder.Rookie...)
+		grace += I.RookieFreedGrace or 0
+		alone += I.RookieFreedLeaveAlone or 0
+	end
 	if grace > 0 and ctx.Intruder.spare then
-		ctx.Intruder.spare(player, grace, true)
+		ctx.Intruder.spare(player, grace, alone)
 		task.delay(3.5, function()
 			if ctx.Director and player.Parent and not player:GetAttribute("Captured") and not player:GetAttribute("Dead") then
 				ctx.Director.think(player, "Get out of the basement. Quietly. Find somewhere to hide.")

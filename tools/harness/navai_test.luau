@@ -244,6 +244,28 @@ local okRun, err = pcall(function()
 		assert(ctx.Rooms.floorOf(p) ~= "Attic" and (p - down).Magnitude < 6, ("back down in the hall: %.1f %.1f %.1f"):format(p.X, p.Y, p.Z))
 		print(("down the ladder: %.1f s"):format(t))
 		print("LADDER OK")
+	elseif MODE == "enter" then
+		-- (v180) the way he really comes in: the hunt starts, someone upstairs, and he's put in the farthest dark corner. Off he goes, at once?
+		local a, place = mkPlayer("Runner", 1, V(tonumber(process.env.PX or "-28"), tonumber(process.env.PY or "17.4"), tonumber(process.env.PZ or "4")))
+		H.services.Players.GetPlayers = function() return { a } end
+		ctx.Capture.capture = function() return true end
+		ctx.Director.adminStart("Normal")
+		ctx.Director.startAct("SomeoneElse")
+		tick(1)
+		I.setMode("Offstage")
+		local walker = Sim.addWalker(S.Model, { RootY = 4.9 })
+		I.setMode("Hunt")
+		local t = 0
+		local STEP = tonumber(process.env.STEP or "0.25")
+		while t < tonumber(process.env.FOR or "40") do
+			tick(STEP)
+			t += STEP
+			place(V(tonumber(process.env.PX or "-28") + math.sin(t), tonumber(process.env.PY or "17.4"), tonumber(process.env.PZ or "4")))
+			local q, n = S.Root.Position, S.Nav
+			if S.InHouse then
+				print(("%.2f %s at %.1f %.1f %.1f, corner %s/%s, wedged %d, back %d, held %.1f, speed %.1f, anchored %s, blocked by %s; since progress %.2f, computing %s, wait %.1f"):format(t, S.State, q.X, q.Y, q.Z, tostring(n.Index), tostring(n.Waypoints and #n.Waypoints), n.Stats.Wedged, n.Stats.StepBack, math.max(0, (S.HoldUntil or 0) - T), S.Humanoid.WalkSpeed, tostring(S.Root.Anchored), tostring(walker.LastBlock), T - n.LastProgress, tostring(n.Computing), (n.WaitUntil or 0) - T))
+			end
+		end
 	elseif MODE == "probe" then
 		-- (a single trip, for looking into a failing route: FROM=x,y,z TO=x,y,z, his root positions)
 		local function vec(sv) local t = string.split(sv, ","); return V(tonumber(t[1]), tonumber(t[2]), tonumber(t[3])) end
@@ -263,7 +285,14 @@ local okRun, err = pcall(function()
 		local goal = vec(process.env.TO)
 		S.Nav:goTo(goal, { Speed = 14 })
 		local t = 0
-		while not S.Nav.Arrived and not S.Nav.Failed and t < 60 do tick(0.5); t += 0.5 end
+		while not S.Nav.Arrived and not S.Nav.Failed and t < 60 do
+			tick(0.5)
+			t += 0.5
+			if process.env.TRACE then
+				local q, n = S.Root.Position, S.Nav
+				print(("%.1f at %.1f %.1f %.1f, corner %s/%s %s, wedged %d, blocked by %s"):format(t, q.X, q.Y, q.Z, tostring(n.Index), tostring(n.Waypoints and #n.Waypoints), tostring(n.Waypoints and n.Waypoints[n.Index]), n.Stats.Wedged, tostring(walker.LastBlock)))
+			end
+		end
 		local p = S.Root.Position
 		print(("probe: arrived %s failed %s at %.1f %.1f %.1f after %.1f s; fails %d"):format(tostring(S.Nav.Arrived), tostring(S.Nav.Failed), p.X, p.Y, p.Z, t, S.Nav.Stats.Fail))
 		for k, v in S.Nav.Stats do if string.sub(k, 1, 4) == "Fail" and k ~= "Fail" then print("  ", k, v) end end
