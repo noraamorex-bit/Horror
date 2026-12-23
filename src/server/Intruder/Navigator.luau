@@ -55,6 +55,10 @@ local function inGrid(p: Vector3): boolean
 	if A and p.X >= A.X0 - 1 and p.X <= A.X1 + 1 and p.Z >= A.Z0 - 1 and p.Z <= A.Z1 + 1 and p.Y > A.FloorMin and p.Y < A.FloorMax + 7 then
 		return true
 	end
+	-- (v177) the corner of the yard behind the garage: inside the survey's square, but it's outdoors, and every route from it failed
+	if p.X > 40.5 and p.Z > 7.8 then
+		return false
+	end
 	return p.X >= B.X0 and p.X <= B.X1 and p.Z >= B.Z0 and p.Z <= B.Z1 and p.Y > B.Bottom and p.Y < B.Top + 6
 end
 
@@ -91,15 +95,26 @@ function Navigator.new(ctx, humanoid: Humanoid, root: BasePart)
 	return self
 end
 
-function Navigator:_moveTo(p: Vector3)
+-- (v177) Roblox calls a MoveTo reached about a stud short of the point and stops him there; the route only moved on at 0.4 studs, so at
+-- every tight corner he couldn't yet see round (the upstairs hall, the mudroom's doors) he stood a stud short of it, "wedged", re-planned
+-- the same route and stood again: ~18 times a night in the logs, up to 40 s at a time. So he's always sent a little past the point, along
+-- the way he's going: he walks through it, and the route's own checks decide when he's there.
+local PAST = 1.6
+function Navigator:_moveTo(p: Vector3, along: Vector3?)
 	self.LastMoveTo = os.clock()
-	self.Humanoid:MoveTo(p)
+	local pos = self.Root.Position
+	local d = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z)
+	if d.Magnitude < 0.3 and along then
+		d = Vector3.new(along.X, 0, along.Z)
+	end
+	self.Humanoid:MoveTo(d.Magnitude > 0.01 and p + d.Unit * PAST or p)
 end
 
 function Navigator:_step()
 	local wps = self.Waypoints
 	if wps and wps[self.Index] then
-		self:_moveTo(wps[self.Index])
+		local i = self.Index
+		self:_moveTo(wps[i], i > 1 and wps[i] - wps[i - 1] or nil)
 	elseif self.End then
 		self:_moveTo(self.End)
 	end
@@ -150,6 +165,16 @@ function Navigator:_planGrid(): boolean
 	self.Computing = false
 	self.SideUntil = nil
 	local t0 = os.clock()
+	-- (v177) up on something, or shut in behind it: down onto the floor first, one hop, and the route starts from there. Live he stood on
+	-- the chest at the foot of a bed for the rest of the hunt
+	if self.OnHop and not self.Root.Anchored and NavGrid.onIsland(from) then
+		local down = NavGrid.floorNear(from, 7, goal) or NavGrid.floorNear(from, 16, goal)
+		if down then
+			self.Stats.Hop = (self.Stats.Hop or 0) + 1
+			self:_hop(down)
+			from = down + Vector3.new(0, ROOT, 0)
+		end
+	end
 	local path = NavGrid.findPath(from, goal, self.Reach)
 		or NavGrid.findPath(from - Vector3.new(0, 1, 0), goal, self.Reach)
 	if not path then
@@ -213,8 +238,10 @@ function Navigator:_planGrid(): boolean
 		local room = self.ctx and self.ctx.Rooms and self.ctx.Rooms.find(goal)
 		local low = room and Vector3.new(goal.X, room.Min.Y + 3.4, goal.Z) or goal
 		if room and goal.Y - low.Y > 1 then
-			path = NavGrid.findPath(from, low, 6)
+			path = NavGrid.findPath(from, low, 6) or NavGrid.findPath(from, low, 9)
 		end
+		-- (the middle of a big table, a corner full of boxes: as near as he can get)
+		path = path or NavGrid.findPath(from, goal, 9)
 		-- (and he's somewhere cut off himself: off it first)
 		if not path then
 			path = NavGrid.findPathOff(from, low, 6)
@@ -239,6 +266,59 @@ function Navigator:_planGrid(): boolean
 end
 
 -- PathfindingService (outside the house)
+-- (v177) out of doors with no route from PathfindingService (~1.5 a night, once 468 in one night: he stood on the lawn): straight there,
+-- round the corners of the house if it's in the way
+local YARD = { X0 = -45, X1 = 72, Z0 = -43, Z1 = 36 }
+local function around(from: Vector3, goal: Vector3): { Vector3 }
+	local y = from.Y - ROOT
+	local corners = {
+		Vector3.new(YARD.X0, y, YARD.Z0), Vector3.new(YARD.X1, y, YARD.Z0), Vector3.new(YARD.X1, y, YARD.Z1), Vector3.new(YARD.X0, y, YARD.Z1),
+	}
+	-- does a -> b cross the house (its walls, not the porch and the beds round it)?
+	local function crosses(a: Vector3, b: Vector3): boolean
+		for i = 1, 40 do
+			local p = a:Lerp(b, i / 41)
+			if p.X > -40 and p.X < 68.5 and p.Z > -32.5 and p.Z < 32.5 and not (p.X > 40.5 and p.Z > 9) then
+				return true
+			end
+		end
+		return false
+	end
+	local to = Vector3.new(goal.X, y, goal.Z)
+	local start = Vector3.new(from.X, y, from.Z)
+	if not crosses(start, to) then
+		return { start, to }
+	end
+	-- (round one way or the other, whichever is shorter: the corners in order, from the first he can walk to till one sees the goal)
+	local best, bestLen = { start, to }, math.huge
+	for first = 1, 4 do
+		if not crosses(start, corners[first]) then
+			for _, dir in { 1, -1 } do
+				local list, at = { start, corners[first] }, first
+				for _ = 1, 3 do
+					if not crosses(corners[at], to) then
+						break
+					end
+					at = (at - 1 + dir) % 4 + 1
+					table.insert(list, corners[at])
+				end
+				if not crosses(corners[at], to) then
+					table.insert(list, to)
+					local len = 0
+					for i = 2, #list do
+						len += (list[i] - list[i - 1]).Magnitude
+					end
+					if len < bestLen then
+						best, bestLen = list, len
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+Navigator._around = around -- (tests)
+
 function Navigator:_compute(subGoal: Vector3?, tail: { Vector3 }?)
 	self.Version += 1
 	local version = self.Version
@@ -256,10 +336,16 @@ function Navigator:_compute(subGoal: Vector3?, tail: { Vector3 }?)
 			return
 		end
 		self.Computing = false
-		if ok and path.Status == Enum.PathStatus.Success then
+		local found = ok and path.Status == Enum.PathStatus.Success
+		if found or (not inGrid(from) and not inGrid(goal) and from.Y < 9 and goal.Y < 12) then
 			local list = {}
-			for _, wp in path:GetWaypoints() do
-				table.insert(list, wp.Position)
+			if found then
+				for _, wp in path:GetWaypoints() do
+					table.insert(list, wp.Position)
+				end
+			else
+				self.Stats.Around = (self.Stats.Around or 0) + 1
+				list = around(from, goal)
 			end
 			-- (then on through the door and the house: _planCross)
 			for _, p in tail or {} do
@@ -518,6 +604,12 @@ function Navigator:_stepBack(pos: Vector3, toward: Vector3?): boolean
 	return false
 end
 
+-- (v177) over whatever holds him, in one pounce (the intruder plays it: his root is anchored till he lands, then `update` goes on)
+function Navigator:_hop(to: Vector3)
+	self.Hopping = true
+	self.OnHop(to)
+end
+
 local function unseen(ctx, p: Vector3): boolean
 	local perception = ctx.Director and ctx.Director.Perception
 	return perception == nil or not perception.anyoneSees(p + Vector3.new(0, 2, 0))
@@ -557,6 +649,12 @@ function Navigator:update()
 	if self.Root.Anchored or self.Humanoid.WalkSpeed < 0.5 then
 		self:idle()
 		return
+	end
+	if self.Hopping then
+		-- (he's landed: on along the route)
+		self.Hopping = nil
+		self:idle()
+		self:_step()
 	end
 	local now = os.clock()
 	local pos = self.Root.Position
@@ -628,7 +726,15 @@ function Navigator:update()
 		end
 	end
 	local wp = wps[self.Index]
-	while wp and flat(pos - wp) < 0.4 and math.abs(pos.Y - ROOT - wp.Y) < 4 do
+	while wp and math.abs(pos.Y - ROOT - wp.Y) < 4 do
+		local off = flat(pos - wp)
+		if off >= 0.4 then
+			-- (or just past it: a fast run can step over the little circle between two frames)
+			local before = wps[self.Index - 1]
+			if off > 1 or not before or (wp.X - before.X) * (pos.X - wp.X) + (wp.Z - before.Z) * (pos.Z - wp.Z) <= 0 then
+				break
+			end
+		end
 		self.Index += 1
 		wp = wps[self.Index]
 		self:_step()
@@ -655,7 +761,26 @@ function Navigator:update()
 		local wkey = "Wedge_" .. (room and room.Name or (inGrid(pos) and "House" or "Out"))
 		self.Stats[wkey] = (self.Stats[wkey] or 0) + 1
 		local nextWp = wps[math.min(self.Index, #wps)]
-		if self.Stuck >= 3 and nextWp and unseen(self.ctx, pos) and unseen(self.ctx, nextWp + Vector3.new(0, ROOT, 0)) then
+		local over, last = nil, false -- (where a hop would take him, and is that the corner itself)
+		if self.Stuck >= 3 and self.OnHop and nextWp then
+			if flat(nextWp - pos) < 9 and math.abs(nextWp.Y + ROOT - pos.Y) < 3 then
+				over, last = nextWp, true
+			else
+				-- (it's far off: a couple of studs that way)
+				local dir = Vector3.new(nextWp.X - pos.X, 0, nextWp.Z - pos.Z)
+				over = dir.Magnitude > 0.1 and NavGrid.ready() and NavGrid.floorNear(pos + dir.Unit * 3, 3, pos) or nil
+			end
+		end
+		if over then
+			-- properly wedged: he goes over it, to the next corner (v177: he used to be put there when nobody was looking, ~8 times a night,
+			-- and with someone looking he just stood there)
+			self.Stats.Hop = (self.Stats.Hop or 0) + 1
+			self.Stuck = 0
+			self:_hop(over)
+			if last then
+				self.Index = math.min(self.Index + 1, #wps)
+			end
+		elseif self.Stuck >= 3 and nextWp and unseen(self.ctx, pos) and unseen(self.ctx, nextWp + Vector3.new(0, ROOT, 0)) then
 			self.Stats.Slip += 1
 			-- properly wedged and nobody's looking: slip along to the next corner
 			local model = self.Root:FindFirstAncestorWhichIsA("Model")

@@ -23,11 +23,24 @@ local ok, err = pcall(function()
 			if p.Name == "Coat" or p.Name == "Suit" then
 				assert(tostring(p.TextureContent):find("%d%d%d%d%d%d"), p.Name .. ": its colour map: " .. tostring(p.TextureContent))
 			end
-			local weld = p:FindFirstChildOfClass("WeldConstraint")
+			local weld = p:FindFirstChildOfClass("Weld")
 			assert(weld and weld.Part0 == body, p.Name .. ": welded to the body")
 		end
 	end
 	assert(pieces == 4, "4 pieces: " .. pieces)
+	-- (v177: his hat sat in his face in the live game: WeldConstraints saved outside Studio carry no offset, so every piece snapped onto
+	-- what it was welded to) every joint is a Weld whose own offset says exactly where the piece is
+	local welds = 0
+	for _, d in model:GetDescendants() do
+		assert(d.ClassName ~= "WeldConstraint", "no WeldConstraint: " .. d.Parent.Name)
+		if d.ClassName == "Weld" then
+			welds += 1
+			local at = d.Part0.CFrame * d.C0 * d.C1:Inverse()
+			assert((at.Position - d.Part1.CFrame.Position).Magnitude < 0.01, ("%s would jump %.2f studs"):format(d.Part1.Name, (at.Position - d.Part1.CFrame.Position).Magnitude))
+			assert(at.LookVector:Dot(d.Part1.CFrame.LookVector) > 0.999 and at.UpVector:Dot(d.Part1.CFrame.UpVector) > 0.999, d.Part1.Name .. " would turn")
+		end
+	end
+	assert(welds > 100, "every piece of him is welded: " .. welds)
 	assert(not Rig.Masked, "no old mask")
 	local bones = {}
 	for _, d in body:GetDescendants() do
@@ -40,7 +53,8 @@ local ok, err = pcall(function()
 	Skin.stretch(body)
 	assert(math.abs(Skin.restIn(bones[Skin.Joints.LFoot]).Position.Y - standing) < 1e-3, "drawn out, his soles stay where they were")
 	local rig = Skin.rig(body)
-	assert(#Skin.bindProps(rig, model) == 4, "the head, the maw, the collar and the lantern: " .. #rig.Props)
+	Skin.bindProps(rig, model)
+	assert(#rig.Props >= 6, "the head, the maw, the collar, the lantern, the ribbon and the shirt front: " .. #rig.Props)
 	local fingers = 0
 	for _, list in rig.Fingers do fingers += #list end
 	assert(fingers >= 28, "the fingers: " .. fingers)

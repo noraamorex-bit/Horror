@@ -76,6 +76,7 @@ for _, k in names do if ctx[k].start then ctx[k].start() end end
 -- (a night that never ends: these runs measure how he gets about, and the police fallback would
 -- otherwise end the night a few minutes in and stand him still for the rest of the run)
 ctx.Ending.trigger = function() end
+if MODE == "catch" then ctx.Escape.policeArrive = function() end; ctx.Escape.finalRun = function() end end
 
 local function mkPlayer(name, id, at)
 	local p = H.wrap(R.Instance.new("Player"))
@@ -200,7 +201,7 @@ local okRun, err = pcall(function()
 		tick(3)
 		I.setMode("Hunt")
 		tick(1)
-		Sim.addWalker(S.Model, { RootY = 4.9 })
+		local walker = Sim.addWalker(S.Model, { RootY = 4.9 })
 		I.adminFreeze(true)
 		S.AdminFrozen = nil
 		S.State = "Stopped"
@@ -253,7 +254,7 @@ local okRun, err = pcall(function()
 		tick(3)
 		I.setMode("Hunt")
 		tick(1)
-		Sim.addWalker(S.Model, { RootY = 4.9 })
+		local walker = Sim.addWalker(S.Model, { RootY = 4.9 })
 		I.adminFreeze(true)
 		S.AdminFrozen = nil
 		S.State = "Stopped"
@@ -266,6 +267,31 @@ local okRun, err = pcall(function()
 		local p = S.Root.Position
 		print(("probe: arrived %s failed %s at %.1f %.1f %.1f after %.1f s; fails %d"):format(tostring(S.Nav.Arrived), tostring(S.Nav.Failed), p.X, p.Y, p.Z, t, S.Nav.Stats.Fail))
 		for k, v in S.Nav.Stats do if string.sub(k, 1, 4) == "Fail" and k ~= "Fail" then print("  ", k, v) end end
+	elseif MODE == "safe" then
+		-- (v177) "perfect" also means nowhere he can't get you: every place a player's body fits, on every floor, and how far the nearest
+		-- spot he can stand on is. Further than his arm reaches is a safe spot, and players find those
+		local op: any = { FilterType = Enum.RaycastFilterType.Exclude }
+		op.RespectCanCollide = true
+		op.FilterDescendantsInstances = { S.Model }
+		local reach = math.sqrt(ctx.Config.Intruder.GrabRange ^ 2 - 1.95 ^ 2)
+		local bad, all = {}, 0
+		for _, room in ctx.Rooms.List do
+			local y = room.Min.Y
+			local floor = NavGrid.nearest(V((room.Min.X + room.Max.X) / 2, y + 3, (room.Min.Z + room.Max.Z) / 2), 8)
+			y = floor and floor.Y < y + 2 and floor.Y or y
+			for x = math.ceil(room.Min.X), math.floor(room.Max.X) do
+				for z = math.ceil(room.Min.Z), math.floor(room.Max.Z) do
+					if #H.boundsInBox(R.CFrame.new(x, y + 2.9, z), V(1.6, 4.2, 1.6), op) == 0 then
+						all += 1
+						local at = NavGrid.floorNear(V(x, y + 4.9, z), 9, nil, function(q) return math.abs(q.Y - y) < 3.5 end)
+						local d = at and (V(at.X, 0, at.Z) - V(x, 0, z)).Magnitude or 99
+						if d > reach then table.insert(bad, ("%s %d %d: %.1f"):format(room.Name, x, z, d)) end
+					end
+				end
+			end
+		end
+		print(("standing places %d, out of his reach (%.1f): %d"):format(all, reach, #bad))
+		print(table.concat(bad, "\n"))
 	elseif MODE == "pockets" then
 		-- (v176) ROOM=UpperHall: every spot in a room, at a few heights, that no route from the middle of the hall leads to (a goal),
 		-- or that no route leads out of (him). Live nights with hundreds of FailGrid_UpperHall_UpperHall: where?
@@ -287,6 +313,169 @@ local okRun, err = pcall(function()
 			print("height above the floor " .. h .. "  (g: a goal he can't reach, f: a spot he can't leave, #: both)")
 			print(table.concat(rows, "\n"))
 		end
+	elseif MODE == "catch" then
+		-- (v177, the owner's screenshot: him standing under the hatch looking up, "He isn't even trying to catch me half the time.
+		-- After he climbs up doesn't even do anything") someone out in the open, walking to and fro where they are, all over the
+		-- house and the attic; him anywhere else: how long until he's on them, and is he ever just standing about?
+		-- args: seed, trials, [attic|attic2|house|chase|island|perch]
+		local kind = process.args[4] or "house"
+		local a, place = mkPlayer("Runner", 1, V(-24, 4, -10))
+		H.services.Players.GetPlayers = function() return { a } end
+		ctx.Director.adminStart("Normal")
+		ctx.Director.startAct("Guest")
+		tick(3)
+		H.workspaceRoot:SetAttribute("AtticHatchOpen", true)
+		I.setMode("Hunt")
+		tick(1)
+		local walker = Sim.addWalker(S.Model, { RootY = 4.9 })
+		local got = nil
+		ctx.Capture.capture = function(p) got = T; return true end
+		S.SenseCut = true
+		local houseSpots, atticSpots = {}, {}
+		for _, n in ctx.Layout.Nodes do
+			local at = NavGrid.nearest(n.Pos, 4)
+			if at and n.Room ~= "Boiler" then table.insert(houseSpots, at) end
+		end
+		for x = -40, 20, 6 do
+			for _, z in { -2, 2, 5 } do
+				local at = NavGrid.nearest(V(x, 29.6 + 1, z), 1.5)
+				if at and at.Y > 26 then table.insert(atticSpots, at) end
+			end
+		end
+		assert(#atticSpots > 5, "attic spots: " .. #atticSpots)
+		local N = tonumber(process.args[3] or "20")
+		local late, sum, idleSum, wedged = 0, 0, 0, 0
+		local islands = nil
+		local PERCHES = { V(64, 1, -28), V(53, 4.4, -17), V(37, 8.6, 0), V(-10, 1, 17.5), V(-15, 4.8, 17), V(-26, 4.8, 14), V(-35, 17.4, -14), V(18, 17.4, -25), V(-4, 18.6, 5) }
+		local failed, failN = 0, 0
+		local whys: any = {}
+		for k = 1, N do
+			local pool = (kind == "house" or kind == "chase" or kind == "island" or kind == "perch") and houseSpots or atticSpots
+			local at = pool[math.random(1, #pool)]
+			local from
+			for _ = 1, 50 do
+				from = (kind == "attic2" and atticSpots or houseSpots)[math.random(1, kind == "attic2" and #atticSpots or #houseSpots)]
+				if (from - at).Magnitude > 16 then break end
+			end
+			-- "island": up on (or shut in behind) every separate bit of the survey by turns: beds, the car, counters, chests
+			if kind == "island" then
+				if not islands then
+					islands = {}
+					local seenComp = {}
+					local g = NavGrid._export()
+					local ids = {}
+					for id in g.Comp do table.insert(ids, id) end
+					table.sort(ids)
+					for _, id in ids do
+						local c = g.Comp[id]
+						local q = V(g.NX_[id], g.NY_[id], g.NZ_[id])
+						if not seenComp[c] and NavGrid.onIsland(q + V(0, 4.9, 0)) then
+							seenComp[c] = true
+							table.insert(islands, q)
+						end
+					end
+					print("islands", #islands)
+				end
+				from = islands[(k - 1 + SEED) % #islands + 1]
+			end
+			-- "perch": they're up on the furniture, or squeezed in where he can't follow
+			if kind == "perch" then
+				at = PERCHES[(k - 1) % #PERCHES + 1]
+			end
+			-- fresh minds
+			I.spare(a, 0)
+			for key in ({ Spared = 1, LeftAlone = 1, Ignore = 1, SensedAt = 1, GlaredAt = 1, SpotCooldown = 1 }) do S[key] = {} end
+			S.ChaseCooldownUntil, S.CaptiveGraceUntil, S.NextSurprise, S.PursueTarget = 0, 0, math.huge, nil
+			S.Nav:stop()
+			S.Climbing = nil
+			S.Leaping = false
+			S.Root.Anchored = false
+			S.Nav.LastClimb = nil
+			S.State, S.Data, S.StateStart = "Patrol", { Route = { from }, Index = 0 }, T
+			S.Model:PivotTo(R.CFrame.new(from + V(0, 4.95, 0)))
+			place(at + V(0, 3, 0))
+			got = nil
+			local path = NavGrid.findPath(from + V(0, 4.9, 0), at, 6)
+			local len = 0
+			if path then for i = 2, #path do len += (path[i] - path[i - 1]).Magnitude end else len = (from - at).Magnitude * 1.5 + 45 end
+			for key in ({ Dead = 1, Captured = 1, Escaped = 1, NightCaught = 1 }) do a:SetAttribute(key, nil) end
+			local t, idle, last, states, order = 0, 0, S.Root.Position, {}, {}
+			-- (the player: to and fro over a couple of studs; "chase": walks away along the nav grid at a walk)
+			local wander = nil
+			local wi = 1
+			local ppos = at
+			while not got and t < 60 do
+				if kind == "chase" then
+					if not wander or wi > #wander then
+						local g = pool[math.random(1, #pool)]
+						wander = NavGrid.findPath(ppos + V(0, 4.9, 0), g, 4)
+						wi = 2
+					end
+					local left = 1.0 -- (10 studs/s, a walk)
+					while wander and wander[wi] and left > 0 do
+						local to = wander[wi] - ppos
+						if to.Magnitude <= left then left -= to.Magnitude; ppos = wander[wi]; wi += 1 else ppos += to.Unit * left; left = 0 end
+					end
+					place(ppos + V(0, 3, 0))
+				else
+					place(at + V(math.sin(t * 1.5) * 1.5, 3, 0))
+				end
+				tick(0.1)
+				t += 0.1
+				if not states[S.State] then states[S.State] = 0; table.insert(order, S.State) end
+				states[S.State] += 0.1
+				local p = S.Root.Position
+				if (p - last).Magnitude < 0.05 and not S.Climbing then
+					idle += 0.1
+					local n = S.Nav
+					local why = S.State == "Glare" and "glare" or (T < (n.WaitUntil or 0) and "door") or (n.Computing and "computing") or (n.Arrived and "arrived")
+						or (not n.Goal and "nogoal") or (not n.Waypoints and "noway") or (n.Stuck > 0 and "stuck") or (n.Goal and "goal" or "?")
+					why = S.State .. ":" .. why
+					whys[why] = (whys[why] or 0) + 0.1
+				end
+				last = p
+				if process.env.TRACE == tostring(k) then
+					local n = S.Nav
+					local wp = n.Waypoints and n.Waypoints[n.Index]
+					print(("%.1f %s at %.1f %.1f %.1f wp %s/%s %s goal %s spd %.1f arrived %s dg %s"):format(t, S.State, p.X, p.Y, p.Z, tostring(n.Index), tostring(n.Waypoints and #n.Waypoints), tostring(wp), tostring(n.Goal), S.Humanoid.WalkSpeed, tostring(n.Arrived), tostring(S.Data and S.Data.PathGoal)))
+				end
+				if S.Nav.Stats.Fail > failed then
+					failed = S.Nav.Stats.Fail
+					if failN < 6 then
+						failN += 1
+						print(("   no route (trial %d, %s) from %.1f %.1f %.1f to %s; they're at %s"):format(k, S.State, p.X, p.Y, p.Z, tostring(S.Nav.Goal), tostring(at)))
+					end
+				end
+				-- (a wedge: where, and what holds him)
+				local w = S.Nav.Stats.Wedged
+				if w > wedged then
+					wedged = w
+					local n = S.Nav
+					local wp = n.Waypoints and n.Waypoints[n.Index]
+					print(("   wedged (trial %d, %s) at %.1f %.1f %.1f, corner %s of %s at %s; blocked: %s"):format(k, S.State, p.X, p.Y, p.Z, tostring(n.Index), tostring(n.Waypoints and #n.Waypoints), tostring(wp), tostring(walker.LastBlock)))
+				end
+			end
+			-- (someone walking away at 10 from his 12.5: he gains 2.5 studs a second on them)
+			local expect = len / (kind == "chase" and 5 or 12) + 4 + (kind == "attic" and 5 or 0)
+			sum += t
+			idleSum += idle
+			if t > expect * 1.6 + 4 then
+				late += 1
+				local st = {}
+				for _, s in order do table.insert(st, s .. string.format("=%.1f", states[s])) end
+				local p = S.Root.Position
+				local why = {}
+				for key, v in a:GetAttributes() do table.insert(why, key .. "=" .. tostring(v)) end
+				print("   mode", S.Mode, "phase", H.workspaceRoot:GetAttribute("Act"), H.workspaceRoot:GetAttribute("Phase"), "leftalone", S.LeftAlone[a], "spared", S.Spared[a], T, table.concat(why, " "))
+				print(("LATE %d: him %.0f %.0f %.0f, them %.0f %.0f %.0f, way %.0f: %s in %.1f s (expected %.1f), still %.1f s, ended at %.0f %.0f %.0f [%s]"):format(k, from.X, from.Y, from.Z, at.X, at.Y, at.Z,
+					len, got and "caught" or "NEVER", t, expect, idle, p.X, p.Y, p.Z, table.concat(st, " ")))
+			end
+		end
+		local ns = S.Nav.Stats
+		print(("catch %s: %d trials, %d late, avg %.1f s, standing still %.1f s a trial; nav failed %d, wedged %d, slips %d, ladders %d"):format(kind, N, late, sum / N, idleSum / N, ns.Fail, ns.Wedged, ns.Slip, ns.Ladder or 0))
+		for key, v in whys do print(string.format("    still, %s: %.1f s a trial", key, v / N)) end
+		for key, v in ns do if string.sub(key, 1, 5) == "Fail" .. "G" or string.sub(key, 1, 6) == "Wedge_" then print("   ", key, v) end end
+		assert(late == 0, late .. " late")
 	elseif MODE == "bench" then
 		-- routes between random spots: how long A* takes, and how close to walls the routes run
 		local goals = {}
@@ -379,6 +568,11 @@ local okRun, err = pcall(function()
 			t += 0.1
 			local st = S.State
 			stats.states[st] = (stats.states[st] or 0) + 0.1
+			if S.Nav.Stats.Wedged > (stats.w or 0) then
+				stats.w = S.Nav.Stats.Wedged
+				local n = S.Nav
+				print(("wedged (%s) at %s, corner %s of %s at %s, goal %s; blocked: %s"):format(st, tostring(S.Root.Position), tostring(n.Index), tostring(n.Waypoints and #n.Waypoints), tostring(n.Waypoints and n.Waypoints[n.Index]), tostring(n.Goal), tostring(walker.LastBlock)))
+			end
 			local p = S.Root.Position
 			local v = (p - lastPos).Magnitude / 0.1
 			lastPos = p

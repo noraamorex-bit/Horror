@@ -481,7 +481,7 @@ end
 	`tight`: also keep a cell's width off walls and furniture (Clear 0) along the way, except
 	near the two ends and on the cells in `allow` (the route A* chose: a doorway is all Clear 0).
 ]]
-local function clearLine(x0: number, z0: number, y0: number, x1: number, z1: number, tight: boolean?, allow: { [number]: boolean }?): boolean
+local function clearLine(x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, tight: boolean?, allow: { [number]: boolean }?): boolean
 	local dx, dz = x1 - x0, z1 - z0
 	local len = math.sqrt(dx * dx + dz * dz)
 	local steps = math.max(1, math.ceil(len / 0.25))
@@ -532,14 +532,16 @@ local function clearLine(x0: number, z0: number, y0: number, x1: number, z1: num
 			y = sum / n
 		end
 	end
-	return true
+	-- (v177: and it has to end on the floor he's going to. It never looked: someone in the cellar under him, or upstairs over his head, was
+	-- "a clear straight line" away, so his route was a walk to the spot above or below them, and there he stood)
+	return math.abs(y - y1) < 2
 end
 
 local function straightIds(a: number, b: number, allow: { [number]: boolean }?): boolean
 	if a == b then
 		return true
 	end
-	return clearLine(G.NX_[a], G.NZ_[a], G.NY_[a], G.NX_[b], G.NZ_[b], allow ~= nil, allow)
+	return clearLine(G.NX_[a], G.NZ_[a], G.NY_[a], G.NX_[b], G.NZ_[b], G.NY_[b], allow ~= nil, allow)
 end
 
 -- can he walk straight from `from` (where he stands, or any point above a floor) to `to`?
@@ -559,7 +561,7 @@ function NavGrid.straight(from: Vector3, to: Vector3, tight: boolean?): boolean
 	if tight and not G.Clear then
 		NavGrid._clearance(G)
 	end
-	return clearLine(from.X, from.Z, G.NY_[a], G.NX_[b], G.NZ_[b], tight)
+	return clearLine(from.X, from.Z, G.NY_[a], G.NX_[b], G.NZ_[b], G.NY_[b], tight)
 end
 
 -- a binary heap of node ids by score
@@ -694,6 +696,57 @@ local function smooth(path: { number }): { number }
 	return out
 end
 
+--[[
+	(v177) Where a route to `to` ends, when `to` itself is somewhere he can't stand (between the chairs and the wall, up on a table): the
+	nearest spot with nothing solid between the two, not just the nearest. It used to be the living room's side of the wall for someone
+	squeezed in behind the dining table: he ran there and stood facing the wallpaper, "right next to you".
+]]
+local function snapSeen(to: Vector3, radius: number, comp: number): number?
+	local first = snap(to, radius, comp)
+	if not first or V(G.NX_[first] - to.X, 0, G.NZ_[first] - to.Z).Magnitude < 1.1 then
+		return first
+	end
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.RespectCanCollide = true
+	local list = {}
+	local r = math.ceil(radius / CELL)
+	local cx = math.floor((to.X - G.X0) / CELL + 0.5)
+	local cz = math.floor((to.Z - G.Z0) / CELL + 0.5)
+	for dx = -r, r do
+		for dz = -r, r do
+			local ix, iz = cx + dx, cz + dz
+			local ys = ix >= 0 and iz >= 0 and ix < G.NX and iz < G.NZ and G.Ys[ix * G.NZ + iz]
+			if ys then
+				local fx, fz = G.X0 + ix * CELL - to.X, G.Z0 + iz * CELL - to.Z
+				local flat = math.sqrt(fx * fx + fz * fz)
+				if flat <= radius + 0.01 then
+					for li, y in ys do
+						local id = (ix * G.NZ + iz) * MAX_LEVELS + li - 1
+						local above = to.Y - y
+						if above > -2 and above < 9.5 and G.Comp[id] == comp then
+							table.insert(list, { id, flat + math.abs(above - 3) * 0.15 + (G.Edge[id] and 0.3 or 0) })
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(list, function(p, q)
+		return p[2] < q[2]
+	end)
+	for i = 1, math.min(#list, 60) do
+		local id = list[i][1]
+		-- (over the furniture: at his chest, or at their middle if they're up on something)
+		local h = math.max(G.NY_[id] + 5.4, to.Y)
+		local a = V(to.X, h, to.Z)
+		if not workspace:Raycast(a, V(G.NX_[id], h, G.NZ_[id]) - a, rp) then
+			return id
+		end
+	end
+	return first
+end
+
 -- A path from `from` (his root, or any point above the floor) to `to`. When `to` itself can't
 -- be stood on (inside a cupboard, on a bed), it ends at the closest spot he can reach within
 -- `reach` studs. Waypoints are at floor level; the first one is where he stands.
@@ -705,7 +758,7 @@ function NavGrid.findPath(from: Vector3, to: Vector3, reach: number?): { Vector3
 	if not a then
 		return nil
 	end
-	local b = snap(to, reach or 6, G.Comp[a])
+	local b = snapSeen(to, reach or 6, G.Comp[a])
 	if not b then
 		return nil
 	end
@@ -746,6 +799,7 @@ function NavGrid.findPathOff(from: Vector3, to: Vector3, reach: number?, radius:
 		local comp = b and G.Comp[b]
 		if comp and not seen[comp] then
 			seen[comp] = true
+			b = snapSeen(to, r, comp) or b
 			local a = snap(from, radius or 7, comp)
 			local cells = a and astar(a, b)
 			if cells then
@@ -795,6 +849,112 @@ function NavGrid.clearance(pos: Vector3): number?
 		NavGrid._clearance(G)
 	end
 	return G.Clear[id] or 3
+end
+
+--[[
+	(v177) A real floor (the house and its cellar, the attic) or an island: the top of a bed, a car, a sheeted chest, the gap behind a console.
+	Nothing is routed to an island, but he could end up on one (a pounce over the bed that came down on the furniture beyond it, a shove, a
+	rocket), and from there his routes only knew that one bed top: he stood on it for the rest of the night.
+]]
+local function floors(): { [number]: boolean }
+	if not G.Floors then
+		-- (the biggest area of the house, and of the attic: the space over the garage's ceiling is big too, but nobody can get up there)
+		local sizes, high = {}, {}
+		for id, c in G.Comp do
+			sizes[c] = (sizes[c] or 0) + 1
+			high[c] = G.NY_[id] > NavGrid.Attic.FloorMin
+		end
+		local house, attic
+		for c, n in sizes do
+			if high[c] then
+				attic = (not attic or n > sizes[attic]) and c or attic
+			else
+				house = (not house or n > sizes[house]) and c or house
+			end
+		end
+		local set = {}
+		if house then
+			set[house] = true
+		end
+		if attic then
+			set[attic] = true
+		end
+		G.Floors = set
+	end
+	return G.Floors
+end
+
+-- is he up on something, or shut in behind it?
+function NavGrid.onIsland(from: Vector3): boolean
+	if not G then
+		return false
+	end
+	local a = snap(from, 2.5)
+	return a == nil or not floors()[G.Comp[a]]
+end
+
+-- the nearest spot of a real floor to step or hop to from `from`: no wall between, within `radius`; on `like`'s floor if it's given, and only where `ok` says
+function NavGrid.floorNear(from: Vector3, radius: number, like: Vector3?, ok: ((Vector3) -> boolean)?): Vector3?
+	if not G then
+		return nil
+	end
+	local want
+	if like then
+		local b = snap(like, 6)
+		want = b and floors()[G.Comp[b]] and G.Comp[b] or nil
+	end
+	local list = {}
+	local r = math.ceil(radius / CELL)
+	local cx = math.floor((from.X - G.X0) / CELL + 0.5)
+	local cz = math.floor((from.Z - G.Z0) / CELL + 0.5)
+	for dx = -r, r do
+		for dz = -r, r do
+			local ix, iz = cx + dx, cz + dz
+			local ys = ix >= 0 and iz >= 0 and ix < G.NX and iz < G.NZ and G.Ys[ix * G.NZ + iz]
+			if ys then
+				local fx, fz = G.X0 + ix * CELL - from.X, G.Z0 + iz * CELL - from.Z
+				local flat = math.sqrt(fx * fx + fz * fz)
+				if flat <= radius then
+					for li, y in ys do
+						local id = (ix * G.NZ + iz) * MAX_LEVELS + li - 1
+						local below = from.Y - y
+						local comp = G.Comp[id]
+						if below > -2 and below < 20 and floors()[comp] and (not ok or ok(nodePos(id))) then
+							-- (a step off the furniture's edge rather than against it; the right floor first)
+							local score = flat + (G.Edge[id] and 0.6 or 0) + (want and comp ~= want and 20 or 0)
+								+ math.max(0, below - 11) * 3 -- (never the cellar floor under this one)
+							table.insert(list, { nodePos(id), score })
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(list, function(p, q)
+		return p[2] < q[2]
+	end)
+	-- (what everyone else bumps into, so a shut door counts)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.RespectCanCollide = true
+	for i = 1, math.min(#list, 40) do
+		local to = list[i][1]
+		-- (over the furniture, never through a wall: a clear line at his chest and at his head)
+		local clear = true
+		for _, h in { 5.4, 7.2 } do
+			local a = V(from.X, math.max(from.Y - ROOT_ABOVE_FEET, to.Y) + h, from.Z)
+			if workspace:Raycast(a, V(to.X, a.Y, to.Z) - a, rp) then
+				clear = false
+				break
+			end
+		end
+		if clear then
+			return to
+		end
+	end
+	-- (shut in on every side, inside a wardrobe: out through its doors, the nearest spot that's really close)
+	local first = list[1]
+	return first and first[2] < 4 and first[1] or nil
 end
 
 -- (for him standing at a floor-level point)

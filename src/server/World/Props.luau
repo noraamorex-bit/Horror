@@ -75,6 +75,10 @@ Props.Models = {
 	Present1 = { Id = 190791868, Yaw = 0 }, -- gingerbread wrapping, a red bow (one mesh each)
 	Present2 = { Id = 334718293, Yaw = 0 }, -- red and green stripes
 	Present3 = { Id = 6004679536, Yaw = 0 }, -- silver with gold stars
+	-- (v177) bare winter trees, one mesh each; Base: where the trunk stands in the model's box (it leans: parts of its width / depth
+	-- from the middle), put on the spot the tree was planted
+	TreeGnarled = { Id = 9728467356, Yaw = 0, Fit = "height", Base = { 0.149, -0.052 } }, -- "Dead Forest Tree": a crooked trunk, clawing branches
+	TreeTall = { Id = 12382391273, Yaw = 0, Fit = "height", Base = { 0.026, -0.046 } }, -- a tall thin one
 	Loveseat = { Id = 14393549681, Yaw = 0, Fit = "width" }, -- (Dad's office loveseat: the den's leather sofa)
 }
 
@@ -232,7 +236,7 @@ end
 
 -- Props.Models entries: an asset id, or { Id, Yaw = degrees (turns the model about the vertical
 -- so its front faces -Z, the way our furniture faces), Fit = "inside" (default: as big as fits
--- inside the placeholder's box) | "width" (as wide as the placeholder, height allowed 25% over),
+-- inside the placeholder's box) | "width" (as wide as the placeholder, height allowed 25% over) | "height" (as tall),
 -- Back = true (its back lines up with the placeholder's back: against a wall, a deeper model
 -- reaches into the room instead of into the wall), Stretch = true (v146: then stretched to fill the box exactly) }
 local function entryOf(v: any): any
@@ -304,6 +308,8 @@ local function fit(placeholder: Model, raw: any)
 		s = math.max(rx, rz)
 	elseif entry.Fit == "width" then
 		s = math.min(rx, ry * 1.25)
+	elseif entry.Fit == "height" then
+		s = ry
 	else
 		s = math.min(rx, ry, rz)
 	end
@@ -321,7 +327,14 @@ local function fit(placeholder: Model, raw: any)
 		local d = (lmn and lmx) and (lmx.Z - lmn.Z) or bsize.Z * s
 		cz = pmx.Z - d / 2
 	end
-	local at = frame:PointToWorldSpace(Vector3.new(c.X, pmn.Y + h / 2, cz))
+	local cx = c.X
+	if entry.Base then
+		local lmn, lmx = localBox(prop, prop.WorldPivot)
+		if lmn and lmx then
+			cx, cz = -entry.Base[1] * (lmx.X - lmn.X), -entry.Base[2] * (lmx.Z - lmn.Z)
+		end
+	end
+	local at = frame:PointToWorldSpace(Vector3.new(cx, pmn.Y + h / 2, cz))
 	prop:PivotTo(CFrame.new(at) * frame.Rotation)
 	-- 4. (v146, Stretch = true) furniture other things stand on or that players hide under: stretched to fill the
 	-- placeholder's box exactly (each axis on its own), so its top is where the lamp, the plates, the mug were set and

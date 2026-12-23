@@ -241,6 +241,7 @@ local function playTrack(name: string, speed: number?)
 end
 
 local onClimb: (Vector3, boolean, boolean) -> number? -- (v158, set below: the ladder climb)
+local pounce: (Vector3, number, number, (() -> ())?) -> () -- (v177, set below: one leap, from where he is to a spot on the floor)
 
 local function ensureModel()
 	S.Bells = ctx.Winter ~= nil and ctx.Winter.live() -- (v176: the sleigh bells on his lantern)
@@ -267,6 +268,10 @@ local function ensureModel()
 	-- hide, the "!" on the hiding spots), then he's through. Returns how long the climb takes.
 	S.Nav.OnClimb = function(to: Vector3, up: boolean, starting: boolean): number?
 		return onClimb(to, up, starting)
+	end
+	-- (v177) off the furniture, or over what he's caught on: a pounce to that spot of the floor, the route goes on from there
+	S.Nav.OnHop = function(to: Vector3)
+		pounce(to, math.max(S.Root.Position.Y - Rig.RootY, to.Y) + 1.2, 0.4)
 	end
 	S.Tracks = {}
 	S.CurrentTrack = nil
@@ -445,6 +450,18 @@ local function spared(p: Player?): boolean
 	return p ~= nil and S.Spared ~= nil and now() < (S.Spared[p] or 0)
 end
 
+-- (v177) where the ones he can't see or hear right now are
+local function sparedAt(): { Vector3 }
+	local list = {}
+	for p in S.Spared or {} do
+		local r = spared(p) and p.Parent and not p:GetAttribute("Captured") and rootOf(p)
+		if r then
+			table.insert(list, r.Position)
+		end
+	end
+	return list
+end
+
 local function valid(p: Player?): boolean
 	return p ~= nil and p.Parent ~= nil and p:GetAttribute("InGame") == true and not p:GetAttribute("Captured")
 		and not p:GetAttribute("Escaped") and not p:GetAttribute("AdminGhost") and ctx.Util.isAlive(p)
@@ -544,9 +561,13 @@ local function observers(): { Player }
 	return list
 end
 
--- Attic targets can't be walked to; aim for the landing under the hatch instead.
+-- With the hatch shut nobody can be followed into the attic: aim for the landing under it instead.
+-- (v177, the owner's screenshot: him standing under the open hatch looking up, "He isn't even trying to catch me half the time.
+-- After he climbs up doesn't even do anything": this sent every chase after someone in the attic to that landing, hatch open or
+-- not, and once he was up there with you it sent him to the landing again. The navigator climbs the ladder itself since v158)
 local function reachable(p: Vector3): Vector3
-	if ctx.Rooms.floorOf(p) == "Attic" then
+	if ctx.Rooms.floorOf(p) == "Attic" and not (NavGrid.ready() and workspace:GetAttribute("AtticHatchOpen") ~= false)
+		and not Navigator._inAttic(pos()) then
 		local h = ctx.Layout.AtticHatch
 		return V((h.x0 + h.x1) / 2 - 3, 18, (h.z0 + h.z1) / 2)
 	end
@@ -695,14 +716,98 @@ local function grabFails(target: Player): boolean
 	return true
 end
 
-local function tryGrab(target: Player): boolean
+-- is there no floor for him within his ordinary arm's length of them?
+local function perched(r: BasePart): boolean
+	if not NavGrid.ready() then
+		return false
+	end
+	if r.Position.Y - pos().Y > 2.6 then
+		return true
+	end
+	local feet = r.Position.Y - 3
+	return NavGrid.floorNear(r.Position + V(0, Rig.RootY - 3, 0), 3.6, nil, function(q)
+		return math.abs(q.Y - feet) < 4 -- (not the cellar's floor, under this one)
+	end) == nil
+end
+
+local tryGrab: (Player, boolean?) -> boolean
+
+--[[
+	(v177) Within his arm's reach: close to him, with nothing solid between (never through a wall or a shut door).
+	And nowhere is safe from him: up on a wardrobe or the car, in the middle of a table, in the corner behind the workbench, where he can't
+	walk up to you, he stops at the foot of it, looks at you for a moment (`Wait`: get down and run), then goes for you in one leap. He used to
+	run round the car after its nearest side for as long as someone shuffled about on its roof.
+]]
+local REACH = { Flat = 9.5, Up = 9.5, Down = 3, Wait = 0.9 }
+local function inReach(target: Player, r: BasePart): boolean
+	local here = pos()
+	local off = r.Position - here
+	local flat = V(off.X, 0, off.Z).Magnitude
+	local near = off.Magnitude <= tune().GrabRange
+	if not near and (S.Leaping or S.Climbing or flat > REACH.Flat or off.Y > REACH.Up or off.Y < -REACH.Down) then
+		return false
+	end
+	-- (over a chair back or a table is fine: from his chest or his head to their middle or their head)
+	local ignore: { Instance } = { S.Model }
+	for _, p in ctx.Util.activePlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	local open = false
+	for _, h in { V(0, 0, 0), V(0, 3.4, 0) } do
+		for _, k in { V(0, 0, 0), V(0, 1.6, 0) } do
+			open = open or Perception.clear(here + h, r.Position + k, ignore, nil)
+		end
+	end
+	if near or not open then
+		return open
+	end
+	local n = S.Near
+	if n and n.Who == target and now() - n.Checked < 0.25 then
+		n.Last = now()
+	elseif perched(r) then
+		if not n or n.Who ~= target or now() - n.Last > 0.6 then
+			n = { Who = target, At = now() }
+			S.Near = n
+		end
+		n.Last = now()
+		n.Checked = now()
+	else
+		S.Near = nil
+		return false
+	end
+	if now() - n.At < REACH.Wait then
+		return false
+	end
+	-- (just short of them, at their feet: off again with a hop once he's done: Navigator)
+	S.Near = nil
+	S.LastLeap = now()
+	S.Nav:stop()
+	speak("Grab")
+	local feet = r.Position.Y - 3
+	local dir = V(off.X, 0, off.Z)
+	local short = r.Position - (dir.Magnitude > 0.1 and dir.Unit * math.min(1.8, dir.Magnitude) or V())
+	pounce(V(short.X, feet, short.Z), math.max(feet, here.Y - Rig.RootY) + 1, 0.4, function()
+		local rr = valid(target) and not target:GetAttribute("Hiding") and rootOf(target)
+		local d = rr and rr.Position - pos()
+		if d and V(d.X, 0, d.Z).Magnitude < 4.5 and math.abs(d.Y) < 5.5 then
+			tryGrab(target, true)
+		end
+	end)
+	return false
+end
+
+-- (`sure`: he's just landed on them)
+tryGrab = function(target: Player, sure: boolean?): boolean
 	if spared(target) then
 		return false
 	end
 	local r = rootOf(target)
-	if not r or (r.Position - pos()).Magnitude > tune().GrabRange then
+	if not r or not (sure or inReach(target, r)) then
 		return false
 	end
+	S.Near = nil
 	if grabFails(target) then
 		return false
 	end
@@ -1031,6 +1136,7 @@ patrolRoute = function(): { Vector3 }
 			end
 		end
 	end
+	local letBe = sparedAt()
 	local grace = inCaptiveGrace()
 	local checkCaptives = not grace and ctx.Capture.captiveCount() > 0 and now() - S.LastCaptiveCheck > I.PatrolCaptiveCheck
 	local candidates = {}
@@ -1058,6 +1164,13 @@ patrolRoute = function(): { Vector3 }
 		for _, at in drift do
 			if (at - n.Pos).Magnitude < 22 then
 				w += I.DriftWeight or 6
+			end
+		end
+		-- (v177) whoever he's leaving be for now (just freed, the call just dropped): he does his looking somewhere else, instead of
+		-- walking up to them and past them as if they weren't there
+		for _, at in letBe do
+			if math.abs(at.Y - n.Pos.Y) < 8 and (at - n.Pos).Magnitude < 28 then
+				w *= 0.05
 			end
 		end
 		table.insert(candidates, { n, w })
@@ -1515,13 +1628,16 @@ local function leapOver(target: Vector3): (Vector3?, number?)
 	if not landing or top - floor > LEAP.MaxTop then
 		return nil, nil
 	end
-	-- (somewhere he can stand: the nearest walkable spot, still on the far side)
+	-- (somewhere he can stand, still on the far side: there if there's room, else the nearest spot of the real floor. v177: never on top of
+	-- the next thing: over the bed he came down on the chest at its foot, and his routes knew no way off it)
 	if NavGrid.ready() and not NavGrid.roomAt(landing, nil, leapExclude(params)) then
-		local spot = NavGrid.nearest(landing, 3.5)
-		if not spot or (V(spot.X, 0, spot.Z) - V(p.X, 0, p.Z)):Dot(dir) < k - 0.2 then
+		local spot = NavGrid.floorNear(landing + V(0, Rig.RootY, 0), 3.5, p, function(q)
+			return math.abs(q.Y - floor) <= 1.5 and (V(q.X, 0, q.Z) - V(p.X, 0, p.Z)):Dot(dir) >= k - 0.2
+		end)
+		if not spot then
 			return nil, nil
 		end
-		landing = V(spot.X, floor, spot.Z)
+		landing = spot
 	end
 	-- only when going round is a real detour
 	if NavGrid.ready() then
@@ -1542,8 +1658,19 @@ end
 
 local function leap(landing: Vector3, top: number, who: Player?)
 	S.LastLeap = now()
-	S.Leaping = true
 	S.Nav:stop()
+	if ctx.Director.logTruthRaw and not S.LoggedLeap then
+		S.LoggedLeap = true
+		ctx.Director.logTruthRaw("Running round the furniture didn't work: he went over it.")
+	end
+	if ctx.Journey and who then
+		ctx.Journey.count(who, "Leaps")
+	end
+	pounce(landing, top, LEAP.Time)
+end
+
+pounce = function(landing: Vector3, top: number, secs: number, done: (() -> ())?)
+	S.Leaping = true
 	local from = S.Root.Position
 	local rootUp = (S.Humanoid and S.Humanoid.HipHeight or Rig.HipHeight) + S.Root.Size.Y / 2
 	local to = V(landing.X, landing.Y + rootUp + 0.05, landing.Z)
@@ -1554,17 +1681,10 @@ local function leap(landing: Vector3, top: number, who: Player?)
 	S.Root.Anchored = true
 	ctx.Audio.playAt("BoneCrack" .. math.random(1, 2), from, { Caption = false })
 	ctx.Audio.playAt("ClawStep", from - V(0, 3, 0), { Pitch = 0.6, Min = 8, Range = 70, Caption = false })
-	if ctx.Director.logTruthRaw and not S.LoggedLeap then
-		S.LoggedLeap = true
-		ctx.Director.logTruthRaw("Running round the furniture didn't work: he went over it.")
-	end
-	if ctx.Journey and who then
-		ctx.Journey.count(who, "Leaps")
-	end
 	task.spawn(function()
 		local t0 = now()
 		while S.Model and S.Root.Parent do
-			local k = math.min(1, (now() - t0) / LEAP.Time)
+			local k = math.min(1, (now() - t0) / secs)
 			-- (in jerks, like the rest of him: 14 poses a second)
 			local kk = math.floor(k * 8 + 0.5) / 8
 			local p = from:Lerp(to, kk) + V(0, 4 * kk * (1 - kk) * rise, 0)
@@ -1583,6 +1703,9 @@ local function leap(landing: Vector3, top: number, who: Player?)
 			ctx.Audio.playAt("ClawStep", landing, { Pitch = 0.55, Min = 8, Range = 70, Caption = false })
 		end
 		S.Leaping = false
+		if done and S.Model and S.Root.Parent then
+			done()
+		end
 	end)
 end
 
@@ -1650,8 +1773,17 @@ STATES.Chase = function(_, visible)
 			return
 		end
 	end
+	if tryGrab(t) or S.Leaping then
+		return
+	end
+	-- (v177) up on the car, a wardrobe, the middle of a table: he's about to go for you (inReach)
+	if S.Near and S.Near.Who == t and now() - S.Near.Last < 0.3 then
+		S.Nav:stop()
+		d.PathGoal = nil
+		faceToward(r.Position)
+		return
+	end
 	follow(goal, speed)
-	tryGrab(t)
 end
 
 --[[
@@ -1772,6 +1904,18 @@ STATES.Patrol = function(_, visible)
 		startHunt()
 		return
 	end
+	if now() >= (S.NextAvoid or 0) then
+		S.NextAvoid = now() + 1
+		for _, at in sparedAt() do
+			if math.abs(at.Y - pos().Y) < 7 and (at - pos()).Magnitude < 20 then
+				-- (v177: off somewhere else, briskly)
+				S.NextAvoid = now() + 8
+				patrol()
+				S.Data.Brisk = true
+				return
+			end
+		end
+	end
 	if not d.Moving then
 		d.Index += 1
 		local goal = d.Route and d.Route[d.Index]
@@ -1782,7 +1926,7 @@ STATES.Patrol = function(_, visible)
 		d.Moving = true
 		d.PauseUntil = nil
 		d.LegStart = now()
-		S.Nav:goTo(goal, { Speed = I.PatrolSpeed, Tolerance = 3 })
+		S.Nav:goTo(goal, { Speed = d.Brisk and I.ChargeSpeed or I.PatrolSpeed, Tolerance = 3 })
 		return
 	end
 	if S.Nav.Arrived or S.Nav:isStuck() or now() - (d.LegStart or S.StateStart) > 40 then
@@ -1917,7 +2061,7 @@ grabAnyone = function(): boolean
 	for _, p in ctx.Util.activePlayers() do
 		if valid(p) and not p:GetAttribute("Hiding") then
 			local r = rootOf(p)
-			if r and (r.Position - here).Magnitude <= I.GrabRange and math.abs(r.Position.Y - here.Y) < 5 then
+			if r and V(r.Position.X - here.X, 0, r.Position.Z - here.Z).Magnitude <= REACH.Flat and math.abs(r.Position.Y - here.Y) < REACH.Up then
 				if tryGrab(p) then
 					return true
 				end
@@ -3083,6 +3227,12 @@ local function runTarget(ok: ((Player) -> boolean)?): Player?
 	local best, bestKey = nil, nil
 	for _, p in ctx.Util.activePlayers() do
 		local r = not spared(p) and now() >= (S.LeftAlone[p] or 0) and (not ok or ok(p)) and rootOf(p)
+		-- (v177: his runs reach the attic now. Whoever's only just gone up there gets a moment to find the booster and a place to
+		-- hide, unless he's up there too, or followed them up)
+		if r and Navigator._inAttic(r.Position) and not Navigator._inAttic(pos()) and ctx.AtticRun and ctx.AtticRun.settling
+			and ctx.AtticRun.settling(p) then
+			r = nil
+		end
 		if r then
 			local last = (I.LastLifeLast and (tonumber(p:GetAttribute("NightCaught")) or 0) > 0) and 1 or 0
 			-- (v165) for a while after a climb, someone on his own floor first (the attic and the house: he went up and down
@@ -3524,14 +3674,15 @@ end
 -- just broke free (or was cut free): for a few seconds he can't see, hear or grab them, and he
 -- forgets where they were, so they get out of the basement (second capture = death; logs: 9 of 35
 -- deaths came within a minute of getting free)
-function Intruder.spare(player: Player, seconds: number, leaveAlone: boolean?)
+-- (leaveAlone: true = FreedLeaveAlone more seconds, or a number of them)
+function Intruder.spare(player: Player, seconds: number, leaveAlone: any)
 	if not S.Spared or seconds <= 0 then
 		return
 	end
 	S.Spared[player] = now() + seconds
 	-- (v128) just freed: his runs leave them be a while longer (FreedLeaveAlone) after the grace
 	if leaveAlone and S.LeftAlone then
-		S.LeftAlone[player] = now() + seconds + (tune().FreedLeaveAlone or 0)
+		S.LeftAlone[player] = now() + seconds + (type(leaveAlone) == "number" and leaveAlone or tune().FreedLeaveAlone or 0)
 	end
 	if S.Trails then
 		S.Trails[player] = {}
@@ -3622,6 +3773,10 @@ function Intruder.climbInto(at: Vector3, look: Vector3?, target: Player?): boole
 		end
 		onClimb(at, up, false)
 		S.Progress = { Pos = pos(), T = now() }
+		-- (v177: "After he climbs up doesn't even do anything") off the ladder and straight at them
+		if target and valid(target) and not target:GetAttribute("Hiding") then
+			Intruder.goFor(target)
+		end
 	end)
 	return true
 end
@@ -3659,6 +3814,31 @@ function Intruder.adminBring(player: Player): boolean
 	end
 	placeAt(behind.Position, root.Position)
 	S.Progress = { Pos = pos(), T = now() }
+	return true
+end
+
+-- (v177, AtticRun) go for this one, now: a homing run, unless he's already on them (asked every second, adminHunt restarted his chase
+-- every second)
+function Intruder.goFor(player: Player): boolean
+	if S.Mode ~= "Hunt" or not S.InHouse or not valid(player) or spared(player) or S.Climbing then
+		return false
+	end
+	local d = S.Data
+	if (S.State == "Chase" and d.Target == player) or (S.State == "Charge" and d.Homing == player and not d.Searching)
+		or S.State == "Glare" or not (PURSUE_FREE[S.State] or S.State == "Charge" or S.State == "Lurk") then
+		return false
+	end
+	local r = rootOf(player)
+	if not r then
+		return false
+	end
+	charge(r.Position, player, true)
+	if S.State == "Charge" then
+		S.Data.Speed = tune().PursueSpeed or tune().SenseSpeed
+		S.Data.Homing = player
+		S.Data.HomingUntil = now() + (tune().PursueFor or 18)
+		S.PursueTarget, S.PursueUntil = player, S.Data.HomingUntil
+	end
 	return true
 end
 

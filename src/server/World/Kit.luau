@@ -15,6 +15,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Art = require(script.Parent.Art)
+local Textures = require(script.Parent.Textures)
 
 local Kit = {}
 
@@ -1278,13 +1279,23 @@ function Kit.plant(parent, cf: CFrame, size: number, kind: string?, potColor: Co
 	return m
 end
 
-function Kit.rug(parent, cf: CFrame, w: number, d: number, color: Color3, border: Color3?)
+-- `pic`: one of Textures.Rug, a whole woven rug (border and all) laid over the field; `color` shows until it loads
+function Kit.rug(parent, cf: CFrame, w: number, d: number, color: Color3, border: Color3?, pic: string?)
 	local m = Kit.model(parent, "Rug")
+	local weave = pic and Textures.Rug[pic]
+	if weave and weave.Long ~= (d >= w) then
+		-- (the picture runs the other way: turn the rug, not the picture)
+		cf, w, d = cf * CFrame.Angles(0, math.pi / 2, 0), d, w
+	end
 	local b = border or lighter(color, 0.3)
 	-- (v146: thin, 0.05 at its thickest: the old 0.1-stud stack swallowed the feet of every chair, sofa and lamp on it. Two
 	-- layers 0.03 apart, so World/Depth doesn't push them apart, a border and its field)
 	Kit.box(m, "Rug", cf * CF(0, 0.01, 0), V(w, 0.02, d), b, M.Fabric)
-	Kit.box(m, "RugField", cf * CF(0, 0.04, 0), V(w - 1.0, 0.02, d - 1.0), color, M.Fabric)
+	local inset = weave and 0.16 or 1.0
+	local field = Kit.box(m, "RugField", cf * CF(0, 0.04, 0), V(w - inset, 0.02, d - inset), color, M.Fabric)
+	if pic and weave then
+		Textures.rug(field, pic)
+	end
 	for _, s in { -1, 1 } do
 		Kit.box(m, "Fringe", cf * CF(0, 0.01, s * (d / 2 + 0.12)), V(w - 0.2, 0.02, 0.24), lighter(b, 0.3), M.Fabric)
 	end
@@ -1636,33 +1647,30 @@ end
 local LEAF = { Color3.fromRGB(46, 70, 38), Color3.fromRGB(56, 82, 44), Color3.fromRGB(40, 62, 36), Color3.fromRGB(64, 88, 48) }
 
 -- a broad-leaved tree: flared trunk, a few limbs, a crown of overlapping leaf masses
+-- (v177: bare winter trees. They were round green blobs; World/Props puts a gnarled mesh in place of these branches)
 function Kit.tree(parent, pos: Vector3, height: number, seed: number?)
 	local m = Kit.model(parent, "Tree")
 	local rng = Random.new(seed or math.floor(pos.X * 13 + pos.Z * 7))
-	local bark = Color3.fromRGB(62 + rng:NextInteger(0, 12), 48, 36)
-	local trunkH = height * 0.5
+	local bark = Color3.fromRGB(62 + rng:NextInteger(0, 12), 52, 42)
+	local trunkH = height * 0.42
 	local base = CF(pos) * ANG(0, rng:NextNumber(0, 6.28), 0)
-	local trunkD = height * 0.075
-	Kit.lathe(m, "Trunk", base, { { 0, trunkD * 1.6 }, { 0.6, trunkD * 1.1 }, { trunkH * 0.5, trunkD }, { trunkH, trunkD * 0.8 } }, bark, M.Wood)
-	for k = 0, 3 do
-		local a = k / 4 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
-		Kit.box(m, "Root", base * ANG(0, a, 0) * CF(0, 0.25, -trunkD * 0.8) * ANG(rad(-20), 0, 0), V(trunkD * 0.35, 0.5, trunkD * 0.9), bark, M.Wood)
-	end
-	local crownC = base * CF(0, trunkH + height * 0.22, 0)
-	local limbs = rng:NextInteger(3, 5)
+	local trunkD = height * 0.06
+	Kit.lathe(m, "Trunk", base, { { 0, trunkD * 1.6 }, { 0.6, trunkD * 1.15 }, { trunkH * 0.5, trunkD }, { trunkH, trunkD * 0.8 } }, bark, M.Wood)
+	Kit.taper(m, "Limb", base * CF(0, trunkH, 0) * ANG(rng:NextNumber(-0.08, 0.08), 0, rng:NextNumber(-0.08, 0.08)), height - trunkH, trunkD * 0.75, 0.12, 3, bark, M.Wood)
+	local limbs = rng:NextInteger(5, 6)
 	for k = 1, limbs do
 		local a = k / limbs * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-		local len = height * rng:NextNumber(0.28, 0.4)
-		local limb = base * CF(0, trunkH * rng:NextNumber(0.8, 1.0), 0) * ANG(0, a, 0) * ANG(-rng:NextNumber(0.5, 0.9), 0, 0)
-		Kit.taper(m, "Limb", limb, len, trunkD * 0.55, trunkD * 0.25, 2, bark, M.Wood)
-		local tip = (limb * CF(0, len, 0)).Position
-		Kit.ellipsoid(m, "Leaves", CF(tip) * ANG(0, rng:NextNumber(0, 6), 0), V(1, 0.75, 1) * height * rng:NextNumber(0.3, 0.42), LEAF[rng:NextInteger(1, #LEAF)], M.Leafy)
-	end
-	for _ = 1, 7 do
-		local off = V(rng:NextNumber(-1, 1), rng:NextNumber(-0.4, 0.7), rng:NextNumber(-1, 1)) * height * 0.22
-		Kit.ellipsoid(m, "Leaves", crownC * CF(off) * ANG(0, rng:NextNumber(0, 6), 0), V(1, 0.72, 1) * height * rng:NextNumber(0.28, 0.4), LEAF[rng:NextInteger(1, #LEAF)], M.Leafy)
+		local len = height * rng:NextNumber(0.26, 0.38)
+		local limb = base * CF(0, trunkH * rng:NextNumber(0.85, 1.35), 0) * ANG(0, a, 0) * ANG(-rng:NextNumber(0.6, 1.0), 0, 0)
+		Kit.taper(m, "Limb", limb, len, trunkD * 0.45, trunkD * 0.18, 2, bark, M.Wood)
+		for _, side in { -1, 1 } do
+			local twig = limb * CF(0, len * rng:NextNumber(0.55, 0.8), 0) * ANG(rng:NextNumber(0.1, 0.5), 0, side * rng:NextNumber(0.4, 0.8))
+			Kit.taper(m, "Limb", twig, len * rng:NextNumber(0.45, 0.65), trunkD * 0.16, 0.06, 1, bark, M.Wood)
+		end
 	end
 	Kit.collider(m, CF(pos + V(0, trunkH / 2, 0)), V(trunkD * 1.3, trunkH, trunkD * 1.3))
+	m:SetAttribute("PropKey", rng:NextNumber() < 0.6 and "TreeGnarled" or "TreeTall")
+	m.WorldPivot = base
 	return m
 end
 

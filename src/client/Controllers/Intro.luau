@@ -48,12 +48,13 @@ function Intro.play()
 	end
 	local UI = ctx.UI
 	local black = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, ZIndex = 100, Parent = UI.Top })
+	UI.bleed(black)
 	local bars = {}
 	for _, top in { true, false } do
 		table.insert(bars, UI.new("Frame", {
 			AnchorPoint = Vector2.new(0, top and 0 or 1),
-			Position = UDim2.fromScale(0, top and 0 or 1),
-			Size = UDim2.fromScale(1, 0.11),
+			Position = UDim2.fromScale(-0.15, top and 0 or 1),
+			Size = UDim2.fromScale(1.3, 0.11),
 			BackgroundColor3 = Color3.new(0, 0, 0),
 			ZIndex = 99,
 			Parent = UI.Top,

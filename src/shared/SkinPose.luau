@@ -247,6 +247,7 @@ end
 -- attribute freezeProps left.
 function SkinPose.bindProps(rig: any, model: Instance): { any }
 	local list = {}
+	local chains: { [string]: any } = {}
 	local body = model:FindFirstChild("Body")
 	for _, p in model:GetChildren() do
 		local bone = p:GetAttribute("Bone")
@@ -256,16 +257,33 @@ function SkinPose.bindProps(rig: any, model: Instance): { any }
 			local c0 = motor and motor.C0 or p:GetAttribute("PropC0")
 			if b and c0 then
 				-- the way down to its bone: each bone's rest, and the one transforms() keys its Transform by
-				local chain, x = {}, b :: any
-				while x and x:IsA("Bone") do
-					local key = nil
-					for _, j in rig.Joints do
-						if j.Bone.Name == x.Name then
-							key = j.Bone
-						end
+				local function chainTo(of: any): any
+					if chains[of.Name] then
+						return chains[of.Name]
 					end
-					table.insert(chain, 1, { Local = x.CFrame, Key = key })
-					x = x.Parent
+					local chain, x = {}, of
+					while x and x:IsA("Bone") do
+						local key = nil
+						for _, j in rig.Joints do
+							if j.Bone.Name == x.Name then
+								key = j.Bone
+							end
+						end
+						table.insert(chain, 1, { Local = x.CFrame, Key = key })
+						x = x.Parent
+					end
+					chains[of.Name] = chain
+					return chain
+				end
+				-- (v177) lying on cloth that bends between two bones: "Bone=weight;Bone=weight", the cloth's own skin weights
+				local blend, sum = nil, 0
+				for name, w in string.gmatch(p:GetAttribute("Blend") or "", "([^=;]+)=([%d%.]+)") do
+					local o = body:FindFirstChild(name, true)
+					if o then
+						blend = blend or {}
+						sum += tonumber(w) :: number
+						table.insert(blend :: any, { Chain = chainTo(o), Rel = restIn(o):Inverse() * c0, K = (tonumber(w) :: number) / sum })
+					end
 				end
 				-- (no motor: whatever is welded to it is moved by hand, too)
 				local kids = {}
@@ -276,7 +294,7 @@ function SkinPose.bindProps(rig: any, model: Instance): { any }
 						end
 					end
 				end
-				local e = { Part = p, Kids = kids, Size = p:GetAttribute("PropSize") or (p :: any).Size, Name = p:GetAttribute("Prop"), Chain = chain, Motor = motor, C0 = c0, Rel = restIn(b):Inverse() * c0,
+				local e = { Part = p, Kids = kids, Size = p:GetAttribute("PropSize") or (p :: any).Size, Name = p:GetAttribute("Prop"), Chain = chainTo(b), Blend = blend, Motor = motor, C0 = c0, Rel = restIn(b):Inverse() * c0,
 					Hang = p:GetAttribute("Hang") and (p:GetAttribute("Drop") or 0) * (p :: any).Size.Y or nil }
 				table.insert(list, e)
 			end
@@ -289,19 +307,40 @@ end
 -- where each prop sits in the body's space for a pose (tr: transforms()' result)
 function SkinPose.propFrames(rig: any, tr: { [any]: CFrame }, pose: { [string]: any }): { [any]: CFrame }
 	local out = {}
-	for _, e in rig.Props or {} do
-		local bf = CFrame.identity
-		for _, c in e.Chain do
-			bf = bf * c.Local
-			if c.Key and tr[c.Key] then
-				bf = bf * tr[c.Key]
+	local frames: { [any]: CFrame } = {}
+	local function boneAt(chain: any): CFrame
+		local bf = frames[chain]
+		if not bf then
+			bf = CFrame.identity
+			for _, c in chain do
+				bf = bf * c.Local
+				if c.Key and tr[c.Key] then
+					bf = bf * tr[c.Key]
+				end
 			end
+			frames[chain] = bf
 		end
-		if e.Hang then
+		return bf
+	end
+	for _, e in rig.Props or {} do
+		local bf = boneAt(e.Chain)
+		if e.Blend then
+			local cf = nil
+			for _, o in e.Blend do
+				local at = boneAt(o.Chain) * o.Rel
+				cf = cf and cf:Lerp(at, o.K) or at
+			end
+			out[e] = cf
+		elseif e.Hang then
 			-- the lantern hangs from his fingers, swinging a little whatever the hand does
 			local grip = (bf * e.Rel * (e.C0 - e.C0.Position):Inverse() * CFrame.new(0, e.Hang, 0)).Position
 			local t, sw = pose.T or 0, pose.Swing or 0.05
-			local swing = A(sw * sin(t * 2.6) + (pose.SwingX or 0), 0.12 * sin(t * 0.7), sw * 0.8 * sin(t * 1.9 + 1))
+			-- (v177: the ribbon ends at his nape are silk: they stream out behind him in a run and barely stir otherwise)
+			local silk = e.Name == "Ribbon"
+			if silk then
+				t = t * 1.9 + 2
+			end
+			local swing = silk and A((pose.SwingX or 0) * 2.3 - 0.06 + sw * 1.4 * sin(t * 2.6), 0, sw * 1.5 * sin(t * 1.9 + 1)) or A(sw * sin(t * 2.6) + (pose.SwingX or 0), 0.12 * sin(t * 0.7), sw * 0.8 * sin(t * 1.9 + 1))
 			out[e] = CFrame.new(grip) * swing * CFrame.new(0, -e.Hang, 0) * (e.C0 - e.C0.Position)
 		else
 			out[e] = bf * e.Rel

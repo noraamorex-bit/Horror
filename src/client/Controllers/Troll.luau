@@ -54,13 +54,13 @@ local function soundAt(name: string, at: Vector3)
 end
 
 local function overlay(): ScreenGui
-	return ctx.UI.new("ScreenGui", {
+	return ctx.UI.fullscreen(ctx.UI.new("ScreenGui", {
 		Name = "Troll",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 61,
 		Parent = player:WaitForChild("PlayerGui"),
-	})
+	}))
 end
 
 -- who did it: small, top centre, gone in a few seconds

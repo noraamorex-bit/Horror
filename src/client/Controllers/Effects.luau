@@ -625,7 +625,7 @@ end
 
 local function buildVignette()
 	local UI = ctx.UI
-	local holder = UI.new("Frame", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = ctx.UI.Root, ZIndex = 0 })
+	local holder = UI.new("Frame", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = ctx.UI.Edges, ZIndex = 0 })
 	local sides = {
 		{ UDim2.new(1, 0, 0.35, 0), UDim2.fromScale(0, 0), 90 },
 		{ UDim2.new(1, 0, 0.35, 0), UDim2.fromScale(0, 0.65), -90 },
@@ -657,6 +657,7 @@ end
 function Effects.start()
 	buildVignette()
 	fadeFrame = ctx.UI.new("Frame", { Name = "Fade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Parent = ctx.UI.Top })
+	ctx.UI.bleed(fadeFrame)
 	grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "Nerve"
 	grade.Parent = Lighting

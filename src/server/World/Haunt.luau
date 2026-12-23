@@ -529,16 +529,7 @@ function Haunt.build(ctx, root: Instance): { BasePart }
 	---------------------------------------------------------------------------
 	do
 		local hall = room("Hallway")
-		-- (one layer, a field with its border beside it, not stacked: World/Depth thickens stacked rug layers)
-		local rcf = F(2.2, G, 9.5, NZ)
-		local field, edge = Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120)
-		Kit.box(hall, "Runner", rcf * CF(0, 0.03, 0), V(3.6, 0.06, 14.2), field, KM.Fabric)
-		for _, sx in { -1, 1 } do
-			Kit.box(hall, "RunnerEdge", rcf * CF(sx * 2.0, 0.03, 0), V(0.4, 0.06, 15), edge, KM.Fabric)
-		end
-		for _, sz in { -1, 1 } do
-			Kit.box(hall, "RunnerEdge", rcf * CF(0, 0.03, sz * 7.3), V(3.6, 0.06, 0.4), edge, KM.Fabric)
-		end
+		Kit.rug(hall, F(2.2, G, 9.5, NZ), 4.4, 15, Color3.fromRGB(70, 26, 26), Color3.fromRGB(38, 34, 28), "Runner")
 		local frames = { { 4.5, 2.2, 1.7, 71 }, { 8.6, 1.7, 2.2, 72 }, { 12.4, 2.4, 1.8, 73 }, { 16.4, 1.7, 2.2, 74 } }
 		for i, f in frames do
 			Kit.picture(hall, F(5.54, G + 6.4 + ((i % 2 == 0) and 0.3 or 0), f[1], NX), f[2], f[3], i % 2 == 0 and KC.WoodDark or KC.Brass, f[4])

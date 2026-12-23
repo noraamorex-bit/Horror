@@ -214,6 +214,24 @@ function UI.isGamepad(): boolean
 	return UserInputService:GetLastInputType().Name:find("Gamepad") ~= nil
 end
 
+-- (v177, the owner's screenshot: the dark edges of the screen stopped short of a notch phone's sides, two hard vertical lines)
+-- a full-screen effect covers the whole display, not only the part clear of the notch
+function UI.fullscreen(gui: any)
+	pcall(function()
+		gui.ScreenInsets = Enum.ScreenInsets.None
+	end)
+	return gui
+end
+
+-- ...and a black in one of our own guis (they keep clear of the notch) reaches past their edges
+function UI.bleed(f: any)
+	local s, p, a = f.Size, f.Position, f.AnchorPoint
+	f.Size = UDim2.new(1.3, 0, s.Y.Scale >= 1 and 1.3 or s.Y.Scale, s.Y.Offset)
+	f.AnchorPoint = Vector2.new(0.5, s.Y.Scale >= 1 and 0.5 or a.Y)
+	f.Position = UDim2.new(0.5, 0, s.Y.Scale >= 1 and 0.5 or p.Y.Scale, p.Y.Offset)
+	return f
+end
+
 function UI.init(ctx)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	UI.PlayerGui = playerGui
@@ -234,6 +252,19 @@ function UI.init(ctx)
 		DisplayOrder = 20,
 		Parent = playerGui,
 	})
+	pcall(function()
+		(UI.Root :: any).ClipToDeviceSafeArea = false;
+		(UI.Top :: any).ClipToDeviceSafeArea = false
+	end)
+	-- (under everything: the edges that darken with fear, the red of the secret ending)
+	UI.Edges = UI.fullscreen(UI.new("ScreenGui", {
+		Name = "HomeAloneEdges",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 4,
+		Parent = playerGui,
+	}))
 	local scale = UI.new("UIScale", { Parent = UI.Root })
 	local topScale = UI.new("UIScale", { Parent = UI.Top })
 	local function rescale()

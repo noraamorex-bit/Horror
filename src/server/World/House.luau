@@ -72,10 +72,18 @@ function House.build(ctx, root: Instance)
 			end
 		end
 	end
-	-- attic: insulation everywhere, plywood walkway from the hatch to the nest
-	B.slab(shell, "Insulation", -40, 40, -30, 30, 29.2, 0.3, { { h.x0, h.x1, h.z0, h.z1 } }, Color3.fromRGB(215, 150, 150), M.Insulation)
-	B.box(shell, "Walkway", Vector3.new(-30, 29.2, h.z0 - 1), Vector3.new(h.x0, 29.4, h.z1 + 1), Color3.fromRGB(175, 145, 100), M.Planks)
-	B.box(shell, "Walkway", Vector3.new(-30, 29.2, -6), Vector3.new(-18, 29.4, h.z0 - 1), Color3.fromRGB(175, 145, 100), M.Planks)
+	-- attic: (v177) worn floorboards, not pink insulation; newer planks laid over them from the hatch to the nest
+	B.slab(shell, "Insulation", -40, 40, -30, 30, 29.2, 0.3, { { h.x0, h.x1, h.z0, h.z1 } }, Color3.fromRGB(96, 80, 66), M.Planks)
+	for _, c in shell:GetChildren() do
+		if c.Name == "Insulation" then
+			Textures.apply(c, "OldBoards", { Enum.NormalId.Top }, Color3.fromRGB(236, 224, 208))
+		end
+	end
+	local function walkway(a: Vector3, b: Vector3, color: Color3, mat: Enum.Material)
+		Textures.apply(B.box(shell, "Walkway", a, b, color, mat), "WoodDark", { Enum.NormalId.Top }, Color3.fromRGB(206, 178, 146))
+	end
+	walkway(Vector3.new(-30, 29.2, h.z0 - 1), Vector3.new(h.x0, 29.4, h.z1 + 1), Color3.fromRGB(175, 145, 100), M.Planks)
+	walkway(Vector3.new(-30, 29.2, -6), Vector3.new(-18, 29.4, h.z0 - 1), Color3.fromRGB(175, 145, 100), M.Planks)
 
 	---------------------------------------------------------------------------
 	-- Walls
@@ -298,6 +306,12 @@ function House.build(ctx, root: Instance)
 	for _, x in { -40.25, 40.25 } do
 		B.part(shell, { ClassName = "WedgePart", Name = "Gable", Size = Vector3.new(0.5, 13, 30), CFrame = CFrame.new(x, 29 + 6.5, -15), Color = C.Siding, Material = M.Siding })
 		B.part(shell, { ClassName = "WedgePart", Name = "Gable", Size = Vector3.new(0.5, 13, 30), CFrame = CFrame.new(x, 29 + 6.5, 15) * CFrame.Angles(0, math.pi, 0), Color = C.Siding, Material = M.Siding })
+		-- (v177) boarded on the inside too: from the attic you saw the pale outside siding
+		local inner = x - math.sign(x) * 0.3
+		for _, sz in { -1, 1 } do
+			local lining = B.part(shell, { ClassName = "WedgePart", Name = "GableLining", Size = Vector3.new(0.1, 13, 30), CFrame = CFrame.new(inner, 29 + 6.5, sz * 15) * CFrame.Angles(0, sz > 0 and math.pi or 0, 0), Color = Color3.fromRGB(88, 70, 54), Material = M.Planks, CanCollide = false })
+			Textures.apply(lining, "OldBoards", { Enum.NormalId.Left, Enum.NormalId.Right }, Color3.fromRGB(226, 206, 184))
+		end
 		B.box(shell, "GableBand", Vector3.new(x - 0.3, 28, -30.5), Vector3.new(x + 0.3, 29, 30.5), C.Trim, M.Wood)
 	end
 	-- attic rafters

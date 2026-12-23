@@ -94,14 +94,14 @@ if not mask then
 	local function num(c)
 		return math.floor(c * 255 + 0.5)
 	end
-	-- (each part belongs to the root its WeldConstraint names)
+	-- (each part belongs to the root its Weld names)
 	for _, e in rig.Props do
 		pgroups[e.Name] = { E = e, Items = {} }
 	end
 	for _, p in model:GetChildren() do
 		local rootOf = p:GetAttribute("Prop") and p or nil
 		if p:GetAttribute("PropPart") then
-			local w = p:FindFirstChildOfClass("WeldConstraint")
+			local w = p:FindFirstChildOfClass("Weld")
 			rootOf = w and w.Part0
 		end
 		if rootOf then

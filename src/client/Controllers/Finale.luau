@@ -154,7 +154,7 @@ end
 function Finale.start()
 	local UI = ctx.UI
 	local inset = GuiService:GetGuiInset()
-	vignette = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(120, 0, 0), BackgroundTransparency = 0, Visible = false, ZIndex = 2, Parent = UI.Root })
+	vignette = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(120, 0, 0), BackgroundTransparency = 0, Visible = false, ZIndex = 2, Parent = UI.Edges })
 	UI.new("UIGradient", {
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.25, 1), NumberSequenceKeypoint.new(0.75, 1), NumberSequenceKeypoint.new(1, 0.55) }),
 		Parent = vignette,

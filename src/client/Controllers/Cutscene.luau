@@ -70,10 +70,10 @@ local function play(payload)
 	hudVisible(false)
 	cam.CameraType = Enum.CameraType.Scriptable
 	local oldFov = cam.FieldOfView
-	local top = UI.new("Frame", { Name = "CutTop", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30, Parent = UI.Top })
-	local bottom = UI.new("Frame", { Name = "CutBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30, Parent = UI.Top })
-	UI.tween(top, 0.6, { Size = UDim2.new(1, 0, 0.12, 0) })
-	UI.tween(bottom, 0.6, { Size = UDim2.new(1, 0, 0.14, 0) })
+	local top = UI.new("Frame", { Name = "CutTop", Position = UDim2.fromScale(-0.15, 0), Size = UDim2.new(1.3, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30, Parent = UI.Top })
+	local bottom = UI.new("Frame", { Name = "CutBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(-0.15, 1), Size = UDim2.new(1.3, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 30, Parent = UI.Top })
+	UI.tween(top, 0.6, { Size = UDim2.new(1.3, 0, 0.12, 0) })
+	UI.tween(bottom, 0.6, { Size = UDim2.new(1.3, 0, 0.14, 0) })
 	-- the lens: a shallow depth of field and a colder, harder grade
 	local dof = Instance.new("DepthOfFieldEffect")
 	dof.Name = "CutsceneDOF"

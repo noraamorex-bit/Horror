@@ -348,7 +348,8 @@ function Doors.intruderOpen(door, hurry: boolean?): number
 		end
 		return 0
 	end
-	local wait = 0.4
+	-- (v177: running after you he goes through a door, he doesn't stop at it)
+	local wait = hurry and 0.12 or 0.4
 	if door.Locked then
 		if door.LockType == "Deadbolt" or door.LockType == "Privacy" then
 			-- he picks privacy locks with a coin / knows the deadbolts; a short pause
@@ -367,7 +368,7 @@ function Doors.intruderOpen(door, hurry: boolean?): number
 			Doors.open(door, "Intruder", hurry)
 		end
 	end)
-	return wait + 0.3
+	return wait + (hurry and 0.16 or 0.3)
 end
 
 -- closed, or only ajar: anything that stands in his way through the doorway

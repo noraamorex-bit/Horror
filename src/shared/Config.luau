@@ -198,7 +198,7 @@ Config.Intruder = {
 	PursueSpeed = 12.5, -- (v149: 11.5 barely outpaced a walk; still well under your sprint 17)
 	-- (v128) just freed: after FreedGrace, neither run picks you for this much longer, and while anyone else
 	-- hasn't been caught yet they come first (v126-127: half the deaths came within 60 s of getting free)
-	FreedLeaveAlone = 45,
+	FreedLeaveAlone = 22, -- (v177: 45)
 	LastLifeLast = true,
 	GrabRange = 4.5,
 	FOV = 90, -- degrees
@@ -242,7 +242,7 @@ Config.Intruder = {
 	RetreatBlind = 4, -- ...ignoring everyone only this long; then whoever he sees close, he chases
 	RetreatBlindStun = 10, -- (pepper-sprayed: a longer head start)
 	CaptiveGrace = 45, -- and for this long ignores the basement (struggling, rescues): the rescue window
-	FreedGrace = 60, -- (v128: 40) just got free (yourself or a friend): he can't see, hear or grab you for this long
+	FreedGrace = 28, -- (v177, "He isn't even trying to catch me half the time": 60, most of a lone player's hunt; he comes for them again after FreedLeaveAlone) (v128: 40) just got free (yourself or a friend): he can't see, hear or grab you for this long
 	-- patrolling (nobody to sense): he sweeps the rooms you were last in, listening
 	PatrolSpeed = 9.5, -- (v125: 8.5)
 	PatrolPause = { 1.5, 3 },
@@ -395,18 +395,19 @@ Config.Attic = {
 	PlugHold = 1.2,
 	HeHearsAfter = 2.5, -- s after the booster's plugged in: the ladder creaks
 	ClimbDelay = 4, -- then he's up through the hatch
-	ClimbGap = 10, -- (v165) no second climb within this long of the last (he kept going up and down after whoever he re-aimed at)
+	ClimbGap = 3, -- (v177: 10 s of standing at the ladder; his runs pick someone on his own floor first anyway) (v165) no second climb within this long of the last (he kept going up and down after whoever he re-aimed at)
 	LadderUp = 3, -- (v158) up the ladder on his own (a chase after someone in the attic): the creak, then he's up 3 s later
 	LeaveAfter = 12, -- s with nobody left up there: he climbs back down (v165: 6, and a teleport; his chases bring him down first now)
 	-- (v155, the v154 logs: 906 drops, then 1,538 captures; only 158 plugged the booster in and 559 of those nights ended on Mrs.
 	-- Okafor's call instead) whoever's at the window when the call drops gets this long before he comes for them, to get to the
 	-- hatch; and while the booster's still out, Mrs. Okafor waits this much longer before she calls
-	DropGrace = 32,
+	DropGrace = 14, -- (v177: 32; he saw and heard nothing of them the whole time)
+	DropLeaveAlone = 14, -- (v177) and this much longer his runs go elsewhere, but he sees them if they walk into him
 	DropGraceHard = 8,
 	OkaforWait = 60,
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)
-	CampAfter = 18,
-	CampPending = 30, -- (while the booster still needs plugging in: time to find it)
+	CampAfter = 12, -- (v177: 18)
+	CampPending = 22, -- (v177: 30) -- (while the booster still needs plugging in: time to find it)
 	HideMarkers = 22, -- (v157) s the "!" stays on the attic's hiding spots after he's up the ladder
 }
 

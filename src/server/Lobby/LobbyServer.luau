@@ -22,6 +22,7 @@ pcall(function()
 end)
 
 local Kit = require(script.Parent.Parent.World.Kit)
+local Props = require(script.Parent.Parent.World.Props)
 local Cat = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Economy"))
 
 local LobbyServer = {}
@@ -435,12 +436,13 @@ local function build(root: Folder)
 		end)
 	end
 	-- two boards beside the queue circles (top 10, refreshed): nights survived, and fastest wins
-	-- (v172) turns: other lists this board shows by turns, { { heading, empty, which } }
-	local function leaderboard(name: string, at: Vector3, heading: string, empty: string, which: string?, turns: { { string } }?)
+	-- (facing: what it looks at; none: straight across the patio)
+	local function leaderboard(name: string, at: Vector3, heading: string, empty: string, which: string?, facing: Vector3?)
 		-- (the survivors' board is a little taller: the top 10, and a line about the secret ending)
-		local tall = which == nil
+		local endless = which == "Endless"
+		local tall = which == nil or endless
 		local h = tall and 8 or 7
-		local boardCF = CFrame.lookAt(ORIGIN + at, ORIGIN + V(0, at.Y, at.Z)) * CFrame.new(0, tall and 0.5 or 0, 0)
+		local boardCF = CFrame.lookAt(ORIGIN + at, ORIGIN + (facing or V(0, at.Y, at.Z))) * CFrame.new(0, tall and 0.5 or 0, 0)
 		for _, s in { -1, 1 } do
 			Kit.box(root, "BoardPost", boardCF * CFrame.new(s * 5.2, -3.3 - (tall and 0.5 or 0), 0.3), V(0.5, 7.4, 0.5), Color3.fromRGB(60, 44, 32), Kit.M.Wood, { CanCollide = true })
 		end
@@ -479,7 +481,7 @@ local function build(root: Folder)
 		l.Parent = lamp
 		-- (the survivors' board: one small line at the bottom about the secret ending)
 		local footer: TextLabel? = nil
-		if which == nil then
+		if tall then
 			local f = Instance.new("TextLabel")
 			f.AnchorPoint = Vector2.new(0, 1)
 			f.Position = UDim2.new(0, 24, 1, -8)
@@ -489,29 +491,20 @@ local function build(root: Folder)
 			f.TextSize = 18
 			f.TextColor3 = Color3.fromRGB(255, 120, 100)
 			f.TextXAlignment = Enum.TextXAlignment.Left
-			f.Text = "Secret ending: found by nobody yet"
-			f.Parent = gui
-			footer = f
+			if endless then
+				f.Name = "YourBest"
+				f.TextColor3 = Color3.fromRGB(255, 216, 130)
+				f.Text = "How long can you last?"
+				f.Parent = gui
+			else
+				f.Text = "Secret ending: found by nobody yet"
+				f.Parent = gui
+				footer = f
+			end
 		end
 		task.spawn(function()
-			local first = which
-			local shown = 0
-			local cached: { [string]: { any } } = {}
 			while sign.Parent do
-				if turns then
-					local n = shown % (#turns + 1)
-					local turn = n > 0 and turns[n] or { heading, empty, first :: string }
-					title.Text, body.Text, which = turn[1], turn[2], turn[3]
-				end
-				-- (a board with turns flips every 15 s but asks the store no more often than the others: 90 s)
-				local key = tostring(which)
-				local kept = cached[key]
-				if not kept or os.clock() - kept[1] >= 85 then
-					kept = { os.clock(), ctx.Stats and ctx.Stats.top(10, which) or {} }
-					cached[key] = kept
-				end
-				shown += 1
-				local top = kept[2]
+				local top = ctx.Stats and ctx.Stats.top(10, which) or {}
 				local found = footer and ctx.Stats and ctx.Stats.global and ctx.Stats.global("SecretFound")
 				if footer and found then
 					footer.Text = found > 0 and string.format("Secret ending: found by %d player%s", found, found == 1 and "" or "s") or "Secret ending: found by nobody yet"
@@ -525,20 +518,22 @@ local function build(root: Folder)
 					end
 					body.Text = table.concat(lines, "\n")
 				end
-				task.wait(turns and 15 or 90)
+				task.wait(90)
 			end
 		end)
 	end
 	leaderboard("SurvivorBoard", V(-39, 7, -13), "NIGHTS SURVIVED", "Survive a night to get on the board.", nil)
 	-- (v126: was FASTEST WINS; every win sat at the night's minimum length, so the board was a list of ties)
-	leaderboard("LevelBoard", V(-39, 7, 1), "TOP LEVELS", "Play a night to earn XP.", "Level",
-		{ { "LONGEST ENDLESS", "Nobody yet. Finish a night, then vote ENDLESS.", "Endless" } })
+	leaderboard("LevelBoard", V(-39, 7, 1), "TOP LEVELS", "Play a night to earn XP.", "Level")
+	-- (v177, the owner: "I don't see a most time survived leaderboard from endless": it only took turns on TOP LEVELS' sign, 15 s at a
+	-- time) a sign of its own on the front lawn, turned to where you come in; its last line is your own record (client LobbyHub)
+	leaderboard("EndlessBoard", V(28.5, 7, 6), "ENDLESS: LONGEST SURVIVED", "Nobody yet. Finish a night, then vote ENDLESS.", "Endless", V(4, 7, 19))
 	Kit.hydrant(root, CFrame.new(ORIGIN + V(-34, 0.75, 22.5)))
 	for i, t in { { -48, -50 }, { 58, -52 }, { -58, 2 }, { 62, 4 }, { -118, 8 }, { 118, 10 }, { -20, 70 }, { 40, 72 }, { -90, 72 } } do
 		if i % 3 == 0 then
 			Kit.pine(root, ORIGIN + V(t[1], 0.5, t[2]), 28, i)
 		else
-			Kit.tree(root, ORIGIN + V(t[1], 0.5, t[2]), 24, i)
+			Props.swap(Kit.tree(root, ORIGIN + V(t[1], 0.5, t[2]), 24, i))
 		end
 	end
 	-- beyond the walls: woods and more street lamps fading into the fog
@@ -553,7 +548,7 @@ local function build(root: Folder)
 		if rng:NextNumber() < 0.55 then
 			Kit.pine(root, ORIGIN + V(x, 0.5, z), rng:NextNumber(26, 40), i)
 		else
-			Kit.tree(root, ORIGIN + V(x, 0.5, z), rng:NextNumber(22, 30), i)
+			Props.swap(Kit.tree(root, ORIGIN + V(x, 0.5, z), rng:NextNumber(22, 30), i))
 		end
 	end
 	for x = -420, 420, 70 do

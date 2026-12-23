@@ -105,7 +105,9 @@ function AtticRun.onCallThrough(player: Player): boolean
 		for _, p in ctx.Util.activePlayers() do
 			local r = ctx.Util.getRoot(p)
 			if p == player or (here and r and (r.Position - here.Position).Magnitude < 14) then
-				ctx.Intruder.spare(p, grace)
+				-- (v177: 32 s of him seeing and hearing nothing was half of a lone player's hunt. Blind for the first part; after that
+				-- his runs still leave them be, but he sees them if they walk into him)
+				ctx.Intruder.spare(p, grace, workspace:GetAttribute("Difficulty") ~= "Hard" and (cfg().DropLeaveAlone or 0) or nil)
 			end
 		end
 	end
@@ -191,6 +193,20 @@ function AtticRun.downAgain()
 		state.HideUntil = nil
 		ctx.Objectives.dismiss("AtticHide")
 	end
+end
+
+-- (v177) how long whoever's up there has been there; his own runs (Intruder's runTarget) leave them be until they've had time to
+-- settle: longer while the booster still needs plugging in
+local upSince: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function campTime(): number
+	local need = AtticRun.pending() and (cfg().CampPending or 30) or (cfg().CampAfter or 18)
+	if workspace:GetAttribute("Difficulty") == "Hard" then
+		need = math.max(6, need * 0.6)
+	end
+	return need
+end
+function AtticRun.settling(p: Player): boolean
+	return AtticRun.enabled() and state ~= nil and os.clock() - ((upSince[p] or os.clock()) :: number) < campTime()
 end
 
 -- he heard the booster: up the ladder, through the hatch, into the attic after whoever's there
@@ -307,13 +323,13 @@ function AtticRun.start()
 			refresh()
 			local I = ctx.Intruder
 			local pos = I and I.position and I.position()
+			for _, p in everyone() do
+				upSince[p] = (inAttic(p) and (upSince[p] or os.clock()) or nil) :: any
+			end
 			-- (v155) camping in the attic
 			if AtticRun.enabled() and not state.HeUp and pos and ctx.Rooms.floorOf(pos) ~= "Attic" and I.isHunting and I.isHunting()
 				and CLIMB_FROM[I.getState and I.getState() or ""] and workspace:GetAttribute("AtticHatchOpen") and not ctx.Ending.isOver() then
-				local need = AtticRun.pending() and (cfg().CampPending or 30) or (cfg().CampAfter or 18)
-				if workspace:GetAttribute("Difficulty") == "Hard" then
-					need = math.max(6, need * 0.6)
-				end
+				local need = campTime()
 				local who = nil
 				for _, p in everyone() do
 					if inAttic(p) and not p:GetAttribute("Captured") and not p:GetAttribute("Dead") then
@@ -364,11 +380,10 @@ function AtticRun.start()
 						end
 					end
 				end
-				if open and not next(hidden) then
-					if I.adminHunt then
-						I.adminHunt(open)
-					end
-				elseif nextSpot and (next(hidden) or open == nil) then
+				if open then
+					-- (v177: whoever's out in the open first, hidden friends or not; and once he's after them, he's left to it)
+					I.goFor(open)
+				elseif nextSpot then
 					state.Searched[nextSpot] = true
 					I.inspectSpot(nextSpot)
 				end

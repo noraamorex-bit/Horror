@@ -82,9 +82,14 @@ local function idOf(uri)
 	return string.match(tostring(uri), "id=(%d+)") or string.match(tostring(uri), "rbxassetid://(%d+)")
 end
 local function weld(a, b)
-	local w = Instance.new("WeldConstraint")
+	-- (v177, the owner: "his hat is bugged into his face": these were WeldConstraints, and one made outside Studio is saved without its
+	-- offset, so in the live game every welded piece snapped onto its group's root: the hat into the skull, the lantern flat on its
+	-- base plate. A Weld carries its offset itself)
+	local w = Instance.new("Weld")
 	w.Part0 = a
 	w.Part1 = b
+	w.C0 = a.CFrame:ToObjectSpace(b.CFrame)
+	w.C1 = CFrame.new()
 	w.Parent = b
 end
 for _, p in pieces do
@@ -264,11 +269,177 @@ local WHITE = Color3.fromRGB(222, 217, 205)
 local collar = Instance.new("Part")
 collar.Name = "Collar"
 collar.Shape = Enum.PartType.Cylinder
-collar.Size = V(0.1, 0.205, 0.205)
+collar.Size = V(0.13, 0.21, 0.21)
 collar.Color = WHITE
 collar.Material = Enum.Material.SmoothPlastic
 group(collar, "Collar", "ValveBiped.Bip01_Neck1_3", CF(0, 2.985, 0.075) * ANG(-0.22, 0, math.pi / 2))
 
+-- (v177, the owner: "Make the designs even more sophisticated") a doll's painted hair, close to the skull, gathered at the nape into a
+-- short queue with a crimson bow, its two ribbon ends hanging loose (SkinPose lets them stream out behind him when he runs); the same
+-- crimson round the hat
+local HAIR = Color3.fromRGB(26, 20, 21)
+local CRIMSON = Color3.fromRGB(112, 20, 28)
+egg(head, "Hair", CF(h(0, -4, 66)) * ANG(0.2, 0, 0), h(158, 150, 122), HAIR, "SmoothPlastic")
+egg(head, "Hair", CF(h(0, 62, 34)) * ANG(0.12, 0, 0), h(184, 196, 196), HAIR, "SmoothPlastic")
+for _, q in { { 0, -22, 118, 92, 74, 52 }, { 0, -62, 138, 62, 74, 42 }, { 0, -104, 150, 50, 70, 36 }, { 0, -140, 154, 34, 48, 26 } } do
+	egg(head, "Queue", CF(h(q[1], q[2], q[3])) * ANG(-0.2, 0, 0), h(q[4], q[5], q[6]), HAIR, "SmoothPlastic")
+end
+for _, sx in { -1, 1 } do
+	egg(head, "Bow", CF(h(sx * 34, -38, 150)) * ANG(0.1, sx * 0.35, sx * 0.3), h(62, 34, 22), CRIMSON, "SmoothPlastic")
+end
+egg(head, "BowKnot", CF(h(0, -38, 156)), h(24, 26, 26), CRIMSON, "SmoothPlastic")
+-- (the hat's band: twelve flat lengths of silk round the crown)
+for i = 0, 15 do
+	local a, b = i * math.pi / 8, (i + 1) * math.pi / 8
+	local RX, RZ = 0.612 * HK, 0.69 * HK
+	local p0, p1 = V(math.cos(a) * RX, 0, math.sin(a) * RZ), V(math.cos(b) * RX, 0, math.sin(b) * RZ)
+	local band = piece(head, "HatBand", "Block", head.CFrame:ToObjectSpace(hat.CFrame) * CF(0, -0.075 * HK, 0) * along((p0 + p1) / 2, p1 - p0), V((p1 - p0).Magnitude * 1.04, 0.14 * HK, 0.012), CRIMSON, "Fabric")
+	band.CastShadow = false
+end
+-- the ribbon ends: they hang straight down from the bow
+local ribbon = Instance.new("Part")
+ribbon.Name = "Ribbon"
+ribbon.Size = V(0.034, 0.2, 0.007)
+ribbon.Color = CRIMSON
+ribbon.Material = Enum.Material.Fabric
+ribbon.CastShadow = false
+local bowAt = headAt * CF(h(0, -44, 164))
+group(ribbon, "Ribbon", HEAD, CF(bowAt.Position + V(-0.018, -0.1, 0.01)), true)
+ribbon:SetAttribute("Drop", 0.5)
+for _, q in { { 0, -0.19, 0.004, 0.06, 0.2 }, { 0.036, 0.01, 0.002, -0.04, 0.18 }, { 0.042, -0.155, 0.007, 0.05, 0.16 } } do
+	piece(ribbon, "RibbonEnd", "Block", CF(q[1], q[2], q[3]) * ANG(q[4], 0, q[1] == 0 and -0.04 or 0.05), V(0.034, q[5], 0.007), CRIMSON, "Fabric", { CastShadow = false })
+end
+
+-- his shirt front (white, starched, under the tie: he was one black shape in the dark), laid on the real surface of the suit
+-- { height, half its width, how far forward }, the soles on y = 0
+local LINEN = Color3.fromRGB(224, 219, 208)
+local SPINE4, SPINE1 = "ValveBiped.Bip01_Spine4_64", "ValveBiped.Bip01_Spine1_66"
+local ROWS = { { 2.94, 0.07, -0.108 }, { 2.905, 0.086, -0.131 }, { 2.87, 0.096, -0.141 }, { 2.835, 0.1, -0.151 }, { 2.80, 0.098, -0.161 },
+	{ 2.765, 0.092, -0.177 }, { 2.73, 0.084, -0.195 }, { 2.695, 0.076, -0.212 }, { 2.66, 0.067, -0.228 }, { 2.625, 0.058, -0.239 },
+	{ 2.59, 0.049, -0.247 }, { 2.555, 0.04, -0.253 }, { 2.52, 0.031, -0.257 }, { 2.485, 0.022, -0.261 } }
+-- (his chest bends in the bow and the run: each strip of cloth moves with the bones the suit under it does, by its own skin weights)
+local BONES = { N = "ValveBiped.Bip01_Neck1_3", S4 = SPINE4, S2 = "ValveBiped.Bip01_Spine2_65", S1 = SPINE1, S0 = "ValveBiped.Bip01_Spine_67", PE = "ValveBiped.Bip01_Pelvis_78" }
+local WEIGHTS = { { 2.95, N = 0.33, S4 = 0.67 }, { 2.9, N = 0.16, S4 = 0.84 }, { 2.85, S4 = 0.88, S2 = 0.12 }, { 2.78, S4 = 0.79, S2 = 0.21 }, { 2.65, S4 = 0.35, S2 = 0.62, S1 = 0.03 },
+	{ 2.55, S4 = 0.19, S2 = 0.58, S1 = 0.23 }, { 2.4, S2 = 0.39, S1 = 0.51, S0 = 0.1 }, { 2.3, S2 = 0.21, S1 = 0.52, S0 = 0.27 }, { 2.2, S1 = 0.37, S0 = 0.51, PE = 0.12 },
+	{ 2.05, S1 = 0.12, S0 = 0.36, PE = 0.52 }, { 1.9, S0 = 0.1, PE = 0.9 } }
+local function clothAt(y: number): string
+	local a, b, k = WEIGHTS[1], WEIGHTS[1], 0
+	for i = 1, #WEIGHTS - 1 do
+		if y <= WEIGHTS[i][1] and y >= WEIGHTS[i + 1][1] then
+			a, b = WEIGHTS[i], WEIGHTS[i + 1]
+			k = (a[1] - y) / (a[1] - b[1])
+		end
+	end
+	local out = {}
+	for _, key in { "N", "S4", "S2", "S1", "S0", "PE" } do
+		local w = (a[key] or 0) * (1 - k) + (b[key] or 0) * k
+		if w > 0.01 then
+			table.insert(out, BONES[key] .. "=" .. string.format("%.3f", w))
+		end
+	end
+	return table.concat(out, ";")
+end
+local cloths = 0
+local function onCloth(part: any, at: CFrame): any -- a new group lying on the suit at `at`
+	cloths += 1
+	group(part, "Cloth" .. cloths, SPINE4, at)
+	part:SetAttribute("Blend", clothAt(at.Position.Y))
+	return part
+end
+local function relOn(root: any, at: CFrame): CFrame -- (a frame in this asset's space, as that group's pieces want it)
+	return root.CFrame:Inverse() * (body.CFrame * toBody * at)
+end
+local function rowAt(y: number): (number, number) -- half width, forward
+	for i = 1, #ROWS - 1 do
+		local a, b = ROWS[i], ROWS[i + 1]
+		if y <= a[1] and y >= b[1] then
+			local k = (a[1] - y) / (a[1] - b[1])
+			return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
+		end
+	end
+	return ROWS[#ROWS][2], ROWS[#ROWS][3]
+end
+local top, strip = nil, nil
+for i = 0, 26 do
+	local y = 2.94 - i * 0.0175
+	local w, f = rowAt(y)
+	local _, f2 = rowAt(math.max(ROWS[#ROWS][1], y - 0.03))
+	local at = CF(-0.002, y, f - 0.0025) * ANG(math.atan2(f - f2, 0.03), 0, 0)
+	local size = V(w * 2, 0.0225, 0.004)
+	if i % 3 == 0 then
+		strip = Instance.new("Part")
+		strip.Name = "ShirtFront"
+		strip.Size = size
+		strip.Color = LINEN
+		strip.Material = Enum.Material.SmoothPlastic
+		strip.CastShadow = false
+		onCloth(strip, at)
+		top = top or strip
+	else
+		piece(strip, "ShirtFront", "Block", relOn(strip, at), size, LINEN, "SmoothPlastic", { CastShadow = false })
+	end
+	-- (v177: every third strip, a backing a little behind that runs under its neighbours, so nothing dark opens up between the strips when
+	-- he bends, and a piped edge down each side: the strips' ends stood out as a saw's teeth)
+	if i % 3 == 1 then
+		piece(strip, "ShirtBack", "Block", relOn(strip, at * CF(0, 0, 0.0035)), V(w * 2 - 0.012, 0.088, 0.003), LINEN, "SmoothPlastic", { CastShadow = false })
+		local yA, yB = math.min(2.94, y + 0.0275), math.max(ROWS[#ROWS][1], y - 0.0275)
+		local wA, fA = rowAt(yA)
+		local wB, fB = rowAt(yB)
+		for _, sx in { -1, 1 } do
+			local pa, pb = V(-0.002 + sx * (wA + 0.001), yA, fA - 0.0035), V(-0.002 + sx * (wB + 0.001), yB, fB - 0.0035)
+			piece(strip, "ShirtEdge", "Cylinder", relOn(strip, along((pa + pb) / 2, pa - pb)), V((pa - pb).Magnitude + 0.004, 0.009, 0.009), LINEN, "SmoothPlastic", { CastShadow = false })
+		end
+	end
+end
+local function seed(name: string, size: Vector3, color: Color3, mat: string, at: CFrame): any
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Shape = Enum.PartType.Ball
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material[mat]
+	p.CastShadow = false
+	return onCloth(p, at)
+end
+-- the wings of the collar, folded down either side of the knot
+for _, sx in { -1, 1 } do
+	piece(top, "CollarWing", "Block", relOn(top, CF(sx * 0.05, 2.878, -0.158) * ANG(0.36, -sx * 0.3, sx * 0.7)), V(0.034, 0.084, 0.006), LINEN, "SmoothPlastic", { CastShadow = false })
+end
+-- a garnet pin in the tie, set in gold
+local pin = seed("TiePinSet", V(0.021, 0.021, 0.021), GOLD, "Metal", CF(-0.004, 2.69, -0.235))
+piece(pin, "TiePin", "Ball", relOn(pin, CF(-0.004, 2.69, -0.243)), V(0.013, 0.013, 0.013), Color3.fromRGB(190, 26, 34), "Neon", { CastShadow = false })
+-- a dried rose on the left lapel
+local ROSE, ROSE2 = Color3.fromRGB(122, 22, 30), Color3.fromRGB(88, 14, 22)
+local lapel = CF(-0.165, 2.6, -0.247) * ANG(0.2, 0.35, 0)
+local rose = seed("RoseCup", V(0.034, 0.034, 0.034), ROSE2, "Fabric", lapel)
+egg(rose, "Rose", relOn(rose, lapel), V(0.062, 0.062, 0.045), ROSE2, "Fabric")
+for i = 0, 4 do
+	local a = i * math.pi * 2 / 5
+	egg(rose, "RosePetal", relOn(rose, lapel * CF(math.cos(a) * 0.021, math.sin(a) * 0.021, -0.006) * ANG(math.sin(a) * 0.5, -math.cos(a) * 0.5, a)), V(0.03, 0.042, 0.03), i % 2 == 0 and ROSE or ROSE2, "Fabric")
+end
+egg(rose, "RoseHeart", relOn(rose, lapel * CF(0, 0, -0.018)), V(0.026, 0.026, 0.022), ROSE, "Fabric")
+egg(rose, "RoseLeaf", relOn(rose, lapel * CF(0.026, -0.04, 0.004) * ANG(0, 0, 0.6)), V(0.024, 0.052, 0.01), Color3.fromRGB(46, 58, 38), "Fabric")
+egg(rose, "RoseLeaf", relOn(rose, lapel * CF(-0.022, -0.042, 0.004) * ANG(0, 0, -0.5)), V(0.022, 0.05, 0.01), Color3.fromRGB(52, 62, 40), "Fabric")
+
+-- the waistcoat: brass buttons, and a watch chain looped across to the pocket under his coat
+local waist = nil
+for i = 0, 4 do
+	local y = 2.336 - i * 0.106
+	local b = seed("Button", V(0.026, 0.026, 0.026), GOLD, "Metal", CF(-0.003, y, -0.276 - i * 0.003))
+	if i == 1 then
+		waist = b
+	end
+end
+local last = nil
+for i = 0, 9 do
+	local k = i / 9
+	-- (a hanging curve from the second button to the pocket on his right)
+	local q = V(0.112 * k, 2.23 - 0.075 * math.sin(math.pi * k) + 0.02 * k, -0.288 - 0.012 * math.sin(math.pi * k) - 0.02 * k)
+	if last then
+		piece(waist, "WatchChain", "Cylinder", relOn(waist, along((last + q) / 2, q - last)), V((q - last).Magnitude + 0.003, 0.0095, 0.0095), GOLD, "Metal", { CastShadow = false })
+	end
+	last = q
+end
 -- the lantern: brass, four panes, a candle
 local BRASS = Color3.fromRGB(150, 112, 52)
 local DARKBRASS = Color3.fromRGB(84, 62, 32)

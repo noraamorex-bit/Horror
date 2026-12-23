@@ -403,6 +403,8 @@ def report_nights(nights):
         print(f"  his navigation ({k} nights): per night wedged {tot['Wedged'] / k:.1f}, step-backs {tot['StepBack'] / k:.1f}, "
               f"slips {tot['Slip'] / k:.1f}, failed routes {tot['Fail'] / k:.1f}, routes {tot['Plans'] / k:.0f} "
               f"({tot['PlanMs'] / max(tot['Plans'], 1):.1f} ms each)")
+        if tot.get("Hop") or tot.get("Around"):
+            print(f"      v177+: hops off cut-off spots {tot.get('Hop', 0) / k:.1f}/night, own routes round the house {tot.get('Around', 0) / k:.1f}/night")
         where = {k: v for k, v in tot.most_common() if k.startswith("Fail") and "_" in k}
         if where:
             print(f"      failed routes by kind_where (v105+: Grid = no route on the survey, PF = PathfindingService): {where}")

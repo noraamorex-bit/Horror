@@ -20,6 +20,7 @@ local V
 local recs = {} -- static parts: arrays of numbers for speed
 local dyn = {} -- part records re-read every query (doors, characters)
 local BUCKET = 8
+local REACHED = tonumber(require("@lune/process").env.REACHED) or 1
 local buckets = {}
 local stamp = 0
 local seen = {}
@@ -371,7 +372,9 @@ function Sim.step(dt)
 			if w.Target then
 				w.Since += dt
 				local to = V(w.Target.X - p.X, 0, w.Target.Z - p.Z)
-				if to.Magnitude < 0.25 or w.Since > 8 then
+				-- (v177: MoveTo calls it reached about a stud short of the point, not on it. At 0.25 the sim never wedged where the
+				-- live game did, ~18 times a night)
+				if to.Magnitude < REACHED or w.Since > 8 then
 					w.Target = nil
 				else
 					local stepLen = math.min(speed * dt, to.Magnitude)

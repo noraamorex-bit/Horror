@@ -100,14 +100,14 @@ local function banner(gui: ScreenGui, text: string, seconds: number)
 end
 
 local function overlay(): ScreenGui
-	return ctx.UI.new("ScreenGui", {
+	return ctx.UI.fullscreen(ctx.UI.new("ScreenGui", {
 		Name = "Prank",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 60,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = ctx.UI.PlayerGui,
-	})
+	}))
 end
 
 -- his mask and hair, copied into a viewport: the Head part and what's on it (whatever's visible

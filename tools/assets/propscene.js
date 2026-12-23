@@ -57,12 +57,14 @@ window.addProps = async function (scene, stage, models, meshes, textures) {
     const bs = [bmx[0] - bmn[0], bmx[1] - bmn[1], bmx[2] - bmn[2]];
     const ps = [h.max[0] - h.min[0], h.max[1] - h.min[1], h.max[2] - h.min[2]];
     const r = [0, 1, 2].map(k => ps[k] / Math.max(bs[k], 0.01));
-    let s = h.entry.Fit === 'width' ? Math.min(r[0], r[1] * 1.25) : Math.min(r[0], r[1], r[2]);
+    let s = h.entry.Fit === 'width' ? Math.min(r[0], r[1] * 1.25) : h.entry.Fit === 'height' ? r[1] : Math.min(r[0], r[1], r[2]);
     if (h.name === 'Plate' || h.name === 'BrokenPlate') s = Math.max(r[0], r[2]);
     const hgt = bs[1] * s;
     const frame = cfm(h.frame);
     const cz = h.entry.Back ? h.max[2] - bs[2] * s / 2 : (h.min[2] + h.max[2]) / 2;
-    const at = new T.Vector3((h.min[0] + h.max[0]) / 2, h.min[1] + hgt / 2, cz).applyMatrix4(frame);
+    // (v177, Base: the trunk's place in the model's box, put on the placeholder's own spot)
+    const cx = h.entry.Base ? -h.entry.Base[0] * bs[0] * s : (h.min[0] + h.max[0]) / 2, cz2 = h.entry.Base ? -h.entry.Base[1] * bs[2] * s : cz;
+    const at = new T.Vector3(cx, h.min[1] + hgt / 2, cz2).applyMatrix4(frame);
     const frot = new T.Matrix4().extractRotation(frame);
     let M = new T.Matrix4().makeTranslation(at.x, at.y, at.z).multiply(frot).multiply(new T.Matrix4().makeScale(s, s, s)).multiply(new T.Matrix4().makeTranslation(-c1.x, -c1.y, -c1.z)).multiply(rot);
     // (v146, Stretch) then each axis scaled on its own to fill the placeholder's box exactly (World/Props stretch())

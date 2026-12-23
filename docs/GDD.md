@@ -1308,3 +1308,29 @@ with their coins). Roblox's own join window opens by itself as a night starts, o
 (not on ENDLESS or skip-to-the-blackout nights: he's seconds away there). A 👥 icon (lobby) and a "Join us" pill
 (result card) stay until they're in. Joining is always Roblox's own window (`PromptJoinAsync`); the server checks it
 (`GetGroupsAsync`, uncached) before the one-time 100 coins.
+
+## A hunter that reaches you (v177)
+The owner's screenshot: him standing at the top of the ladder doing nothing. What was wrong, and the rules now:
+- **Corners.** Roblox's `MoveTo` calls itself done about a stud short of its point, so at tight corners he stopped short, never counted the corner as
+  passed and "wedged" (~24 times a night live). He's now sent 1.6 studs past each corner (`Navigator._moveTo`, `PAST`). `navsim` stops short the same
+  way (env `REACHED`), so the harness shows this kind of bug.
+- **Cut-off spots.** The survey knows which floor pieces are the house's and the attic's (`NavGrid.onIsland`, `floorNear`). Standing on anything
+  else (a crate, a shelf, the car) he hops down to the nearest real floor on the way to you (`OnHop`, stat `Hop`), in sight, no teleport.
+- **Routes end on your side of the wall and on your floor** (`clearLine`'s end height, `snapSeen`).
+- **You, up on something.** If he can't stand where you are he comes as near as he can, looks up at you for 0.9 s, then pounces (`REACH`, `perched`,
+  `pounce`). No grab goes through a wall.
+- **The attic.** After the climb he goes straight for whoever's up there (`climbInto` then `goFor`); `ClimbGap` 3, `CampAfter` 12, `DropGrace` 14.
+- **Outside**, when PathfindingService has no answer he walks his own route round the house (`around`, stat `Around`).
+- Freed players are left alone 22 s, with a 28 s grace (`FreedLeaveAlone`, `FreedGrace`).
+- Checks: `navai_test catch <seed> <trials> [house|chase|attic|attic2|island|perch]` (does he get to a player there, how long, any wedge),
+  `navai_test safe` (is there a place he can't reach you). `NAVGRID_CACHE=<file>` keeps the survey between runs: delete it after changing the house.
+
+## The Lodger's dress, second fitting (v177)
+A top hat that sits on his head (it cut into his face), black hair tied back with a red ribbon that streams in a run, a starched shirt front, a
+garnet tie pin, a dried rose on the lapel, brass buttons and a watch chain. Costume parts hang on `Weld`s with an explicit C0, never
+WeldConstraints (those kept the pose the parts happened to be in). The shirt's strips follow the suit's own skin weights (`Blend`).
+
+## The house and the street, v177
+Woven rugs, a mosaic and an octagon-tile floor, bare boards and lined gables in the attic, a brick cellar, bare winter trees in the yard and the
+lobby, and the hole in the wall by the stairs closed. The lobby has its own **ENDLESS** board (longest survived) with your own best under it.
+

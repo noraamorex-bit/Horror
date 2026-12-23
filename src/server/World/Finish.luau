@@ -44,6 +44,9 @@ local PALETTE = {
 	Lily = { Wall = Color3.fromRGB(226, 182, 196), Paper = "Floral", Mat = "Fabric", Wainscot = WHITE, Panels = true, Curtain = Color3.fromRGB(250, 235, 240), Art = 2 },
 	UpperHall = { Wall = Color3.fromRGB(18, 58, 48), Paper = "Fans", Mat = "Plaster", Wainscot = IVORY, Panels = true, Trim = IVORY, Gilt = true, Curtain = Color3.fromRGB(26, 70, 56), Art = 3 },
 }
+-- (v177) the cellar: old brick, bare (no trim)
+PALETTE.Basement = { Wall = Color3.fromRGB(92, 70, 60), Paper = "Brick", Mat = "Plaster", Bare = true, Art = 0 }
+PALETTE.Boiler = { Wall = Color3.fromRGB(92, 70, 60), Paper = "Brick", Mat = "Plaster", Bare = true, Art = 0 }
 Finish.Palette = PALETTE
 
 local ART = require(script.Parent.Art).List
@@ -75,9 +78,6 @@ function Finish.build(ctx, root: Instance)
 	-- every finished wall line: floor, orientation, fixed coord, span, openings, face offset
 	local lines = {}
 	local function addLine(spec, exterior: boolean)
-		if spec.floor == "Basement" then
-			return
-		end
 		local alongX = spec.z1 == spec.z2
 		table.insert(lines, {
 			Floor = spec.floor,
@@ -90,7 +90,7 @@ function Finish.build(ctx, root: Instance)
 		})
 	end
 	for _, spec in L.ExteriorWalls do
-		if not spec.concrete and not spec.garage then
+		if not spec.garage then
 			addLine(spec, true)
 		end
 	end
@@ -251,6 +251,13 @@ function Finish.build(ctx, root: Instance)
 			table.insert(sides, { AlongX = true, Fixed = -0.4, A0 = 6, A1 = 12, Inward = -1, NoHoles = true })
 			table.insert(sides, { AlongX = true, Fixed = 22, A0 = 6, A1 = 12, Inward = 1, NoHoles = true })
 		end
+		-- (the boiler room stands in the cellar's corner: its outside walls are the cellar's)
+		if roomName == "Basement" then
+			sides[2].A0 = -20
+			sides[3].A1 = 10
+			table.insert(sides, { AlongX = true, Fixed = 10, A0 = -40, A1 = -19.7, Inward = -1, NoHoles = true })
+			table.insert(sides, { AlongX = false, Fixed = -20, A0 = 9.7, A1 = 30, Inward = 1, NoHoles = true })
+		end
 		local artLeft = pal.Art or 0
 		for _, side in sides do
 			side.Y0 = y0
@@ -262,7 +269,10 @@ function Finish.build(ctx, root: Instance)
 				if side.AlongX then
 					p0, p1, a0, a1 = h[3], h[4], h[1], h[2]
 				end
-				if side.Fixed > p0 - 0.8 and side.Fixed < p1 + 0.8 then
+				-- (v177: only a hole on this side of the wall. The stairs behind the wall used to take the tiles and panels off
+				-- the bathrooms', the bedrooms' and the den's walls too: bare plaster strips)
+				local within = side.Inward > 0 and p1 > side.Fixed + 0.8 or side.Inward < 0 and p0 < side.Fixed - 0.8
+				if within and side.Fixed > p0 - 0.8 and side.Fixed < p1 + 0.8 then
 					table.insert(side.Holes, { a0, a1 })
 				end
 			end
@@ -280,9 +290,12 @@ function Finish.build(ctx, root: Instance)
 			-- paint / wallpaper
 			-- paint, or wallpaper tinted to the room's colour
 			-- (the fans carry their own emerald and gold; the ivory damask takes the room's colour whole)
-			local tone = pal.Paper == "Fans" and Color3.fromRGB(235, 235, 235) or pal.Wall:Lerp(Color3.new(1, 1, 1), pal.Paper == "Ivory" and 0.2 or 0.45)
+			local tone = pal.Paper == "Fans" and Color3.fromRGB(235, 235, 235) or pal.Paper == "Brick" and Color3.fromRGB(214, 206, 198) or pal.Wall:Lerp(Color3.new(1, 1, 1), pal.Paper == "Ivory" and 0.2 or 0.45)
 			local paper = pal.Paper and { Key = pal.Paper, Color = tone, Transparency = pal.Paper == "Damask" and 0.1 or 0 } or nil
 			band(side, y0, y0 + 13, 0.06, 0, pal.Wall, MATS[pal.Mat] or MATS.Plaster, "Paint", nil, paper)
+			if pal.Bare then
+				continue
+			end
 			-- wainscoting + chair rail (tiled in the bathrooms)
 			local trim = pal.Trim or WHITE
 			if pal.Wainscot then

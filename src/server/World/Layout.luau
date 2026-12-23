@@ -162,18 +162,18 @@ Layout.InteriorWalls = {
 Layout.FloorFinish = {
 	Ground = {
 		{ -40, -8, -30, 2, "Oak", "Planks", "WoodDark" }, -- living
-		{ -40, -8, 2, 30, "Tile", "Tile", "Marble" }, -- kitchen
+		{ -40, -8, 2, 30, "Tile", "Tile", "Mosaic" }, -- kitchen
 		{ 12, 40, -30, -10, "Walnut", "Planks", "Parquet" }, -- office
 		{ 12, 22, -10, 4, "Tile", "Tile", "Checker" }, -- bath
-		{ 22, 40, -10, 4, "Tile", "Tile", "Marble" }, -- mudroom
+		{ 22, 40, -10, 4, "Tile", "Tile", "Mosaic" }, -- mudroom
 		{ 12, 40, 4, 30, "Carpet", "Carpet", "Carpet" }, -- den
 	},
 	Upstairs = {
 		{ -40, -8, -30, 0, "Carpet", "Carpet", "Carpet" },
-		{ -40, -8, 0, 12, "Tile", "Tile", "TileWhite" },
+		{ -40, -8, 0, 12, "Tile", "Tile", "Octagon" },
 		{ -40, -8, 12, 30, "BlueCarpet", "Carpet", "Carpet" },
 		{ 12, 40, -30, -6, "Carpet", "Carpet", "Carpet" },
-		{ 12, 40, -6, 8, "Tile", "Tile", "TileWhite" },
+		{ 12, 40, -6, 8, "Tile", "Tile", "Octagon" },
 		{ 12, 40, 8, 30, "Carpet", "Carpet", "Carpet" },
 	},
 }

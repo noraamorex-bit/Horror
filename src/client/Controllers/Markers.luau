@@ -168,6 +168,18 @@ function Markers.start()
 			if show then
 				local d = (cam.CFrame.Position - m.Base).Magnitude
 				m.Gui.StudsOffset = Vector3.new(0, 1.6 + math.sin(t * 3 + m.Phase) * 0.25, 0)
+				-- (v177: it sat under your own thoughts at the bottom of the screen) lifted clear of them while they're up
+				local lift = 0
+				local stack: any = ctx.UI.Subtitles
+				if stack and stack.AbsoluteSize.Y > 4 then
+					local sp, on = cam:WorldToScreenPoint(m.Base + Vector3.new(0, 1.6, 0))
+					local h = m.Gui.Size.Y.Offset
+					local top, left = stack.AbsolutePosition.Y, stack.AbsolutePosition.X
+					if on and sp.X > left - 20 and sp.X < left + stack.AbsoluteSize.X + 20 and sp.Y + h / 2 > top - 6 and sp.Y - h / 2 < top + stack.AbsoluteSize.Y then
+						lift = (sp.Y + h / 2 - (top - 6)) / math.max(1, h)
+					end
+				end
+				m.Gui.SizeOffset = Vector2.new(0, lift)
 				m.Dist.Text = d > 8 and (math.floor(d) .. "m") or ""
 				-- fade out when you're right on top of it, so it never hides what you're looking at
 				local near = math.clamp((d - 4) / 6, 0.25, 1)

@@ -26,6 +26,7 @@ local TIPS = {
 local function teleportScreen(): ScreenGui
 	local UI = ctx.UI
 	local gui = UI.new("ScreenGui", { Name = "HomeAloneTeleport", IgnoreGuiInset = true, DisplayOrder = 100 })
+	UI.fullscreen(gui)
 	local bg = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 8), Parent = gui })
 	UI.label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.13), Text = "14 Alder Lane", Font = UI.Font.Title, TextScaled = true, Parent = bg })
 	UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.505), Size = UDim2.new(0, 60, 0, 3), BackgroundColor3 = UI.Color.Blood, Parent = bg })
@@ -263,6 +264,21 @@ function LobbyHub.start()
 		task.delay(1, thirdPerson)
 	end)
 	task.delay(2, thirdPerson)
+	-- (v177) your own record on the bottom line of the ENDLESS sign: you see it even when you're not in the top 10
+	task.spawn(function()
+		local lobby = workspace:WaitForChild("Lobby", 30)
+		local sign = lobby and lobby:WaitForChild("EndlessBoard", 30)
+		local line: any = sign and sign:WaitForChild("SurfaceGui", 10) and (sign :: any).SurfaceGui:WaitForChild("YourBest", 10)
+		if not line then
+			return
+		end
+		local function show()
+			local best = tonumber(lp:GetAttribute("StatEndless")) or 0
+			line.Text = best > 0 and string.format("Your best: %d:%02d", best // 60, best % 60) or "You: no run yet. How long can you last?"
+		end
+		show()
+		lp:GetAttributeChangedSignal("StatEndless"):Connect(show)
+	end)
 	local inset = GuiService:GetGuiInset()
 	local player = lp
 	-- (v138, the owner: "heavily rework the UI... particularly lobby") everything on the left in one

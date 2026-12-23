@@ -280,7 +280,8 @@ function MobileControls.clusterTop(): number
 	for _, entry in buttons do
 		local b = entry.Button
 		if b and b.Visible and b.AbsoluteSize.Y > 0 then
-			top = math.min(top, b.AbsolutePosition.Y)
+			-- (v177: from the top of the screen, not from under the top bar)
+			top = math.min(top, b.AbsolutePosition.Y - (gui and gui.AbsolutePosition.Y or 0))
 		end
 	end
 	local anchor, size = jumpAnchor()

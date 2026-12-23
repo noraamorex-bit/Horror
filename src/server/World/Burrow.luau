@@ -288,7 +288,7 @@ function Burrow.build(ctx, parent: Instance)
 	---------------------------------------------------------------------------
 	local TC = V(-27, Y, 17)
 	R.TableCenter = TC + V(0, 3.8, 0)
-	Kit.rug(f, CF(TC.X, Y, TC.Z), 18, 9, Color3.fromRGB(96, 40, 36))
+	Kit.rug(f, CF(TC.X, Y, TC.Z), 18, 9, Color3.fromRGB(96, 40, 36), nil, "Garnet")
 	Kit.diningTable(f, CF(TC.X, Y, TC.Z), 14, 4.6, Color3.fromRGB(110, 76, 50))
 	local tableTop = Y + 3.8
 	-- four places for the kids, and his at the head

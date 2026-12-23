@@ -157,6 +157,12 @@ local function showCard(opts)
 	card = screen
 	UI.modal(screen)
 	UI.tween(screen, 0.8, { BackgroundTransparency = 0.12 })
+	-- (v177: and beside a notch, where the card itself doesn't go)
+	for _, sx in { -1, 1 } do
+		local side = UI.new("Frame", { Name = "Side", AnchorPoint = Vector2.new(sx < 0 and 1 or 0, 0.5), Position = UDim2.fromScale(sx < 0 and 0 or 1, 0.5), Size = UDim2.fromScale(0.15, 1.3),
+			BackgroundColor3 = Color3.fromRGB(4, 4, 6), BackgroundTransparency = 1, Parent = screen })
+		UI.tween(side, 0.8, { BackgroundTransparency = 0.12 })
+	end
 	-- a soft glow behind the headline, red or green
 	local accent = opts.Good and GOOD or BAD
 	local glow = UI.new("Frame", {
@@ -621,8 +627,8 @@ Ending._showCard = function(opts) return showCard(opts) end -- (tests, ui_dump)
 
 local function letterbox(): (Frame, Frame, TextLabel)
 	local UI = ctx.UI
-	local top = UI.new("Frame", { Name = "BarTop", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = UI.Top })
-	local bottom = UI.new("Frame", { Name = "BarBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = UI.Top })
+	local top = UI.new("Frame", { Name = "BarTop", Position = UDim2.fromScale(-0.15, 0), Size = UDim2.new(1.3, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = UI.Top })
+	local bottom = UI.new("Frame", { Name = "BarBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(-0.15, 1), Size = UDim2.new(1.3, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = UI.Top })
 	local sub = UI.label({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -633,8 +639,8 @@ local function letterbox(): (Frame, Frame, TextLabel)
 		TextTransparency = 1,
 		Parent = bottom,
 	})
-	UI.tween(top, 0.8, { Size = UDim2.new(1, 0, 0.12, 0) })
-	UI.tween(bottom, 0.8, { Size = UDim2.new(1, 0, 0.14, 0) })
+	UI.tween(top, 0.8, { Size = UDim2.new(1.3, 0, 0.12, 0) })
+	UI.tween(bottom, 0.8, { Size = UDim2.new(1.3, 0, 0.14, 0) })
 	return top, bottom, sub
 end
 
@@ -709,8 +715,8 @@ local function playCutscene(payload)
 	end
 	skip:Destroy()
 	task.wait(skipped and 0 or 0.3)
-	UI.tween(top, 0.5, { Size = UDim2.new(1, 0, 0, 0) })
-	UI.tween(bottom, 0.5, { Size = UDim2.new(1, 0, 0, 0) })
+	UI.tween(top, 0.5, { Size = UDim2.new(1.3, 0, 0, 0) })
+	UI.tween(bottom, 0.5, { Size = UDim2.new(1.3, 0, 0, 0) })
 	UI.tween(sub, 0.4, { TextTransparency = 1 })
 	task.delay(0.6, function()
 		top:Destroy()

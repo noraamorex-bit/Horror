@@ -4,7 +4,7 @@
 
 		Festive.dress(model)   the model is assets/Creature's (Rig.skin, or tools/creature/skin_frames for the reels)
 
-	Every piece is a rigid prop part like the rest (attribute PropPart, a WeldConstraint to its group's root), so the client moves it
+	Every piece is a rigid prop part like the rest (attribute PropPart, a Weld to its group's root), so the client moves it
 	with the hat and the lantern without knowing it's there.
 ]]
 
@@ -42,9 +42,10 @@ local function piece(root: any, name: string, cf: CFrame, size: Vector3, color: 
 	end
 	p:SetAttribute("PropPart", root:GetAttribute("Prop"))
 	p.Parent = root.Parent
-	local w = Instance.new("WeldConstraint")
+	local w = Instance.new("Weld")
 	w.Part0 = root
 	w.Part1 = p
+	w.C0 = root.CFrame:ToObjectSpace(p.CFrame)
 	w.Parent = p
 	return p
 end

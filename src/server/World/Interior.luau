@@ -205,7 +205,7 @@ function Interior.build(ctx, root: Instance, refs)
 	local furn: { [string]: Model } = {} -- (sofas and chairs their throws and cushions go into)
 	local living = folder("Living")
 	local SOFA = Color3.fromRGB(92, 102, 96)
-	Kit.rug(living, F(-24, G, -21, NZ), 15, 11, Color3.fromRGB(122, 58, 50), Color3.fromRGB(196, 166, 124))
+	Kit.rug(living, F(-24, G, -21, NZ), 15, 11, Color3.fromRGB(122, 58, 50), Color3.fromRGB(196, 166, 124), "Emerald")
 	-- (the throws and cushions below go inside these models: if Props swaps a sofa for a Creator
 	-- Store one, its dressing goes with it instead of floating over a different shape)
 	furn.LivingSofa = Kit.sofa(living, F(-24, G, -15.5, NZ), 10, SOFA, Color3.fromRGB(196, 156, 92))
@@ -699,7 +699,7 @@ function Interior.build(ctx, root: Instance, refs)
 
 	-- dining table with four chairs, place settings and flowers
 	-- a warm rug under the dining table takes the chill off the tile
-	Kit.rug(kitchen, F(-15, G, 17.5, PX), 12, 9, Color3.fromRGB(140, 62, 48), Color3.fromRGB(206, 176, 128))
+	Kit.rug(kitchen, F(-15, G, 17.5, PX), 12, 9, Color3.fromRGB(140, 62, 48), Color3.fromRGB(206, 176, 128), "Faded")
 	local diningTable, tableH = Kit.diningTable(kitchen, F(-15, G, 17.5, PX), 9, 6, WOOD_MID)
 	for _, z in { 15.4, 19.6 } do
 		Kit.chair(kitchen, F(-19.4, G, z, PX), WOOD_MID, Color3.fromRGB(150, 60, 50)):SetAttribute("PropKey", "DiningChair")
@@ -917,7 +917,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- HALLWAY / FOYER
 	---------------------------------------------------------------------------
 	local hall = folder("Hallway")
-	Kit.rug(hall, F(2, G, -18, NZ), 5, 18, Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120))
+	Kit.rug(hall, F(2, G, -18, NZ), 5, 18, Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120), "Runner")
 	Kit.bench(hall, F(10.3, G, -26.6, NX), 5, WOOD_MID, Color3.fromRGB(122, 60, 50))
 	for i, col in { Color3.fromRGB(40, 40, 46), Color3.fromRGB(120, 60, 40), Color3.fromRGB(200, 200, 205) } do
 		Kit.shoe(hall, F(8.8, G, -28.6 + i * 1.3, NX), col)
@@ -943,7 +943,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- OFFICE (key-locked)
 	---------------------------------------------------------------------------
 	local office = folder("Office")
-	Kit.rug(office, F(26, G, -20, NZ), 16, 12, Color3.fromRGB(58, 68, 92), Color3.fromRGB(172, 150, 110))
+	Kit.rug(office, F(26, G, -20, NZ), 16, 12, Color3.fromRGB(58, 68, 92), Color3.fromRGB(172, 150, 110), "Midnight")
 	local officeDesk, deskH = Kit.desk(office, F(32, G, -21.5, PX), 6.8, 3.4, WOOD_DARK)
 	Kit.officeChair(office, F(35.2, G, -21.5, NX), Color3.fromRGB(46, 40, 38)):SetAttribute("PropKey", "DadChair")
 	Kit.monitor(office, F(31.0, G + deskH, -21.8, PX), 2.8, 1.8)
@@ -978,7 +978,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- BACK HALL (front hall -> mudroom -> garage)
 	---------------------------------------------------------------------------
 	local mudHall = folder("MudHall")
-	Kit.rug(mudHall, F(18, G, -7, PX), 7, 3, Color3.fromRGB(96, 80, 64))
+	Kit.rug(mudHall, F(18, G, -7, PX), 7, 3, Color3.fromRGB(96, 80, 64), nil, "Garnet")
 
 	---------------------------------------------------------------------------
 	-- MUDROOM
@@ -1013,7 +1013,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- DEN
 	---------------------------------------------------------------------------
 	local den = folder("Den")
-	Kit.rug(den, F(21.5, G, 13, NZ), 16, 13, Color3.fromRGB(60, 72, 64), Color3.fromRGB(170, 150, 110))
+	Kit.rug(den, F(21.5, G, 13, NZ), 16, 13, Color3.fromRGB(60, 72, 64), Color3.fromRGB(170, 150, 110), "Medallion")
 	furn.DenSofa = Kit.sofa(den, F(21.5, G, 17.5, NZ), 10, Color3.fromRGB(110, 86, 64), Color3.fromRGB(60, 90, 70))
 	furn.DenSofa:SetAttribute("PropKey", "DenSofa")
 	seats(den, F(21.5, G, 17.5, NZ), 10, "Sofa")
@@ -1252,7 +1252,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- MASTER BEDROOM + BATH
 	---------------------------------------------------------------------------
 	local master = folder("Master")
-	Kit.rug(master, F(-30, U, -14.5, PX), 12, 16, Color3.fromRGB(150, 140, 120))
+	Kit.rug(master, F(-30, U, -14.5, PX), 12, 16, Color3.fromRGB(150, 140, 120), nil, "Ivory")
 	local _, masterBedCF = bed(master, "Under the master bed", -39.15, -18.25, -30.15, -10.75, U, Color3.fromRGB(62, 76, 110), PX, NX, "Master", WOOD_DARK)
 	Kit.bedThrow(master, masterBedCF, 7.5, 9, Color3.fromRGB(196, 170, 130), Color3.fromRGB(140, 60, 50))
 	for i, z in { -20.1, -8.9 } do
@@ -1318,7 +1318,7 @@ function Interior.build(ctx, root: Instance, refs)
 	---------------------------------------------------------------------------
 	local uhall = folder("UpperHall")
 	wardrobe(uhall, "Linen wardrobe", 9.2, -8.5, 11.35, -3.5, U, NX, "UpperHall", WHITE_WOOD)
-	Kit.rug(uhall, F(3, U, -18, NZ), 5, 18, Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120))
+	Kit.rug(uhall, F(3, U, -18, NZ), 5, 18, Color3.fromRGB(112, 50, 46), Color3.fromRGB(204, 172, 120), "Runner")
 	local _, htH = Kit.consoleTable(uhall, F(10.6, U, -25, NX), 4, 1.4, WOOD_DARK)
 	Kit.plant(uhall, F(10.25, U + htH, -25.9, NX), 0.9, "leafy", Color3.fromRGB(240, 240, 236))
 	Kit.photoFrame(uhall, F(10.8, U + htH, -24.1, NX), 0.8, 0.6, WOOD_DARK, 41)
@@ -1344,7 +1344,7 @@ function Interior.build(ctx, root: Instance, refs)
 	-- GUEST ROOM
 	---------------------------------------------------------------------------
 	local guest = folder("Guest")
-	Kit.rug(guest, F(21, U, -17, NZ), 11, 8, Color3.fromRGB(150, 120, 90))
+	Kit.rug(guest, F(21, U, -17, NZ), 11, 8, Color3.fromRGB(150, 120, 90), nil, "Rose")
 	local _, guestBedCF = bed(guest, "Under the guest bed", 14.1, -29.15, 20.6, -21.6, U, Color3.fromRGB(150, 130, 100), PZ, NZ, "Guest", WOOD_LIGHT)
 	Kit.bedThrow(guest, guestBedCF, 6.5, 7.55, Color3.fromRGB(110, 130, 110), Color3.fromRGB(230, 220, 200))
 	local _, gd = Kit.nightstand(guest, F(21.8, U, -28.1, PZ), WOOD_LIGHT)
@@ -1550,7 +1550,7 @@ function Interior.build(ctx, root: Instance, refs)
 			Kit.vcyl(base0, "PullCord", CF(p + V(0.15, -3.1, 0)), 2.6, 0.03, Color3.fromRGB(230, 226, 214), KM.Fabric)
 		end
 		-- the old rec-room corner: rug, a crate with an old TV, the couch facing it
-		Kit.rug(base0, F(-8, BS, -9.5, NZ), 10, 7, Color3.fromRGB(96, 70, 56), Color3.fromRGB(150, 120, 80))
+		Kit.rug(base0, F(-8, BS, -9.5, NZ), 10, 7, Color3.fromRGB(96, 70, 56), Color3.fromRGB(150, 120, 80), "Garnet")
 		Kit.cardboardBox(base0, F(-8, BS, -14.2, PZ), V(3.4, 2.2, 2.2), Color3.fromRGB(120, 96, 70))
 		Kit.box(base0, "OldTV", CF(-8, BS + 3.4, -14.2), V(3, 2.4, 2.2), Color3.fromRGB(40, 38, 36), KM.Plastic)
 		Kit.box(base0, "OldTVScreen", CF(-8, BS + 3.45, -13.08), V(2.3, 1.7, 0.05), Color3.fromRGB(20, 26, 24), KM.Glass, { Reflectance = 0.15 })

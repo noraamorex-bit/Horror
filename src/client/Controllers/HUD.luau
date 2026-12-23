@@ -843,11 +843,18 @@ local function update()
 		if UI.isTouch() and ctx.MobileControls and ctx.MobileControls.clusterTop then
 			-- (between the objective panel's bottom and the touch buttons: as many rows as fit, the rest in more columns)
 			local bottom = (ctx.MobileControls.clusterTop() - 10) / s
-			local objBottom = objPanel.Visible and (objPanel.AbsolutePosition.Y + objPanel.AbsoluteSize.Y) / s + 8 or (insetY + 52) / s
-			local fit = math.max(1, math.floor((bottom - objBottom + TILE_GAP) / (TILE_H + TILE_GAP)))
+			-- (v177, the owner's screenshot: the tile touching the objective. AbsolutePosition counts from under Roblox's top bar, ours
+			-- from the top of the screen: measured from our own root now)
+			local objBottom = objPanel.Visible and (objPanel.AbsolutePosition.Y - root.AbsolutePosition.Y + objPanel.AbsoluteSize.Y) / s + 10 or (insetY + 52) / s
+			local room = math.floor((bottom - objBottom + TILE_GAP) / (TILE_H + TILE_GAP))
+			local fit = math.max(1, room)
 			rows = math.min(fit, math.max(1, n))
 			cols = math.max(1, math.ceil(n / rows))
 			offers.Position = UDim2.new(1, -12, 0, bottom)
+			if room < 1 and n > 0 and objPanel.Visible then
+				-- (no room for even one between them: beside the objective instead)
+				offers.Position = UDim2.new(1, -18 - math.floor(objPanel.AbsoluteSize.X / s) - 8, 0, (insetY + 52) / s + TILE_H + TILE_GAP)
+			end
 		else
 			offers.Position = UDim2.new(1, -18, 1, -24)
 		end
