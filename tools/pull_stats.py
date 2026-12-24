@@ -271,6 +271,13 @@ def report_nights(nights):
         glared = sum((r[2].get("Glared") or 0) for r in group)
         if glared:
             print(f"      stared down before a run (v148): {glared / n:.2f}/player")
+        # (v182) doors slammed on him: how often it was offered, how often they did it, and what happened in the next 60 s
+        slams = [(r, ev) for r in group for ev in r[2].get("Ev") or [] if ev[1] == "Slam"]
+        asked = sum((r[2].get("SlamAsk") or 0) for r in group)
+        if asked:
+            after = sum(1 for r, ev in slams if any(e[1] in ("Cap", "Dead") and 0 <= e[0] - ev[0] <= 60 for e in r[2].get("Ev") or []))
+            who = len({id(r) for r, _ in slams})
+            print(f"      SLAM offered {asked / n:.2f}/player, slammed {len(slams) / n:.2f} (players who did {pct(who, n)}), caught within 60 s of one: {pct(after, len(slams)) if slams else '-'}")
         # (v147) peeking out of hiding spots, and how often he caught someone at it
         peeks = sum((r[2].get("Peeks") or 0) for r in group)
         if peeks:

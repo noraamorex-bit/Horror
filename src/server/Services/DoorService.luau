@@ -43,9 +43,29 @@ function Doors.init(c)
 	ctx = c
 end
 
+local function slamCfg()
+	return ctx.Config.Slam or {}
+end
+
 function Doors.reset()
 	byId = {}
 	list = {}
+end
+
+-- (v182) who could slam a door on him right now: "SlamDoor" (the client's SLAM button)
+function Doors.start()
+	ctx.Remotes.SlamDoor.OnServerEvent:Connect(function(player)
+		Doors.slam(player)
+	end)
+	game:GetService("Players").PlayerRemoving:Connect(function(p)
+		Doors._forget(p)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.12)
+			Doors._offer()
+		end
+	end)
 end
 
 local function doorCFrame(door, angle: number): CFrame
@@ -242,6 +262,7 @@ function Doors.open(door, byWho: string?, fast: boolean?, by: Player?)
 		return
 	end
 	door.IsOpen = true
+	door.Brace = nil
 	tweenTo(door, door.OpenAngle, fast and 0.35 or 0.9)
 	updatePrompts(door)
 	local kind = byWho == "Player" and "Door" or "Intruder"
@@ -260,6 +281,11 @@ function Doors.close(door, player: Player?)
 	if not door.IsOpen then
 		return
 	end
+	-- (v182) shutting it on him with its prompt is a slam too
+	if player and Doors.slamFor(player, 0) == door then
+		Doors.slam(player)
+		return
+	end
 	door.IsOpen = false
 	tweenTo(door, 0, 0.8)
 	updatePrompts(door)
@@ -274,6 +300,151 @@ function Doors.slamShut(door)
 	updatePrompts(door)
 	ctx.Audio.playAt("DoorSlam", door.Position, { Volume = 1, CaptionText = "[The door is YANKED shut]" })
 	ctx.Noise.emit(door.Position, ctx.Config.Noise.DoorSlam, "Intruder")
+end
+
+--[[
+	SLAM THE DOOR (v182; v180-181 logs: 545 of 600 players who reached the dark were caught, nearly all of them out in the open, half died:
+	there was no answer to being chased but a longer sprint, and a shut door held him 0.12 s).
+
+	He's after someone, you've just run through an open doorway and he's still on the other side of it: the client offers SLAM (player
+	attribute "SlamDoor"). It bangs shut in his face and holds him Config.Slam.Hold seconds from the moment he gets to it. He's a gentleman:
+	he knocks, three times. A silence. Then the door jumps in its frame, twice, and bursts in. That's your time to hide or get away.
+	The same door can't be slammed again for `Again` seconds (its latch is gone). A shut door nobody slammed is still nothing to him.
+]]
+local offered = {} -- player -> { Door, At }: what they were last offered (a tap a moment late still counts)
+
+local function hold(): number
+	local C = slamCfg()
+	if workspace:GetAttribute("Nightmare") then
+		return C.HoldNightmare or 1.6
+	elseif workspace:GetAttribute("Difficulty") == "Hard" then
+		return C.HoldHard or 2.4
+	end
+	return C.Hold or 3.4
+end
+
+-- how far through the doorway someone is: along the door's normal, and sideways from its middle
+local function through(door, at: Vector3): (number, number)
+	local off = at - door.Position
+	if door.Axis == "X" then
+		return off.Z, math.abs(off.X)
+	end
+	return off.X, math.abs(off.Z)
+end
+
+-- the open door this player could slam on him right now (slack: studs of forgiveness for a late tap)
+function Doors.slamFor(player: Player, slack: number?)
+	local C = slamCfg()
+	local I = ctx.Intruder
+	if C.Enabled == false or not (I and I.isHunting and I.isHunting()) then
+		return nil
+	end
+	local st = I.getState()
+	local him = (st == "Chase" or st == "Charge" or st == "Glare") and I.position() or nil
+	local root = ctx.Util.getRoot(player)
+	if not him or not root or player:GetAttribute("InGame") ~= true or player:GetAttribute("Captured") or player:GetAttribute("Dead")
+		or player:GetAttribute("Hiding") or player:GetAttribute("Escaped") or player:GetAttribute("Monster") then
+		return nil
+	end
+	local more = slack or 0
+	local best, bestD = nil, (C.Reach or 9) + more
+	for _, door in list do
+		if door.IsOpen and not door.Exterior and (door.Target or door.Angle) > door.OpenAngle * 0.5
+			and os.clock() - (door.SlamAt or -1e9) > (C.Again or 20) then
+			local mine, side = through(door, root.Position)
+			local his = through(door, him)
+			local d = (root.Position - door.Position).Magnitude
+			if d < bestD and side < (C.Side or 6) + more and math.abs(mine) >= (C.Clear or 1.4) - more * 0.3
+				and mine * his < 0 and math.abs(root.Position.Y - door.Position.Y) < 5
+				and math.abs(him.Y - door.Position.Y) < 9 and (him - door.Position).Magnitude < (C.HimWithin or 45)
+				and Vector3.new(him.X - door.Position.X, 0, him.Z - door.Position.Z).Magnitude > (C.TooLate or 3.6) - more * 0.6 then
+				best, bestD = door, d
+			end
+		end
+	end
+	return best
+end
+
+local function shakeNear(at: Vector3, amount: number, time: number)
+	for _, p in ctx.Util.activePlayers() do
+		local r = ctx.Util.getRoot(p)
+		if r and (r.Position - at).Magnitude < 16 then
+			ctx.Remotes.Shake:FireClient(p, amount, time)
+		end
+	end
+end
+
+function Doors.slam(player: Player): boolean
+	local door = Doors.slamFor(player, 0)
+	local was = offered[player]
+	if not door and was and os.clock() - was.At < 0.6 then
+		door = Doors.slamFor(player, 1.5)
+	end
+	if not door then
+		return false
+	end
+	offered[player] = nil
+	player:SetAttribute("SlamDoor", nil)
+	door.IsOpen = false
+	door.SlamAt = os.clock()
+	door.Brace = { Hold = hold(), By = player, Until = nil }
+	tweenTo(door, 0, 0.16)
+	updatePrompts(door)
+	ctx.Audio.playAt("DoorSlam", door.Position, { Volume = 1 })
+	-- (he heard where it was: he's on his way there already. Anyone else's business it isn't)
+	ctx.Noise.emit(door.Position, ctx.Config.Noise.DoorSlam, "Intruder")
+	shakeNear(door.Position, 0.5, 0.25)
+	if ctx.Interaction.act then
+		ctx.Interaction.act(player, "Push")
+	end
+	if ctx.Journey and ctx.Journey.event then
+		ctx.Journey.event(player, "Slam", door.Id)
+	end
+	return true
+end
+
+-- slammed and still holding (it hasn't been opened, and he's not been kept waiting out his time yet)
+function Doors.braced(door): boolean
+	local b = door.Brace
+	return b ~= nil and not door.IsOpen and (b.Until == nil or os.clock() < b.Until) and os.clock() - (door.SlamAt or -1e9) < (slamCfg().Lapse or 14)
+end
+
+-- he's reached it: knock, knock, knock... then it comes in
+local function batter(door)
+	local b = door.Brace
+	local t = b.Hold
+	b.Until = os.clock() + t
+	local function at(k: number, fn: () -> ())
+		task.delay(t * k, function()
+			if door.Brace == b and not door.IsOpen then
+				fn()
+			end
+		end)
+	end
+	if t >= 2 then
+		at(0.05, function()
+			ctx.Audio.playAt("PoliteKnock", door.Position, { Volume = 1, CaptionText = "[He knocks. Three times]", CaptionRange = 40 })
+		end)
+	end
+	for i, k in { 0.62, 0.8 } do
+		at(k, function()
+			ctx.Audio.playAt("DoorForce", door.Position, { Volume = 0.8 + i * 0.2, Pitch = 0.95 - i * 0.05, Caption = i == 1, CaptionText = "[BANG]" })
+			shakeNear(door.Position, 0.35 + i * 0.15, 0.25)
+			-- (it jumps in its frame)
+			tweenTo(door, door.OpenAngle * (0.02 + 0.02 * i), 0.05)
+			task.delay(0.07, function()
+				if door.Brace == b and not door.IsOpen then
+					tweenTo(door, 0, 0.12)
+				end
+			end)
+		end)
+	end
+	at(1, function()
+		door.Brace = nil
+		Doors.open(door, "Intruder", true)
+		ctx.Audio.playAt("DoorForce", door.Position, { Volume = 1, Pitch = 0.8, CaptionText = "[The door bursts in]", CaptionRange = 70 })
+		shakeNear(door.Position, 0.9, 0.4)
+	end)
 end
 
 -- (v172) ENDLESS: every way out of the house is nailed shut
@@ -352,6 +523,14 @@ function Doors.intruderOpen(door, hurry: boolean?): number
 		end
 		return 0
 	end
+	-- (v182) slammed in his face: it holds him
+	if Doors.braced(door) then
+		if not door.Brace.Until then
+			batter(door)
+		end
+		return math.max(0.05, door.Brace.Until - os.clock()) + 0.12
+	end
+	door.Brace = nil
 	-- (v177: running after you he goes through a door, he doesn't stop at it)
 	local wait = hurry and 0.12 or 0.4
 	if door.Locked then
@@ -373,6 +552,26 @@ function Doors.intruderOpen(door, hurry: boolean?): number
 		end
 	end)
 	return wait + (hurry and 0.16 or 0.3)
+end
+
+function Doors._offer()
+	for _, p in game:GetService("Players"):GetPlayers() do
+		local door = Doors.slamFor(p, 0)
+		if door then
+			offered[p] = { Door = door, At = os.clock() }
+		end
+		local id = door and door.Id or nil
+		if p:GetAttribute("SlamDoor") ~= id then
+			p:SetAttribute("SlamDoor", id)
+			if id and ctx.Journey and ctx.Journey.count then
+				ctx.Journey.count(p, "SlamAsk")
+			end
+		end
+	end
+end
+
+function Doors._forget(p: Player)
+	offered[p] = nil
 end
 
 -- closed, or only ajar: anything that stands in his way through the doorway

@@ -157,7 +157,9 @@ function Perception.peekSeen(head: CFrame, player: Player, model: Instance, at: 
 	return Perception.clear(head.Position, at, ignore, player.Character)
 end
 
-function Perception.playerSees(player: Player, pos: Vector3, model: Instance?): boolean
+-- (carries: a light of its own, seen from this far in the dark. v182: his lantern. His bow before a run asked for more than 20 studs and
+-- the dark only allowed 18, so hardly anyone ever saw it: 0.06 a player)
+function Perception.playerSees(player: Player, pos: Vector3, model: Instance?, carries: number?): boolean
 	if player:GetAttribute("Escaped") or not player:GetAttribute("InGame") then
 		return false
 	end
@@ -190,6 +192,7 @@ function Perception.playerSees(player: Player, pos: Vector3, model: Instance?): 
 	else
 		range = 18
 	end
+	range = math.max(range, carries or 0)
 	if d > range then
 		return false
 	end

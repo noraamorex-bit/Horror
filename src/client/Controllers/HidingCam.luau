@@ -111,6 +111,12 @@ function HidingCam.start()
 			ctx.Remotes.Hide:FireServer("Exit")
 		end
 	end)
+	-- (v182) the door you've just run through, shut in his face
+	ctx.Input.on("SlamDoor", function(began)
+		if began and player:GetAttribute("SlamDoor") then
+			ctx.Remotes.SlamDoor:FireServer()
+		end
+	end)
 	ctx.Input.on("Struggle", function(began)
 		if began and player:GetAttribute("Captured") and os.clock() - lastStruggle > 0.08 then
 			lastStruggle = os.clock()

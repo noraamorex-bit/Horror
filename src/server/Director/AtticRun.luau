@@ -23,6 +23,8 @@ local booster: BasePart? = nil
 local led: BasePart? = nil
 local plugPrompt: ProximityPrompt? = nil
 local callPrompt: ProximityPrompt? = nil
+local lamp: PointLight? = nil -- (v182) its warning light, on the rafters round it, while it's unplugged
+local beepAt = 0
 
 local RED = Color3.fromRGB(220, 40, 30)
 local GREEN = Color3.fromRGB(60, 230, 90)
@@ -41,6 +43,12 @@ local function refresh()
 	if led then
 		led.Color = state.Fixed and GREEN or RED
 		led.Material = Enum.Material.Neon
+	end
+	local l = lamp
+	if l then
+		l.Enabled = state.Dropped
+		l.Color = state.Fixed and GREEN or RED
+		l.Brightness = 2.2
 	end
 	if plugPrompt then
 		plugPrompt.Enabled = state.Dropped and not state.Fixed
@@ -119,7 +127,10 @@ function AtticRun.onCallThrough(player: Player): boolean
 			if p == player or (here and r and (r.Position - here.Position).Magnitude < 14) then
 				-- (v177: 32 s of him seeing and hearing nothing was half of a lone player's hunt. Blind for the first part; after that
 				-- his runs still leave them be, but he sees them if they walk into him)
-				ctx.Intruder.spare(p, grace, workspace:GetAttribute("Difficulty") ~= "Hard" and (cfg().DropLeaveAlone or 0) or nil)
+				-- (v182: a first night gets longer to find the hatch: 27 s for half of those who did)
+				local normal = workspace:GetAttribute("Difficulty") ~= "Hard"
+				local more = normal and (tonumber(p:GetAttribute("StatNights")) or 0) < 1 and (cfg().RookieDrop or 0) or 0
+				ctx.Intruder.spare(p, grace + more, normal and (cfg().DropLeaveAlone or 0) + more or nil)
 			end
 		end
 	end
@@ -275,6 +286,13 @@ end
 -- the booster in his nest: plug it in (while the call has dropped), then call from it
 function AtticRun.setup(part: BasePart, light: BasePart)
 	booster, led = part, light
+	local l = Instance.new("PointLight")
+	l.Name = "BoosterLamp"
+	l.Range = 13
+	l.Shadows = false
+	l.Enabled = false
+	l.Parent = part
+	lamp = l
 	ctx.Objectives.setTarget("Booster", part.Position)
 	plugPrompt = ctx.Interaction.prompt(part, {
 		Name = "PlugBooster",
@@ -336,6 +354,22 @@ function AtticRun.start()
 			refresh()
 			local I = ctx.Intruder
 			local pos = I and I.position and I.position()
+			-- (v182, the logs: 98 calls dropped, 61 opened the hatch, 22 found the booster) unplugged, it beeps and its red light
+			-- blinks across the rafters while someone's up there looking for it
+			if AtticRun.pending() and booster then
+				local anyUp = false
+				for _, p in everyone() do
+					anyUp = anyUp or inAttic(p)
+				end
+				local l = lamp
+				if l then
+					l.Brightness = l.Brightness > 1 and 0.4 or 2.6
+				end
+				if anyUp and os.clock() - beepAt > 1.9 then
+					beepAt = os.clock()
+					ctx.Audio.playAt("CountBeep", booster.Position, { Volume = 0.45, Pitch = 1.3, Range = 45, Caption = false })
+				end
+			end
 			for _, p in everyone() do
 				upSince[p] = (inAttic(p) and (upSince[p] or os.clock()) or nil) :: any
 			end

@@ -52,6 +52,7 @@ local NAMES = {
 	"Hide", -- ("Exit")
 	"HoldBreath", -- (bool)
 	"Peek", -- (bool) leaning out of a hiding spot (v147)
+	"SlamDoor", -- () shut the door behind you in his face (v182, DoorService)
 	"Struggle", -- ()
 	"Phone", -- (action)
 	"LeaveQueue", -- () lobby: step off your circle

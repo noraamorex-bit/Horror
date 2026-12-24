@@ -150,6 +150,8 @@ elseif SCENE == "hunt" then
 	player:SetAttribute("Nerve", 30)
 	R.Notify.OnClientEvent:Fire("He's in the house. Call 911 from the bathroom window upstairs.", "danger")
 	R.Caption.OnClientEvent:Fire("[Heavy footsteps, running]")
+elseif SCENE == "slam" then -- (v182) he's behind you, you're through a door
+	player:SetAttribute("SlamDoor", "Den")
 elseif SCENE == "heartbeat" then
 	player:SetAttribute("Hiding", "Hall closet")
 	R.Heartbeat.OnClientEvent:Fire({ Id = 7, Start = os.clock() - 1.4, Beats = { { T = 1.2, Side = "L" }, { T = 2.2, Side = "R" }, { T = 3.0, Side = "L" } }, Travel = 1.3, Window = 0.4, Misses = 3, Forgive = true })

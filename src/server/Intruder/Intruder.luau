@@ -970,7 +970,7 @@ local function glare(target: Player, every: number?): boolean
 		return false
 	end
 	local dist = (r.Position - pos()).Magnitude
-	if dist <= (I.GlareMin or 10) or dist >= (I.GlareMax or 70) or not Perception.playerSees(target, S.Head.Position, S.Model) then
+	if dist <= (I.GlareMin or 10) or dist >= (I.GlareMax or 70) or not Perception.playerSees(target, S.Head.Position, S.Model, I.GlareMax or 70) then
 		return false
 	end
 	S.GlaredAt[target] = now()
@@ -2158,6 +2158,15 @@ STATES.Charge = function(_, visible)
 			return
 		end
 	end
+	-- (v182) running at someone who turns round and sees his light coming: he stops, he bows, then he runs (each of them at most every
+	-- GlareEvery s). It's what he's known for and hardly anyone had ever seen it (0.06 a player: it could only start a run, not come in one)
+	if homing and not d.Searching and S.Mode == "Hunt" and not S.FinalRun and figure() and valid(homing) and not homing:GetAttribute("Hiding")
+		and not S.Nav.AtDoor then
+		local r = rootOf(homing)
+		if r and (r.Position - pos()).Magnitude > (I.GlareRun or 16) and glare(homing, I.GlareEvery or 45) then
+			return
+		end
+	end
 	if not d.Searching then
 		follow(d.Pos, speed)
 		local off = d.Pos - pos()
@@ -2969,6 +2978,11 @@ local function gaitFor(speed: number): string
 	if S.HoldGait and now() < (S.HoldUntil or 0) then
 		return S.HoldGait
 	end
+	-- (v182) at a door slammed on him: upright while he knocks, then both hands on it
+	local shut = S.Nav and S.Nav.AtDoor
+	if shut and shut.Brace and shut.Brace.Until then
+		return shut.Brace.Until - now() > shut.Brace.Hold * 0.45 and "Stare" or "Reach"
+	end
 	if st == "Stunned" then
 		return "Stunned"
 	elseif st == "CheckSpot" and S.Data.Phase == "Open" then
@@ -3003,6 +3017,9 @@ local function animate(dt: number)
 		else
 			playTrack("Idle", 1)
 		end
+	end
+	if S.Nav and S.Nav.AtDoor and S.Nav.AtDoor.Brace and speed < 2 then
+		faceToward(S.Nav.AtDoor.Position)
 	end
 	local gait = gaitFor(speed)
 	if S.Model:GetAttribute("Gait") ~= gait then

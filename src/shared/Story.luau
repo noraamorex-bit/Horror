@@ -1008,12 +1008,12 @@ Story.Endings = {
 }
 
 -- shown once, the first night someone plays, when he starts moving around the house
-Story.SurvivalTipsVersion = 4 -- (bump when the tips change: everyone sees them once more) (v126: 4)
+Story.SurvivalTipsVersion = 5 -- (v182: SLAM) (bump when the tips change: everyone sees them once more) (v126: 4)
 -- (v166: five long bullets, opened as the hunt starts, were taller than a phone's screen once translated, and couldn't be
 -- closed: two downvotes. Four short lines.)
 Story.SurvivalTips = {
 	Title = "HE'S IN THE HOUSE",
-	Body = "• Get out: CALL 911 by the upstairs bathroom window.\n• He hunts by SOUND. Crouch near him.\n• Hide, but not too long in one spot.\n• He stops at your spot? Press the side each half-heart comes from.",
+	Body = "• Get out: CALL 911 by the upstairs bathroom window.\n• He hunts by SOUND. Crouch near him.\n• He's after you? Run through a door and SLAM it. Then hide.\n• He stops at your spot? Press the side each half-heart comes from.",
 	Button = "GOT IT",
 }
 
@@ -1107,7 +1107,7 @@ Story.Results = {
 }
 -- the death card's tip: how he got you, and how to get away next time (CaptureService.kill)
 Story.DeathTips = {
-	Open = "He's slower than you. When his footsteps speed up, sprint, break his line of sight, then hide.",
+	Open = "He's slower than you. Sprint through a door and SLAM it behind you: he has to break it in. Then hide.",
 	Hiding = "When he stops at your hiding spot, press each side as its half reaches the heart. Don't hide where he saw you go.",
 	Call = "Calling 911 is loud and he comes running. The second the call goes through, hide. The shower curtain is right there.",
 	-- (v157) out the front door is the only way out when the police come

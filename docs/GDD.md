@@ -1343,6 +1343,22 @@ man (his sign on its roof), a weathered gray step van at the curb, a black-and-w
 longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
 
 
+## Slam the door on him (v182)
+Why: on place versions 180-181, 545 of 600 players who reached the dark were caught, 338 of 466 first captures in open chases: once he ran at
+you there was nothing to do but run. Now there is (`Config.Slam`, `DoorService`):
+- **The offer.** He's within 45 studs and after you, you've just come through a door (within 9 studs of it, on the far side from him, him at
+  least 3.6 studs from it): a SLAM 🚪 button beside SPRINT / CROUCH on touch, a red-edged "Q SLAM THE DOOR" box on PC (Y on a gamepad). The
+  server decides who's offered what (player attribute `SlamDoor`); the client only asks.
+- **The hold.** It shuts in his face. He stops at it, knocks (three, politely), then puts his weight on it twice, the door jumping, and it
+  bursts open: 3.4 s on Normal, 2.4 Hard, 1.6 NIGHTMARE. He never walks round: `Navigator` waits at a braced door (`AtDoor`, stat `Held`) and leaves it
+  if somebody easier shows up. The same door holds again only after 20 s. Closing a door on him with its own prompt counts too.
+- It buys a hiding spot, not the night: 3.4 s at your sprint is ~58 studs.
+- **He bows more.** The bow before a run was seen 0.06 times a player: a run now breaks off for it when you turn and see him from 16+ studs (45 s
+  apart), and his lantern counts as light, so being seen in the dark works.
+- **The attic is findable and fair.** The unplugged booster blinks red and beeps every ~2 s while someone's up there (green once it's in); 40 s of
+  peace while it's unplugged (was 22); 8 s more after the dropped call on a first night.
+- Night log: `Slam` (the door), count `SlamAsk`. Test `slam_test` (every door, both sides; two halves).
+
 ## The pizza man, without the waiting (v181)
 
 The logs had a median 29 s between the last chore and the doorbell, then 68 s of him talking.

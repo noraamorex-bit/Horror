@@ -72,3 +72,5 @@ Extra harness checks (run with the lune harness, `env.luau` from the scratch har
 - `winter_test.luau`: the winter event: no rain left in the Story, presents (saved, merged, the rewards, one a day in the lobby), the snow and
   what it leaves alone, the snowman's moves, the lights at the blackout, and nothing at all once it's over. dress, navai, leap, night and
   zfight tests build the house with the event on. `stage_dump.luau <out> plain` leaves it out.
+- `slam_test.luau 1|2`: v182, slamming a door on him: every door from one side (1) or the other (2), how long it holds on each difficulty, who gets
+  offered it, the again-timer, him leaving it for somebody easier, the bow in the middle of a run. `DBG=<door id>` runs one door.

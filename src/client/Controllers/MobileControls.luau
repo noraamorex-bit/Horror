@@ -41,6 +41,7 @@ local DEFS = {
 	Breath = { Label = "BREATH", Icon = "◌", Kind = "hold", Big = true },
 	ExitHide = { Label = "LEAVE", Icon = "⇱", Kind = "press" },
 	Peek = { Label = "PEEK", Icon = "◐", Kind = "hold" },
+	SlamDoor = { Label = "SLAM", Icon = "🚪", Kind = "press", Slam = true }, -- (v182: he's right behind you and you're through a door)
 	Struggle = { Label = "STRUGGLE", Icon = "✊", Kind = "press", Big = true },
 }
 
@@ -75,6 +76,9 @@ local function currentSet(): { string }
 	end
 	-- (everything else you carry is a tool in the Roblox hotbar: pick it, tap to use. The owner found
 	-- eight round buttons "so crowded")
+	if player:GetAttribute("SlamDoor") then
+		return { "Sprint", "Crouch", "SlamDoor" }
+	end
 	return { "Sprint", "Crouch" }
 end
 
@@ -89,6 +93,8 @@ local function isActive(name: string): boolean
 		return player:GetAttribute("HoldingBreath") == true
 	elseif name == "Peek" then
 		return player:GetAttribute("Peeking") == true
+	elseif name == "SlamDoor" then
+		return true -- (lit the whole time it's there)
 	end
 	return false
 end
@@ -215,6 +221,12 @@ local function layout()
 			-- with a big button on the left, the small ones stack above the jump button
 			r = radius + (entry.Slot - 1) * (size + 10)
 			a = math.rad(90)
+		elseif entry.Def.Slam then
+			-- (outside SPRINT and CROUCH, no higher than them: it never pushes the buy buttons up, so a tap a moment late can't land on
+			-- one, and it's clear of the hotbar on the smallest phone)
+			s = size * 1.2
+			r = radius + size / 2 + s / 2 + 10
+			a = math.rad(160)
 		else
 			r = ring2[i] and radius + size + 8 or radius
 			a = math.rad(angles[i] or 90)
@@ -328,7 +340,7 @@ function MobileControls.start()
 	pill("JOURNAL", "Journal", 1)
 	pill("PHONE", "Phone", 2)
 
-	for _, attr in { "InGame", "Hiding", "Peeking", "Captured", "Escaped", "Dead", "Item_Flashlight", "Item_PepperSpray", "Item_Taser", "Item_Rocket", "Item_EnergyDrink", "Item_Firecracker", "Monster" } do
+	for _, attr in { "InGame", "Hiding", "Peeking", "Captured", "Escaped", "Dead", "Item_Flashlight", "Item_PepperSpray", "Item_Taser", "Item_Rocket", "Item_EnergyDrink", "Item_Firecracker", "Monster", "SlamDoor" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			if gui.Enabled then
 				layout()

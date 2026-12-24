@@ -10,6 +10,7 @@ for t in *_test.luau; do
     client_test.luau|lobby_client_test.luau) run $t; run $t touch;;
     finale_test.luau) for m in escape bedtime patrol; do run $t $m; done;;
     ending_test.luau) for m in solo coop; do run $t $m; done;;
+    slam_test.luau) for m in 1 2; do run $t $m; done;;
     vote_test.luau) for m in tie hard; do run $t $m; done;;
     *) run $t;;
   esac

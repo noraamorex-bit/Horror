@@ -100,9 +100,40 @@ end
 -- the same route and stood again: ~18 times a night in the logs, up to 40 s at a time. So he's always sent a little past the point, along
 -- the way he's going: he walks through it, and the route's own checks decide when he's there.
 local PAST = 1.6
+-- (v182) a door slammed in his face, still holding, between him and where he'd step: the door, or nil. (His body doesn't collide with
+-- doors, and a run straight at someone re-aims ten times a second, so it has to be asked at every step)
+local BRACE_AT = 3.8 -- how close he gets to it
+function Navigator:_bracedAhead(p: Vector3)
+	local Doors = self.ctx and self.ctx.Doors
+	if not (Doors and Doors.braced) then
+		return nil
+	end
+	local pos = self.Root.Position
+	for _, door in Doors.all() do
+		if door.Brace and math.abs(door.Position.Y - pos.Y) < 6 and Doors.braced(door) then
+			local alongX = door.Axis == "X"
+			local a = alongX and pos.Z - door.Position.Z or pos.X - door.Position.X
+			local b = alongX and p.Z - door.Position.Z or p.X - door.Position.X
+			if a * b < 0 and flat(door.Position - pos) < 7 then
+				local k = a / (a - b)
+				local cross = alongX and pos.X + (p.X - pos.X) * k - door.Position.X or pos.Z + (p.Z - pos.Z) * k - door.Position.Z
+				if math.abs(cross) < 3.4 then
+					return door
+				end
+			end
+		end
+	end
+	return nil
+end
+
 function Navigator:_moveTo(p: Vector3, along: Vector3?)
 	self.LastMoveTo = os.clock()
 	local pos = self.Root.Position
+	local shut = self:_bracedAhead(p)
+	if shut and flat(shut.Position - pos) < BRACE_AT then
+		self.Humanoid:MoveTo(pos)
+		return
+	end
 	local d = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z)
 	if d.Magnitude < 0.3 and along then
 		d = Vector3.new(along.X, 0, along.Z)
@@ -526,6 +557,11 @@ function Navigator:moveDirect(goal: Vector3, speed: number?)
 	if speed then
 		self:_setSpeed(speed)
 	end
+	-- (v182: held at a slammed door, and now after someone on this side of it: off he goes)
+	if self.AtDoor and not self:_bracedAhead(goal) then
+		self.AtDoor = nil
+		self.WaitUntil = 0
+	end
 	self:_step()
 end
 
@@ -689,6 +725,16 @@ function Navigator:update()
 	end
 
 	local door = self:_doorAhead()
+	-- (v182: one slammed on him: right up to it first, then he knocks)
+	self.AtDoor = nil
+	if door and door.Brace and self.ctx.Doors.braced(door) then
+		if flat(door.Position - pos) >= BRACE_AT then
+			door = nil
+		else
+			self.AtDoor = door
+			self.Stats.Held = (self.Stats.Held or 0) + (door.Brace.Until and 0 or 1)
+		end
+	end
 	if door then
 		if self.DoorFilter and not self.DoorFilter(door) then
 			-- not allowed through: give up on this goal

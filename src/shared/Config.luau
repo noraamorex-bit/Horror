@@ -178,6 +178,7 @@ Config.Intruder = {
 	-- (v148) seen by the one he's about to run at: he stops dead and stares at them this long first (10-70 studs)
 	GlareFor = 1.5, -- (v174: long enough for the bow)
 	GlareSpot = 20, -- (v172) spotting someone from farther than this, he stares first...
+	GlareRun = 16, -- (v182) and in the middle of a run at them, if they turn round and see him this far off or more
 	GlareEvery = 45, -- ...at most this often for one player
 	-- (v127, the owner: "Make him constantly run after someone") between those, he never just patrols: with
 	-- nothing else to do he's running after one of you again within PursueGap s, keeping on the same one for
@@ -396,6 +397,20 @@ Config.Capture = {
 }
 
 -- (v154) the attic part (Director/AtticRun): the first call from the window drops; plug the booster back in up in the attic
+-- (v182) SLAM THE DOOR on him (DoorService): an open door between you and him, just behind you
+Config.Slam = {
+	Reach = 9, -- studs from the middle of the doorway (and Side to either side of it)
+	Side = 6,
+	Clear = 1.4, -- you have to be through it
+	HimWithin = 45,
+	TooLate = 3.6, -- he's in the doorway already
+	Hold = 3.4, -- s it holds him, from when he gets to it: three knocks, a silence, two bangs, in
+	HoldHard = 2.4,
+	HoldNightmare = 1.6,
+	Again = 20, -- s before the same door can be slammed again
+	Lapse = 14, -- he never came to it: just a shut door again
+}
+
 Config.Attic = {
 	Enabled = true,
 	PlugHold = 1.2,
@@ -410,11 +425,12 @@ Config.Attic = {
 	DropGrace = 14, -- (v177: 32; he saw and heard nothing of them the whole time)
 	DropLeaveAlone = 14, -- (v177) and this much longer his runs go elsewhere, but he sees them if they walk into him
 	DropGraceHard = 8,
+	RookieDrop = 8, -- (v182) both this much longer on a first night (Normal)
 	OkaforWait = 60,
 	OkaforAfterPlug = 50, -- (v180) and this long after the booster's plugged in: he comes up, you hide, he goes, you call
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)
 	CampAfter = 12, -- (v177: 18)
-	CampPending = 22, -- (v177: 30) -- (while the booster still needs plugging in: time to find it)
+	CampPending = 40, -- (v182: 22: those who plugged it in took 40 s from the hatch, most were caught up there first) (v177: 30) -- (while the booster still needs plugging in: time to find it)
 	HideMarkers = 22, -- (v157) s the "!" stays on the attic's hiding spots after he's up the ladder
 }
 

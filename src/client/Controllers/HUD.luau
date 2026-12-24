@@ -399,6 +399,8 @@ local meterLabel: TextLabel
 local etaLabel: TextLabel
 local etaBox: Frame
 local hintBox: Frame
+local slamBox: Frame -- (v182) Q · SLAM THE DOOR
+local slamKey: TextLabel
 local inventoryTop: Frame
 local inventoryBottom: Frame
 local crosshair: Frame
@@ -665,6 +667,25 @@ local function build()
 		Parent = hintBox,
 	}, 680)
 
+	-- (v182) he's behind you and you're through a door: big enough to read at a run, under the middle of the screen (touch has a button)
+	slamBox = UI.new("Frame", {
+		Name = "SlamBox",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.74),
+		Size = UDim2.fromOffset(268, 52),
+		BackgroundColor3 = Color3.fromRGB(10, 10, 12),
+		BackgroundTransparency = 0.3,
+		Visible = false,
+		Parent = root,
+	})
+	UI.corner(slamBox, 10)
+	UI.stroke(slamBox, UI.Color.Blood or Color3.fromRGB(170, 30, 30), 2, 0.1)
+	slamKey = UI.label({ Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(34, 34), Text = "Q", Font = UI.Font.Bold, TextSize = 22, TextColor3 = Color3.fromRGB(16, 16, 18), Parent = slamBox })
+	slamKey.BackgroundTransparency = 0
+	slamKey.BackgroundColor3 = Color3.fromRGB(240, 238, 232)
+	UI.corner(slamKey, 7)
+	UI.label({ Position = UDim2.fromOffset(54, 0), Size = UDim2.new(1, -62, 1, 0), Text = "SLAM THE DOOR", Font = UI.Font.Bold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Parent = slamBox })
+
 	crosshair = UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, Parent = root })
 	UI.corner(crosshair, 2)
 end
@@ -887,6 +908,8 @@ local function update()
 	etaBox.Visible = etaLabel.Text ~= ""
 	hintLabel.Text = hintText()
 	hintBox.Visible = hintLabel.Text ~= ""
+	slamBox.Visible = player:GetAttribute("SlamDoor") ~= nil and not UI.isTouch()
+	slamKey.Text = UI.isGamepad() and "Y" or "Q"
 	crosshair.Visible = player:GetAttribute("InGame") == true and not player:GetAttribute("Hiding")
 	-- (v152, a PC downvote: "Way too many UIs overlapping": out early, your result card sat on top of the
 	-- objective, the notes and the act label; nothing of the HUD shows under a result card now)
