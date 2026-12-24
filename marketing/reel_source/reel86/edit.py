@@ -43,7 +43,7 @@ for names, section, cap in SLOTS:
             x, a, q, _ = seq[i]
             src = a + q
         fr = {"src": f"{S}/{R}/post/{src:04d}.png", "section": section, "cap": cap, "k": i / max(1, n - 1), "i": i}
-        if section == "hook": fr["bright"] = 1.3
+        if section == "hook": fr["bright"] = 1.65
         if section == "card": fr["bright"] = 1.0
         if section == "end": fr["bright"] = 0.9
         if section == "clip":
