@@ -82,7 +82,7 @@ function Cutscene.play(spec): number
 		end
 	end
 	for _, p in players do
-		ctx.Remotes.Cutscene:FireClient(p, { Name = spec.Name, Shots = shots, Subtitle = spec.Subtitle })
+		ctx.Remotes.Cutscene:FireClient(p, { Name = spec.Name, Shots = shots, Subtitle = spec.Subtitle, Count = spec.Count })
 	end
 	task.delay(total, function()
 		for _, p in frozen do
@@ -106,6 +106,18 @@ end
 -- `cut` is called at the moment the power should die (Director does the actual work).
 function Cutscene.lightsOut(cut: () -> ())
 	local house = V(2, 14, -30)
+	-- (v183) New Year's Eve: longer, for the countdown over it; the lights go on its last second
+	if ctx.Winter and ctx.Winter.newYear and ctx.Winter.newYear() then
+		local s = Cutscene.play({
+			Name = "LightsOut",
+			Count = 6.2,
+			Shots = {
+				{ From = look(V(-36, 8, -99), house + V(0, 5, 0)), To = look(V(-24, 8.5, -87), house + V(0, 7, 0)), Time = 8.4 },
+			},
+		})
+		task.delay(s > 0 and 6.2 or 0, cut)
+		return
+	end
 	local t = Cutscene.play({
 		Name = "LightsOut",
 		Shots = {

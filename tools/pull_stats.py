@@ -278,6 +278,14 @@ def report_nights(nights):
             after = sum(1 for r, ev in slams if any(e[1] in ("Cap", "Dead") and 0 <= e[0] - ev[0] <= 60 for e in r[2].get("Ev") or []))
             who = len({id(r) for r, _ in slams})
             print(f"      SLAM offered {asked / n:.2f}/player, slammed {len(slams) / n:.2f} (players who did {pct(who, n)}), caught within 60 s of one: {pct(after, len(slams)) if slams else '-'}")
+        # (v183) dead players' noises for their friends: how many of the dead did it, how often he was busy, how long the dead stayed
+        gone = [(r, next(ev[0] for ev in r[2]["Ev"] if ev[1] == "Dead")) for r in group if any(ev[1] == "Dead" for ev in r[2].get("Ev") or [])]
+        haunts = [ev for r in group for ev in r[2].get("Ev") or [] if ev[1] == "Haunt" and len(ev) > 2]
+        if haunts:
+            who = sum(1 for r, _ in gone if any(ev[1] == "Haunt" for ev in r[2]["Ev"]))
+            stay = sorted(r[2]["Out"]["t"] - t for r, t in gone if r[2].get("Out"))
+            print(f"      HAUNT HIM: {who} of {len(gone)} dead players, {sum(1 for ev in haunts if ev[2] != 'Busy')} noises, {sum(1 for ev in haunts if ev[2] == 'Busy')} while he was busy"
+                  + (f", left a median {stay[len(stay) // 2]:.0f} s after dying" if stay else ""))
         # (v147) peeking out of hiding spots, and how often he caught someone at it
         peeks = sum((r[2].get("Peeks") or 0) for r in group)
         if peeks:

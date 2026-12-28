@@ -255,6 +255,8 @@ function Ending.playerDone(player: Player, outcome: string, where: string?)
 			RevivePrice = ctx.Config.Shop.Revive and ctx.Config.Shop.Revive.Price or nil,
 			ReviveProduct = canRevive and ctx.Revive.productId() or nil,
 			CanSpectate = #inPlay() > 0,
+			-- (v183) and something to do while they watch
+			CanHaunt = outcome == "Died" and ctx.Haunt ~= nil and ctx.Haunt.able(player) or nil,
 			-- (v137) dead with friends still in the hunt: become him and hunt them
 			CanBeHim = outcome == "Died" and ctx.Monster ~= nil and ctx.Monster.canBuy(player) or nil,
 			ReturnToLobby = ctx.Reserved == true,
@@ -382,6 +384,12 @@ function Ending.trigger(kind: string)
 			firstSet[id] = true
 		end
 		local seconds2 = ctx.Director.elapsedSeconds and ctx.Director.elapsedSeconds() or 0
+		-- (v183) did anyone make it? The dead who drew him off them are paid for it
+		local madeIt = false
+		for _, p in ctx.Util.sessionPlayers() do
+			madeIt = madeIt or p:GetAttribute("Escaped") ~= nil
+				or (not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured") and not p:GetAttribute("Monster"))
+		end
 		for _, p in credited do
 			local ok, c = pcall(ctx.Economy.nightRewards, p, {
 				Seconds = seconds2,
@@ -389,6 +397,7 @@ function Ending.trigger(kind: string)
 				Survived = not endless and p:GetAttribute("Escaped") ~= nil or (not endless and not bad and not p:GetAttribute("Dead") and not p:GetAttribute("Captured")),
 				NewEnding = firstSet[p.UserId] == true,
 				Secret = story.Secret == true and not bad and not p:GetAttribute("Dead"),
+				Haunted = madeIt and not endless and p:GetAttribute("Dead") == true and (tonumber(p:GetAttribute("Haunts")) or 0) > 0,
 			})
 			if ok then
 				coinsFor[p] = c

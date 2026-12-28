@@ -58,6 +58,10 @@ function Winter.live(): boolean
 	return Cat.winterLive()
 end
 
+function Winter.newYear(): boolean
+	return Cat.newYearLive()
+end
+
 local function manAt(act: string): CFrame
 	local at = MAN[act] or MAN.Evening
 	return CFrame.lookAt(at, V(at.X * 0.9, at.Y, -20))

@@ -52,6 +52,8 @@ local function howText(def): string
 			return string.format("🎁 %d/%d presents (winter event)", tonumber(player:GetAttribute("Gifts")) or 0, def.Gifts)
 		end
 		return "Winter 2026 event"
+	elseif def.Event == "NewYear" then
+		return Cat.newYearLive(workspace:GetServerTimeNow()) and "🎆 " .. def.How or "New Year 2027 event"
 	end
 	return (def.Level and ("Reach level " .. def.Level)) or def.How or "Found in crates"
 end

@@ -336,7 +336,7 @@ local function showCard(opts)
 		hb.Name = "RevengeOffer"
 		hb.BackgroundColor3 = Color3.fromRGB(150, 18, 24)
 		hb.TextColor3 = Color3.fromRGB(255, 232, 232)
-		hb.Size = UDim2.fromOffset(340, 52)
+		hb.Size = UDim2.fromOffset(410, 52) -- (v183: its words ran out of the box at 340)
 		hb.TextSize = 18
 	end
 	if opts.WinTime then
@@ -413,13 +413,18 @@ local function showCard(opts)
 	local row = UI.new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1, Parent = col })
 	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
 	if opts.Spectate then
-		button(row, "SPECTATE", not opts.Revive, 1, function()
+		-- (v183: dead, there's something to do while you watch: Spectate's HAUNT HIM)
+		local watch = button(row, opts.Haunt and "👻  HAUNT HIM  ·  HELP YOUR FRIENDS" or "SPECTATE", opts.Haunt or not opts.Revive, 1, function()
 			closeCard()
 			stopMusic()
 			if ctx.Spectate then
 				ctx.Spectate.begin()
 			end
 		end)
+		if opts.Haunt then
+			watch.Size = UDim2.fromOffset(410, 54)
+			watch.TextSize = 18
+		end
 	end
 	-- back to the lobby: says so at once (the teleport takes a few seconds; people kept tapping)
 	local function lobbyButton(parent: Instance, text: string, primary: boolean, order: number)
@@ -743,6 +748,7 @@ local function onResult(payload)
 		Revive = payload.CanRevive,
 		ReviveIn = payload.ReviveIn,
 		Spectate = payload.CanSpectate,
+		Haunt = payload.CanHaunt,
 		BeHim = payload.CanBeHim,
 		Endless = payload.Endless,
 		ReturnToLobby = payload.ReturnToLobby,

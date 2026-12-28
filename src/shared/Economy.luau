@@ -79,6 +79,7 @@ Economy.Special = {
 	{ Id = "Beam_Aurora", Kind = "Beam", Name = "Northern Lights", Rarity = "Rare", Color = Color3.fromRGB(110, 255, 200), Event = "Winter", Gifts = 3, How = "Winter: find 3 presents" },
 	{ Id = "Trail_Snow", Kind = "Trail", Name = "First Snow", Rarity = "Epic", Color = Color3.fromRGB(236, 244, 255), Event = "Winter", Gifts = 10, How = "Winter: find 10 presents" },
 	{ Id = "Title_Naughty", Kind = "Title", Name = "Naughty List", Rarity = "Legendary", Color = Color3.fromRGB(235, 50, 60), Event = "Winter", Gifts = 20, How = "Winter: find 20 presents" },
+	{ Id = "Title_NewYear", Kind = "Title", Name = "Survived 2026", Rarity = "Legendary", Color = Color3.fromRGB(255, 206, 110), Event = "NewYear", How = "Survive a night at New Year (until 3 Jan)" },
 	{ Id = "Title_SnowedIn", Kind = "Title", Name = "Snowed In", Rarity = "Epic", Color = Color3.fromRGB(170, 215, 255), How = "Code SNOW (winter 2026)" },
 	-- a code (Economy.Codes): RELEASE, for the all-ages release (2 Nov 2026)
 	{ Id = "Title_DayOne", Kind = "Title", Name = "Day One", Rarity = "Epic", Color = Color3.fromRGB(255, 120, 110), How = "Code RELEASE (lobby: CODES)" },
@@ -144,6 +145,15 @@ Economy.Winter = {
 		[20819] = { Coins = 200, Gifts = 2, Name = "New Year" }, -- 1 Jan 2027
 	},
 }
+-- New Year's Eve (v183): the evening runs up to midnight, and the blackout comes on the countdown's last second
+Economy.NewYear = {
+	From = 1798502400, -- 29 Dec 2026, 00:00 UTC
+	Until = 1799020800, -- 4 Jan 2027, 00:00 UTC
+}
+function Economy.newYearLive(now: number?): boolean
+	local t = now or os.time()
+	return t >= Economy.NewYear.From and t < Economy.NewYear.Until
+end
 function Economy.winterLive(now: number?): boolean
 	return (now or os.time()) < Economy.Winter.Until
 end
@@ -233,6 +243,7 @@ Economy.Night = {
 	MinuteCap = 25,
 	Survived = 40, -- escaped, or still standing at a good ending
 	Rescue = 15, -- each friend you cut free
+	Haunted = 30, -- (v183) dead, you drew him off them, and a friend made it
 	NewEnding = 50, -- an ending you hadn't seen before
 	Secret = 150, -- the secret ending (everyone tied up at once... and out)
 	HardMultiplier = 1.5,

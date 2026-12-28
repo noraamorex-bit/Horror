@@ -3,6 +3,8 @@
 	playing (tap / click to switch). With nobody left, it looks at the house from the street.
 	Escaping starts it on its own (you never stand around in a room next door); the result
 	card's SPECTATE button (ctx.Spectate.begin) does the same.
+	(v183) Dead, not gone: the round goes through your friends and then him (you see where he's heading: tell them), and while
+	the server says you can (attribute HauntAt, HauntService) HAUNT HIM makes a noise far from your friends for him to go and look at.
 ]]
 
 local Players = game:GetService("Players")
@@ -15,7 +17,9 @@ local player = Players.LocalPlayer
 
 local label: TextLabel
 local reviveButton: TextButton? = nil
+local hauntButton: TextButton? = nil
 local watching: Player? = nil
+local watchingHim = false
 local active = false
 
 local function living(): { Player }
@@ -29,9 +33,33 @@ local function living(): { Player }
 	return list
 end
 
+-- him, once he's in the house
+local function himHumanoid(): Humanoid?
+	local model = workspace:GetAttribute("IntruderState") ~= nil and workspace:FindFirstChild("Curtis", true) or nil
+	local root = model and model:FindFirstChild("HumanoidRootPart", true)
+	-- (offstage he's parked far away or under the house)
+	if not root or not root:IsA("BasePart") or root.Position.Y < -16 or math.abs(root.Position.X) > 90 or math.abs(root.Position.Z) > 90 then
+		return nil
+	end
+	return (model :: Instance):FindFirstChildOfClass("Humanoid")
+end
+
+local function followHim(): boolean
+	local hum = himHumanoid()
+	if not hum then
+		return false
+	end
+	watching, watchingHim = nil, true
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+	cam.CameraSubject = hum
+	label.Text = "Watching HIM. Tell your friends where he is   ·   " .. (ctx.UI.isTouch() and "tap" or "click") .. " to switch"
+	return true
+end
+
 local function follow(p: Player?)
 	local cam = workspace.CurrentCamera
-	watching = p
+	watching, watchingHim = p, false
 	local hum = p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		cam.CameraType = Enum.CameraType.Custom
@@ -52,7 +80,52 @@ local function nextTarget()
 		return
 	end
 	local i = watching and table.find(list, watching) or 0
+	-- (after the last friend, him)
+	if i == #list and followHim() then
+		return
+	end
 	follow(list[(i % #list) + 1])
+end
+
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- the HAUNT HIM button: there while the server says it's possible, counting down while it isn't ready
+local function refreshHaunt()
+	local b = hauntButton
+	if not b then
+		return
+	end
+	local at = player:GetAttribute("HauntAt")
+	b.Visible = active and type(at) == "number"
+	if reviveButton then
+		reviveButton.Position = UDim2.new(0.5, 0, 1, b.Visible and -152 or -84)
+	end
+	if not b.Visible then
+		return
+	end
+	local left = math.ceil((at :: number) - serverNow())
+	local ready = left <= 0
+	b.AutoButtonColor = ready
+	b.BackgroundColor3 = ready and Color3.fromRGB(240, 238, 232) or Color3.fromRGB(46, 46, 52)
+	b.TextColor3 = ready and Color3.fromRGB(12, 12, 14) or Color3.fromRGB(190, 186, 178)
+	b.Text = ready and ("👻  HAUNT HIM" .. (ctx.UI.isTouch() and "" or (ctx.UI.isGamepad() and "  (X)" or "  (E)"))) or ("👻  " .. left .. " s")
+end
+
+Spectate._refreshHaunt = refreshHaunt -- (tests)
+
+local pressedAt = -1
+local function haunt()
+	local at = player:GetAttribute("HauntAt")
+	if not active or type(at) ~= "number" or serverNow() < at or os.clock() - pressedAt < 0.6 then
+		return
+	end
+	pressedAt = os.clock()
+	if ctx.Effects then
+		ctx.Effects.playSound("UISelect", nil, { Caption = false })
+	end
+	ctx.Remotes.Haunt:FireServer()
 end
 
 local manual = false -- watching by choice (escaped, or from a result card)
@@ -65,6 +138,7 @@ local function refresh()
 	end
 	active = dead
 	label.Visible = dead
+	refreshHaunt()
 	if reviveButton then
 		-- dead (not just watching after an escape), the night still going: you can come back
 		local r = ctx.Config.Shop.Revive
@@ -81,7 +155,7 @@ local function refresh()
 		player.CameraMinZoomDistance = 8
 		task.delay(1.8, nextTarget)
 	else
-		watching = nil
+		watching, watchingHim = nil, false
 		-- back in your own body: first person again
 		player.CameraMinZoomDistance = 0.5
 		player.CameraMaxZoomDistance = 0.5
@@ -148,6 +222,22 @@ function Spectate.start()
 			ctx.EndingUI.revive()
 		end
 	end)
+	hauntButton = ctx.UI.new("TextButton", {
+		Name = "Haunt",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -84),
+		Size = UDim2.fromOffset(240, 58),
+		Text = "👻  HAUNT HIM",
+		Font = ctx.UI.Font.Bold,
+		TextSize = 20,
+		TextColor3 = Color3.fromRGB(12, 12, 14),
+		BackgroundColor3 = Color3.fromRGB(240, 238, 232),
+		Visible = false,
+		Parent = ctx.UI.Root,
+	})
+	ctx.UI.corner(hauntButton :: TextButton, 10)
+	;(hauntButton :: TextButton).Activated:Connect(haunt)
+	player:GetAttributeChangedSignal("HauntAt"):Connect(refreshHaunt)
 	player:GetAttributeChangedSignal("ReviveCredits"):Connect(function()
 		if reviveButton and reviveButton.Visible and ctx.EndingUI then
 			reviveButton.Text = ctx.EndingUI.reviveLabel()
@@ -168,6 +258,10 @@ function Spectate.start()
 		if not active or processed then
 			return
 		end
+		if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonX then
+			haunt()
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.KeyCode == Enum.KeyCode.ButtonA then
 			nextTarget()
@@ -177,11 +271,18 @@ function Spectate.start()
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if not active or acc < 1 then
+		if not active or acc < 0.25 then
 			return
 		end
 		acc = 0
-		if watching and (not watching.Parent or (watching:GetAttribute("Captured") and watching:GetAttribute("FinaleRole") ~= "Guest") or watching:GetAttribute("Escaped")) then
+		refreshHaunt()
+		if watchingHim then
+			-- (gone, or the house is empty: back to whoever's left)
+			if not himHumanoid() or #living() == 0 then
+				watchingHim = false
+				nextTarget()
+			end
+		elseif watching and (not watching.Parent or (watching:GetAttribute("Captured") and watching:GetAttribute("FinaleRole") ~= "Guest") or watching:GetAttribute("Escaped")) then
 			nextTarget()
 		elseif not watching and #living() > 0 then
 			nextTarget()

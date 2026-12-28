@@ -143,13 +143,14 @@ ctx.Badges.init(ctx)
 ctx.Halloween = require(Services.HalloweenService)
 ctx.Winter = require(Services.WinterService)
 ctx.Endless = require(Services.EndlessService)
+ctx.Haunt = require(Services.HauntService)
 ctx.World = require(script.World.World)
 ctx.Director = require(script.Director.Director)
 ctx.Intruder = require(script.Intruder.Intruder)
 
 local ORDER = {
 	"Audio", "Noise", "Interaction", "Inventory", "Tools", "Weapons", "Power", "Doors", "PlayerState", "Hiding", "Capture",
-	"Objectives", "Dialogue", "Phone", "Escape", "Chat", "Ending", "Revive", "Admin", "Cutscene", "Heartbeat", "Puzzle", "Finale", "Monster", "Halloween", "Winter", "Endless", "World", "Director", "Intruder",
+	"Objectives", "Dialogue", "Phone", "Escape", "Chat", "Ending", "Revive", "Admin", "Cutscene", "Heartbeat", "Puzzle", "Finale", "Monster", "Halloween", "Winter", "Endless", "Haunt", "World", "Director", "Intruder",
 }
 
 for _, name in ORDER do

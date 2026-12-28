@@ -44,7 +44,7 @@ local ok, err = pcall(function()
 		rawset(t, k, r)
 		return r
 	end })
-	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Atmosphere", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
+	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
 	local mods = {}
 	for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 	for _, n in ORDER do if mods[n].init then mods[n].init(ctx) end end
@@ -214,6 +214,29 @@ local ok, err = pcall(function()
 		assert(mist and mist.Rate <= 3, "thinner mist: " .. tostring(mist and mist.Rate))
 		assert(e and e.Rate < r0, "thinner rain")
 		print("low perf mode ok")
+	end
+	-- v183 New Year's Eve: the countdown (5 to 1, then the year, then gone) and the fireworks after midnight
+	do
+		local ws = H.unwrap(H.workspaceRoot)
+		local NY = mods.NewYear
+		local Cat = H.load("RS/Shared/Economy")
+		local from, till = Cat.NewYear.From, Cat.NewYear.Until
+		Cat.NewYear.From, Cat.NewYear.Until = 0, math.huge
+		assert(NY.live(), "live")
+		NY.start()
+		assert(H.services.Lighting:FindFirstChild("Fireworks"), "its light")
+		local cam0 = H.camera
+		H.camera = { CFrame = H.roblox.CFrame.new(0, 5, 0) }
+		NY.launch(true)
+		H.camera = cam0
+		local f = ws:FindFirstChild("Firework")
+		assert(f and f.CFrame.Position.Y > 50, "a burst over the roofs")
+		assert(f:FindFirstChildWhichIsA("ParticleEmitter") and f:FindFirstChildWhichIsA("PointLight"), "sparks and light")
+		f:Destroy()
+		local label = NY.count(0, function() return true end)
+		assert(label, "the countdown's label")
+		Cat.NewYear.From, Cat.NewYear.Until = from, till
+		print("new year ok")
 	end
 	-- v106 Voices: who sounds like what; lines and his voice never break anything (silent here)
 	do
@@ -996,6 +1019,39 @@ local ok, err = pcall(function()
 		player:SetAttribute("Captured", nil)
 		rawset(player, "Character", oldChar)
 		print("actions ok")
+	end
+	-- v183 HAUNT HIM: the button's there while the server says so, counts down, and only a ready press is sent
+	do
+		local cam0 = H.camera
+		H.camera = { CFrame = H.roblox.CFrame.new(0, 5, 0) }
+		local function find(name)
+			for _, d in H.unwrap(pg):GetDescendants() do
+				if d.Name == name and d.ClassName == "TextButton" then return d end
+			end
+			return nil
+		end
+		local b = find("Haunt")
+		assert(b and not b.Visible, "not while you're alive")
+		H.unwrap(H.workspaceRoot):SetAttribute("EndingActive", nil)
+		player:SetAttribute("Dead", true)
+		player:SetAttribute("HauntAt", os.clock() + 9)
+		mods.Spectate.begin()
+		assert(b.Visible and b.Text:find("%d+ s"), "dead: it counts down (" .. b.Text .. ")")
+		local n0 = #sent
+		H.wrap(b).Activated:Fire()
+		assert(#sent == n0, "not ready: nothing sent")
+		player:SetAttribute("HauntAt", 0)
+		mods.Spectate._refreshHaunt()
+		assert(b.Text:find("HAUNT HIM"), "ready")
+		H.wrap(b).Activated:Fire()
+		assert(sent[#sent] == "Haunt", "sent: " .. tostring(sent[#sent]))
+		player:SetAttribute("HauntAt", nil)
+		mods.Spectate._refreshHaunt()
+		assert(not b.Visible, "gone when it isn't possible")
+		mods.Spectate.stop()
+		player:SetAttribute("Dead", nil)
+		H.camera = cam0
+		print("haunt button ok")
 	end
 	print("remotes sent:", table.concat(sent, ","))
 	-- count UI objects

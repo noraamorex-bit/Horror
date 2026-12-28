@@ -77,9 +77,16 @@ function Winter.apply(story: any): boolean
 	end
 	Winter._applyTo(story)
 	-- (v176) and a few things he only says at Christmas
-	local his, more = story.HisLines, story.Winter and story.Winter.HisLines
-	if his and more then
-		for kind, lines in more do
+	local his = story.HisLines
+	local sets: { any } = {}
+	if his and story.Winter then
+		table.insert(sets, story.Winter)
+	end
+	if his and story.NewYear and Economy.newYearLive() then
+		table.insert(sets, story.NewYear)
+	end
+	for _, set in sets do
+		for kind, lines in set.HisLines or {} do
 			for _, line in lines do
 				if his[kind] and not table.find(his[kind], line) then
 					table.insert(his[kind], line)

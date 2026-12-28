@@ -854,6 +854,9 @@ function Economy.nightRewards(player: Player, info): any
 		if info.NewEnding then
 			add("New ending found", N.NewEnding)
 		end
+		if info.Haunted then
+			add("Your haunting got them out", N.Haunted)
+		end
 	else
 		granted[player] = true
 		local seconds = math.max(0, info.Seconds or 0)
@@ -901,6 +904,9 @@ function Economy.nightRewards(player: Player, info): any
 		achievedNight[player] = true
 		if info.Survived then
 			Economy.achieve(player, "Title_Survivor")
+			if Cat.newYearLive() then
+				Economy.achieve(player, "Title_NewYear")
+			end
 			if (tonumber(player:GetAttribute("NightSpotted")) or 0) == 0 then
 				Economy.achieve(player, "Title_Quiet")
 			end

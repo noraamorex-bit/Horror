@@ -79,7 +79,8 @@ function Director.reset()
 	state = fresh()
 	AtticRun.reset()
 	workspace:SetAttribute("Act", "Lobby")
-	workspace:SetAttribute("ClockMinutes", ctx.Config.ClockStartMinutes)
+	workspace:SetAttribute("Midnight", nil)
+	workspace:SetAttribute("ClockMinutes", Director.clockMinutes())
 end
 
 ---------------------------------------------------------------------------
@@ -111,7 +112,27 @@ local function elapsed(): number
 	return state.GameStart and (os.clock() - state.GameStart) or 0
 end
 
+-- (v183) New Year's Eve: is tonight one of those nights?
+local function newYear(): boolean
+	return ctx.Winter ~= nil and ctx.Winter.newYear ~= nil and ctx.Winter.newYear()
+end
+
+-- midnight: the lights go on the countdown's last second, and the sky goes off (client NewYear)
+function Director.midnight()
+	if newYear() and not state.MidnightAt then
+		state.MidnightAt = os.clock()
+		workspace:SetAttribute("Midnight", true)
+		workspace:SetAttribute("ClockMinutes", Director.clockMinutes())
+	end
+end
+
 function Director.clockMinutes(): number
+	if newYear() then
+		if state.MidnightAt then
+			return (os.clock() - state.MidnightAt) / 60 * ctx.Config.ClockRate / ctx.Config.TimeScale
+		end
+		return math.min(23 * 60 + 59, ctx.Config.NewYearClock + elapsed() / 60 * ctx.Config.ClockRate / ctx.Config.TimeScale)
+	end
 	return ctx.Config.ClockStartMinutes + elapsed() / 60 * ctx.Config.ClockRate / ctx.Config.TimeScale
 end
 
@@ -467,7 +488,8 @@ function Director.enterLobby()
 	workspace:SetAttribute("Nightmare", nil)
 	workspace:SetAttribute("EndlessNight", nil)
 	workspace:SetAttribute("Act", "Lobby")
-	workspace:SetAttribute("ClockMinutes", ctx.Config.ClockStartMinutes)
+	workspace:SetAttribute("Midnight", nil)
+	workspace:SetAttribute("ClockMinutes", Director.clockMinutes())
 	broadcastLobby()
 end
 
@@ -955,6 +977,7 @@ function Director.startAct(name: string, cause: Player?)
 			end
 			-- the breaker: all at once, no flicker
 			ctx.Power.setMain(false, "Intruder")
+			Director.midnight()
 			ctx.Audio.playAt("Breaker", Vector3.new(41, 8, -12.7))
 			ctx.Audio.playAt("PowerDown", Vector3.new(0, 8, 0))
 			ctx.PlayerState.scareNear(Vector3.new(0, 8, 0), 300, 8)
@@ -1006,6 +1029,13 @@ function Director.startAct(name: string, cause: Player?)
 							{ Volume = 1, CaptionText = k == 1 and "[Heavy footsteps. Someone is walking around downstairs]" or nil, Caption = k == 1, CaptionRange = 400 })
 					end
 					task.wait(0.4)
+					-- (v183) and on New Year's Eve, from down there, politely
+					if state.MidnightAt then
+						task.wait(0.8)
+						local line = ctx.Story.NewYear.Midnight
+						ctx.Remotes.HisVoice:FireAllClients(line, { Voice = "Him", From = at + inward * 12, Range = 160, Caption = "[A man's voice, downstairs] \"" .. line .. "\"" })
+						task.wait(2.6)
+					end
 				end
 			end
 			-- what to do (these used to start before the lights went, under the cutscene; v88-90
@@ -2201,7 +2231,8 @@ function Director.start()
 	AtticRun.start()
 	ctx.PlayerState.setSpawnResolver(spawnFor)
 	workspace:SetAttribute("Act", "Lobby")
-	workspace:SetAttribute("ClockMinutes", ctx.Config.ClockStartMinutes)
+	workspace:SetAttribute("Midnight", nil)
+	workspace:SetAttribute("ClockMinutes", Director.clockMinutes())
 
 	ctx.Remotes.CastVote.OnServerEvent:Connect(function(player, choice)
 		local v = state.Vote

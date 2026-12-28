@@ -311,6 +311,9 @@ function Endless.begin()
 		end
 	end
 	ctx.Power.setMain(false, "Intruder")
+	if ctx.Director.midnight then
+		ctx.Director.midnight()
+	end
 	ctx.Audio.playAt("PowerDown", Vector3.new(0, 8, 0))
 	ctx.Escape.cutLine()
 	local refs = ctx.World.refs()

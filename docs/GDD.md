@@ -1343,6 +1343,28 @@ man (his sign on its roof), a weathered gray step van at the curb, a black-and-w
 longer sinks 2 studs into the road as it drives. Test `cars_test`; look at them with `POLICE=1 lune run stage_dump.luau`.
 
 
+## Haunt him: dead, not gone (v183)
+Why: on place version 181, 57 of 132 players who quit in the hunt were dead, a median 13 s after the death card; 141 of 223 deaths came with friends
+still in the house and a median 45 s of night left to watch. Now the dead have something to do for them (`HauntService`, `Config.Haunt`):
+- **👻 HAUNT HIM.** On the death card ("HELP YOUR FRIENDS") and in the spectator's view (the button counts its wait down: 5 s after dying, then every
+  25 s). The server picks the spot: far from everyone who's left (22+ studs), not where his way there goes past one of them, never the last
+  place again. A noise, and he goes to look (`Intruder.lure`), stands about puzzled for 4 s, says something now and then, and hunts on.
+- **It's a favour, not an off switch**: when he can see someone (or is at a door, stunned, carrying) he's **busy** and it can be tried again in
+  5 s. Listening at a hiding spot he does leave it.
+- Not in ENDLESS (its times are records), not in the last run, not while a friend is him (Become Him).
+- The spectator can watch HIM as well as the friends. +30 coins if a friend gets out of a night you haunted (`Economy.Night.Haunted`).
+- The revive offer stays right under the headline; this button is below it. Night log `Haunt` (the room, or "Busy"); pull_stats prints
+  how many of the dead used it and how long they stayed. Test `ghost_test`.
+
+## New Year's Eve (v183)
+29 Dec 2026 to 4 Jan 2027, 00:00 UTC (`Economy.NewYear`), on top of the winter event, then gone by itself:
+- The evening's clock runs up to **11:59**, and the blackout comes on the stroke of midnight: 5, 4, 3, 2, 1 on every screen, HAPPY NEW YEAR, and on
+  zero the power goes (`Cutscene.lightsOut` with `Count`, client `NewYear`).
+- **Fireworks** over the street from then on: colour bursts through the windows of a dark house (heavy for 14 s, then every 7-16 s); in the lobby too.
+- He wishes everyone a happy new year from downstairs before anybody thinks a word; four more lines of his in the hunt.
+- A survived night gives the title **Survived 2026**.
+- It's a dressing of the blackout that was there anyway: no extra scare before it (v144's rule). Test `newyear_test`.
+
 ## Slam the door on him (v182)
 Why: on place versions 180-181, 545 of 600 players who reached the dark were caught, 338 of 466 first captures in open chases: once he ran at
 you there was nothing to do but run. Now there is (`Config.Slam`, `DoorService`):

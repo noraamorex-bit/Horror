@@ -196,6 +196,9 @@ elseif SCENE == "captured" then
 	player:SetAttribute("Captured", true)
 	R.Notify.OnClientEvent:Fire("He's got you. STRUGGLE to get free, or wait for a friend.", "danger")
 end
+local function workspaceNow(): number
+	return os.clock()
+end
 if SCENE == "dialogue" then
 	ctx.Remotes.Dialogue.OnClientEvent:Fire({ Speaker = "Delivery man", Text = "Creek Road's going under. I'm the last one getting through tonight.", ChooserId = 1 })
 end
@@ -215,13 +218,25 @@ elseif SCENE == "card_endless" then
 		Headline = "3:47", Good = false, Line = "He got you on level 6.", Endless = { Seconds = 227, Text = "3:47", Level = 6, Best = 254, NewBest = false, Supplies = 2, World = 611 }, ReturnToLobby = true, RestartIn = 35,
 		Coins = { Total = 68, Lines = { { "Lasted 3:47", 38 }, { "Supplies x2", 30 } }, Balance = 1240, LevelBefore = 4, Level = 4, XP = 30, XPNext = 400, Gifts = { Tonight = 2, Total = 7, Next = "First Snow", NextAt = 10 } },
 	})
+elseif SCENE == "haunt" then -- (v183) dead, watching a friend, HAUNT HIM and the revive
+	player:SetAttribute("Dead", true)
+	player:SetAttribute("Captured", true)
+	player:SetAttribute("HauntAt", workspaceNow() + (tonumber(process.env.LEFT) or 0))
+	for _, m in { "Offers", "Prank", "WeaponRoll" } do
+		if ctx[m] and ctx[m]._refresh then
+			ctx[m]._refresh()
+		end
+	end
+	H.camera = H.camera or { ViewportSize = touch and roblox.Vector2.new(844, 390) or roblox.Vector2.new(1920, 1080), CFrame = roblox.CFrame.new() }
+	mods.Spectate.begin()
+	frames(12)
 elseif SCENE == "card" or SCENE == "card_dead" then
 	-- the result card after a night, as the server sends it (a win; or dead, with the revive offer)
 	local dead = SCENE == "card_dead"
 	mods.Ending._showCard({
 		Headline = dead and "HE GOT YOU" or "YOU SURVIVED", Good = not dead, Line = dead and "Second time he caught you." or "The police got here in time.",
 		EndingTitle = dead and nil or "Sirens", Duration = "14:21", WinTime = not dead and "14:21" or nil,
-		RestartIn = 35, ReturnToLobby = true, Revive = dead or nil, ReviveIn = dead and 20 or nil,
+		RestartIn = not process.env.COOP and 35 or nil, ReturnToLobby = true, Revive = dead or nil, ReviveIn = dead and not process.env.COOP and 20 or nil, Spectate = dead and process.env.COOP ~= nil or nil, Haunt = dead and process.env.COOP ~= nil or nil, BeHim = dead and process.env.COOP ~= nil or nil,
 		Coins = { Total = 140, Lines = { { "Night survived", 100 }, { "Streak +25%", 25 }, { "Quest", 15 } }, Balance = 1240, LevelBefore = 4, Level = 5, XP = 30, XPNext = 400 },
 	})
 end

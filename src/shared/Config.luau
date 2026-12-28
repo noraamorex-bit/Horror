@@ -73,6 +73,7 @@ Config.HardCapMinutes = 60
 -- The in-game clock starts at 8:47 PM and runs faster than real time.
 Config.ClockStartMinutes = 20 * 60 + 47
 Config.ClockRate = 1.5
+Config.NewYearClock = 23 * 60 + 41 -- (v183, Economy.NewYear) the evening starts here and waits at 11:59 for the countdown
 
 Config.Movement = {
 	Walk = 10,
@@ -409,6 +410,18 @@ Config.Slam = {
 	HoldNightmare = 1.6,
 	Again = 20, -- s before the same door can be slammed again
 	Lapse = 14, -- he never came to it: just a shut door again
+}
+
+-- (v183) DEAD, NOT GONE (HauntService): out of the night with friends still in it, you can make a noise somewhere far from them; he
+-- goes to look, and stands there wondering. v181's logs: 141 of 223 deaths came with friends still in, and a third of those left
+Config.Haunt = {
+	Enabled = true,
+	First = 5, -- s after you're out before the first one
+	Every = 25, -- s between two
+	Retry = 5, -- he was busy with someone: that one didn't count
+	Puzzled = 4, -- s he looks round there before he's after anyone again
+	FromFriends = 22, -- studs, at least, from everyone still in the house
+	Sounds = { "ChairDrop", "PlateCrash", "CeilingThud", "Knock", "BodyFall" },
 }
 
 Config.Attic = {

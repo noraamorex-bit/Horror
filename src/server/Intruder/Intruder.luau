@@ -2107,6 +2107,7 @@ charge = function(at: Vector3, who: Player?, quiet: boolean?)
 		S.Data.Pos = at
 		S.Data.Source = who or S.Data.Source
 		S.Data.Searching = false
+		S.Data.Lure = nil -- (v183: somebody real)
 		return
 	end
 	setState("Charge", { Pos = at, Source = who, Quiet = quiet })
@@ -2184,7 +2185,14 @@ STATES.Charge = function(_, visible)
 			d.Searching = true
 			d.SearchUntil = now() + I.ChargeSearchTime
 			d.NextPoint = 0
-			growl()
+			if d.Lure then
+				-- (v183) one of the dead made that noise: nobody here. He looks round, and he knows whose it was
+				-- (still "Charge": neither his pursuit nor his sense starts from there, so he's off everyone till it's over)
+				d.SearchUntil = now() + ctx.Config.Haunt.Puzzled
+				speak("Haunted")
+			else
+				growl()
+			end
 		end
 		return
 	end
@@ -2674,6 +2682,53 @@ STATES.Inspect = function(_, visible)
 	end
 end
 
+-- (a firecracker, or v183 a noise one of the dead makes) no use while he's down, busy with someone he can see, or a player
+local DEAF_TO_BANGS = { Retreat = true, Stunned = true, Trapped = true, Gone = true, Stopped = true, Chase = true, Puppet = true }
+
+-- listening at a hiding spot, he leaves it: a friend's way to save you
+local function leaveSpot(text: string)
+	if S.State ~= "Inspect" or not S.Data then
+		return
+	end
+	local occ = S.Data.Occupant
+	if occ and ctx.Heartbeat and ctx.Heartbeat.isActive(occ) then
+		ctx.Heartbeat.stop(occ)
+		ctx.Remotes.Notify:FireClient(occ, text, "info")
+	end
+	if S.Data.Spot then
+		S.SpotCooldown[S.Data.Spot] = now() + 20
+	end
+end
+
+--[[
+	Someone who's out of the night makes a noise (v183, HauntService): he goes and looks, and stands there puzzled for a moment
+	(Config.Haunt.Puzzled) before he's after anyone again. Unlike a firecracker it never breaks off a run he's making at someone he
+	can see, a loud run (that's what the slam and the hiding spots are for), or the last run. Returns whether he went.
+]]
+function Intruder.canLure(): boolean
+	return S.Mode == "Hunt" and S.InHouse and S.Root ~= nil and not S.FinalRun and not S.AdminFrozen
+end
+
+function Intruder.lure(at: Vector3): boolean
+	local st = S.State
+	if not Intruder.canLure() or DEAF_TO_BANGS[st] or st == "Glare" or st == "Offstage" or st == "Lurk" then
+		return false
+	end
+	if st == "Charge" and S.Data.Homing and not S.Data.Quiet then
+		return false
+	end
+	leaveSpot("A noise in the house pulled him away. Stay hidden.")
+	setState("Patrol", { Route = patrolRoute(), Index = 0 })
+	charge(reachable(at), nil, true)
+	if S.State ~= "Charge" then
+		return false
+	end
+	S.Data.Lure = true
+	S.Data.Speed = tune().PursueSpeed
+	S.PursueTarget, S.PursueUntil = nil, 0
+	return true
+end
+
 -- what he does about a noise he heard, depending on what he's doing
 local function onNoise(ev)
 	if ev.Kind == "Intruder" or ev.Kind == "Car" then
@@ -2687,19 +2742,10 @@ local function onNoise(ev)
 	-- a firecracker: whatever he was doing (short of chasing someone he can see, or being down), he
 	-- goes to the bang. Listening at a hiding spot, he leaves it: a friend's way to save you
 	if ev.Kind == "Firecracker" then
-		if st == "Retreat" or st == "Stunned" or st == "Trapped" or st == "Gone" or st == "Stopped" or st == "Chase" or st == "Puppet" then
+		if DEAF_TO_BANGS[st] then
 			return
 		end
-		if st == "Inspect" and S.Data then
-			local occ = S.Data.Occupant
-			if occ and ctx.Heartbeat and ctx.Heartbeat.isActive(occ) then
-				ctx.Heartbeat.stop(occ)
-				ctx.Remotes.Notify:FireClient(occ, "The bang pulled him away. Stay hidden.", "info")
-			end
-			if S.Data.Spot then
-				S.SpotCooldown[S.Data.Spot] = now() + 20
-			end
-		end
+		leaveSpot("The bang pulled him away. Stay hidden.")
 		charge(ev.Position, nil)
 		return
 	end
@@ -3566,7 +3612,7 @@ local function think(dt: number)
 	-- (v172: 0.14 begun a player, still: since v149 he's never idle, always on one of those quiet runs. A due surprise
 	-- takes him off one now, if nobody's watching him and he isn't nearly there: he never gets to them... until he does)
 	if S.Mode == "Hunt" and #visible == 0 and not S.FinalRun and now() >= (S.NextSurprise or math.huge)
-		and (PURSUE_FREE[state] or (state == "Charge" and S.Data.Quiet and minPlayerDistance(pos()) > 18))
+		and (PURSUE_FREE[state] or (state == "Charge" and S.Data.Quiet and not S.Data.Lure and minPlayerDistance(pos()) > 18))
 		and not Perception.anyoneSees(pos() + V(0, 4, 0), S.Model) and trySurprise() then
 		return
 	end

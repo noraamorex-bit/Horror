@@ -583,7 +583,7 @@ Story.HisLines = {
 	-- (v139, a downvote: "too many voicelines") he speaks rarely, so each line lands: at least Gap s between any two,
 	-- each kind no more often than Every; only a grab, "turn around" and the closet are said whatever the gap
 	Gap = 35,
-	Every = { Murmur = 75, Found = 60, Lost = 90, Inspect = 60, Heart = 60, Grab = 0, Behind = 0, Closet = 0, Sense = 150 },
+	Every = { Murmur = 75, Found = 60, Lost = 90, Inspect = 60, Heart = 60, Grab = 0, Behind = 0, Closet = 0, Sense = 150, Haunted = 45 },
 	Murmur = {
 		"I know you're in here.",
 		"Come out, come out... wherever you are.",
@@ -607,6 +607,8 @@ Story.HisLines = {
 	Closet = { "Come closer...", "In here." },
 	-- (v126) he knows where you are, and he's coming: as he starts his run at you
 	Sense = { "I know where you are.", "I'm coming for you.", "I can smell you from here.", "Stay right there.", "Don't move. I'm coming." },
+	-- (v183) a noise, and nobody there: one of the dead (HauntService)
+	Haunted = { "I put you away already.", "You're supposed to be resting.", "I know that's you.", "The dead ought to be quiet." },
 }
 
 --[[
@@ -625,6 +627,17 @@ Story.Winter = {
 	Box = "That box wasn't there before. Is that... our wallpaper?",
 	Knock = "Something in that present just knocked.",
 	Empty = "There's nobody in it. There's a dent in the paper. Like someone's been sitting in there.",
+}
+
+-- New Year's Eve (v183, Economy.NewYear): the first thing you hear in the dark after the countdown, and what he says that night
+Story.NewYear = {
+	Midnight = "Happy New Year.",
+	HisLines = {
+		Murmur = { "Ten. Nine. Eight.", "New year. Same family.", "I counted down with you. From upstairs." },
+		Found = { "Happy New Year." },
+		Inspect = { "Three. Two. One." },
+		Grab = { "My resolution was to meet you properly." },
+	},
 }
 
 --[[

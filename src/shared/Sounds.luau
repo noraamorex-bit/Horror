@@ -39,6 +39,8 @@ Sounds.Library = {
 	Thunder = { Id = "rbxassetid://9120016037", Fallback = ENGINE_THUD, Volume = 1, Caption = "[Thunder]" },
 	Thunder2 = { Id = "rbxassetid://9120016241", Fallback = ENGINE_THUD, Volume = 1, Caption = "[Thunder]" },
 	Thunder3 = { Id = "rbxassetid://9120016256", Fallback = ENGINE_THUD, Volume = 1, Caption = "[Thunder]" },
+	-- (v183) New Year's Eve, client NewYear: a distant one, public in the Creator Store
+	FireworkBoom = { Id = "rbxassetid://138080762", Fallback = ENGINE_THUD, Volume = 0.6 },
 	ThunderRumble = { Id = "rbxassetid://9120018695", Fallback = ENGINE_THUD, Volume = 0.6, Gain = 3.5 },
 	-- Creator Store (public): "Clock Tick (1 Second Long, Loopable)"
 	ClockTick = { Id = "rbxassetid://344101086", Volume = 0.25, Looped = true, Range = 30 },

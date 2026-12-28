@@ -111,6 +111,12 @@ local function play(payload)
 			UI.tween(sub, 0.6, { TextTransparency = 0 })
 		end)
 	end
+	if type(payload.Count) == "number" and ctx.NewYear then
+		-- (0.35 s of fading out already gone)
+		ctx.NewYear.count(payload.Count - 0.35, function()
+			return mine == token and not workspace:GetAttribute("EndingActive")
+		end)
+	end
 	for _, shot in payload.Shots do
 		if mine ~= token or workspace:GetAttribute("EndingActive") then
 			break
