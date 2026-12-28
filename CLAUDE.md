@@ -245,6 +245,9 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
 - **SLAM the door on him (v182)**: chased, just through a door: SLAM 🚪 (touch, beside SPRINT), Q / Y elsewhere: it shuts in his face, he knocks three times,
   then breaks it in (3.4 s; Hard 2.4, NIGHTMARE 1.6; the same door again after 20 s). The answer to being caught in the open; keep it short: it buys a
   hiding spot, not the night (`Config.Slam`, test `slam_test`, GDD "Slam the door on him").
+- **HAUNT HIM (v183)**: dead with a friend still in: 👻 on the death card ("HELP YOUR FRIENDS", under the revive offer) and in the spectator's view: a noise
+  far from everyone who's left, he goes to look, stands about 4 s, hunts on; 5 s after dying, then every 25 s; busy when he can see someone. Not in
+  ENDLESS, the last run, or while a friend is him; +30 coins if a friend gets out. `HauntService`, `Config.Haunt`, test `ghost_test`.
 - **He must always reach you (v177**, the owner: "I want perfect pathfinding"): before publishing any change to the house or his brain, delete the
   survey cache and run `navai_test catch <seed> <trials> [house|chase|attic|attic2|island|perch]`: nobody uncaught, no wedges, no failed routes.
   His costume parts hang on `Weld`s with an explicit C0, never WeldConstraints (`make_lodger.luau`).
@@ -432,6 +435,9 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   the room, a box as tall as you stands by the tree in our own wallpaper, "To: all of you / From: me". It knocks if you come near. Open it (your
   choice): he rises out of it to a music box, lunges, gone (client `Effects.unbox`); +2 presents and 40 coins for everyone there, and the noise
   brings the real one. All of it goes with the event on 5 Jan.
+- **New Year's Eve (v183**, 29 Dec 2026 to 4 Jan 2027, `Economy.NewYear`, then gone by itself): the evening's clock runs to 11:59, the blackout lands on the
+  countdown's last second (5-4-3-2-1, HAPPY NEW YEAR, dark), fireworks light the rooms through the windows from then on (lobby too), he wishes everyone a
+  happy new year from downstairs, title "Survived 2026". Client `NewYear`, test `newyear_test`.
 - **v179 — REFITTED (the owner: "Make it scarier with more sound effects. Also just rework a lot of map and models")**: `World/Refit` puts the
   proper models in (Creator Store meshes on `Kit.standin` boxes, `Props.Models`; check triangles, facing and scripts first). The house has its own
   voice (client `HouseVoice`) and it means something: radios, creaks overhead and the stopped clock tell you where he is. No music except the
@@ -889,6 +895,15 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   burned it." → "in the morning it was back." → "tonight he wasn't in it." → "then i saw the glass." (his reflection comes up in it; turn round: nobody, then his face) →
   RUN; end card "check yours...". Caption: `check your family photos 👀 game in comments`. `reel87/photo.py` makes the prints (four real avatars on our sofa; `print_`, the
   reflection, the burnt one), `reel87/post.py` `flames()` draws real-looking fire over a shot: use it instead of glowing balls.
+  Reels 88-89 = **#14 and #15**, 28 Dec. **#14** (`cant_play_alone_14_v4.mp4`), New Year's Eve (the game's v183 event): him on our roof under the fireworks → "new year's
+  eve: we counted down from ten." → "someone counted with us." → "from upstairs. three. two. one." → "at midnight the lights went out." → "the fireworks lit up the
+  hall." (red, blue: nobody) → "then he was in every flash." → "closer every time." → RUN; end card "don't count down...". Post it before 1 Jan. Caption: `if someone
+  counts with you, run 👀 game in comments`. `reel88/post.py` draws the fireworks (`fireworks()`, behind him: the sky is masked by its flat colour); film2's `burst` +
+  `flash` with one colour light a whole room; every flash has its bang in audio.py (`flashes.json`). **#15** (`cant_play_alone_15_v4.mp4`), the snowman (the game's own;
+  the viewer can check it): "night 33: we built a snowman." → "it faced the road." → "night 34: it was facing us." → "night 35: it was closer." (shoe prints up to it) →
+  "so we knocked it down." → "tonight there were two." (him beside it, snow on his shoulders; he looks up at our window) → "only one was snow." → RUN; end card
+  "look outside...". Caption: `never build a snowman at night 👀 game in comments`. (A prop at several places: copies in `reel89/stage.py`, each shot hides the others by `near`. A shot light with `sh` keeps the shadow of
+  its first frame: add `"dyn": 1` when he moves in it, or a lifted face stays black.)
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
@@ -1148,6 +1163,14 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **28 Dec (v183, reels 88-89 = #14-#15)**, the owner: "Continue updating the game and make the next 2 reels". **NOT PUBLISHED YET: the Roblox API key ("Publisher") expired
+  on 28 Dec 06:41 UTC** (every call answers 401: no publishing, no logs, no daily reminder). Only the owner can renew it (Creator Hub → API Keys → Publisher → new expiration
+  date). First thing next session: test the key (curl the universe, want 200), then build + publish HEAD and note the version. Done in v183: HAUNT HIM and New Year's Eve (GDD),
+  from v181's logs (276 nights): 57 of 132 hunt quitters were dead, gone a median 13 s after the card; 141 of 223 deaths had friends still in. Next: `--since=183`:
+  the HAUNT HIM line (how many of the dead use it, how long they stay), 238 likes: at 250 add the next code. Can't see or hear the real client: check on a phone the 👻 button and
+  him going to the noise, the countdown, the fireworks (sound 138080762's loudness was never measured). Don't name a new test like an old one (`haunt_test` is v131's;
+  v183's is `ghost_test`). After 5 Jan the owner puts the usual icon, title and description back. Next reel: #16.
 
 - **24 Dec (v182 = place version 182, reels 86-87 = #12-#13)**, published; the owner: "Continue updating the game and make next 2 reels". Logs of v180-181 (379
   nights): v180-181's fixes worked (first task 25 s, was 51; last chore to doorbell 17 s, was 30), but 545 of 600 players who reached the dark were caught, 338 of
@@ -2086,7 +2109,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 182; "v182" = place version 182, "v181" = place version 181, "v180" = place version 180, "v179" = place version 179, "v178" = place version 178, "v177" = place version 177, "v176" = place version 176, "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 182, 24 Dec; v183 waits for the owner to renew the API key; "v182" = place version 182, "v181" = place version 181, "v180" = place version 180, "v179" = place version 179, "v178" = place version 178, "v177" = place version 177, "v176" = place version 176, "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680
