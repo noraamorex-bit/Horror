@@ -914,6 +914,14 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   "so we knocked it down." → "tonight there were two." (him beside it, snow on his shoulders; he looks up at our window) → "only one was snow." → RUN; end card
   "look outside...". Caption: `never build a snowman at night 👀 game in comments`. (A prop at several places: copies in `reel89/stage.py`, each shot hides the others by `near`. A shot light with `sh` keeps the shadow of
   its first frame: add `"dyn": 1` when he moves in it, or a lifted face stays black.)
+  Reels 90-91 = **#16 and #17**, 30 Dec. **#16** (`cant_play_alone_16_v4.mp4`), a phone that sends me photos: him in the flash of a camera down the dark hall → "night 36:
+  someone sent me a photo." (from "Attic") → "it was our front door." → "then our stairs. then my door." → "it only works from close by." → "so i turned it off." →
+  "tonight one came anyway." (me, asleep) → "the last one was from right now." (me in bed, looking at my phone; a flash across the room: him) → RUN; end card "check your
+  phone...". Caption: `don't accept the photo 👀 game in comments`. `reel90/photo.py` takes the flash photos in our real house and draws the phone's screens (PIL);
+  scene.py's `phone` / `held` / `lying` put any screen in my hand or on the bed. **#17** (`cant_play_alone_17_v4.mp4`), Lily's dollhouse (the viewer can count): our house
+  in small, four dolls; its attic lights up: a fifth → "night 39: lily's dollhouse looked like our house." → "four dolls. four of us." → "night 40: there was a fifth. in the
+  attic." → "night 41: he was in our hall." → "so i threw him out." → "tonight he was back. in my room." → "i looked in its little window." (his real eye behind it, then over the
+  roof) → RUN; end card "count the dolls...". Caption: `count the dolls 👀 game in comments`. The house and the dolls are extras in `reel91/scene.py` (`doll`, `tall`).
   Reel 75 = **#2**
   (`cant_play_alone_2_v3.mp4`): scratching above my bed, the hatch open again, wet footprints to my room, "so we nailed it shut.",
   "tonight i heard the nails." (a board hanging, the nails on the floor), the hatch open, "he was already down here." (turn round: him
@@ -1173,6 +1181,15 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **30 Dec (v184 = place version 184, reels 90-91 = #16-#17)**, published; the owner: "I feel like the starting of the game is a bit complex... There's too many
+  exclamation points everywhere. Make it only at the immediate quest location. And make the objective box much clearer and like the first thing you see. Also
+  improve gamepasses. Make the next 2 reels." Done: one box, one "!" (see HUD); game passes you can see (see Economy, v184). v183's logs (690 nights): first-nighters
+  quit mid-night 53% (232 of 629 in act I), solo no ending 84%, deaths 0.38 / player, SLAM offered 0.73 / used 0.07 per player, HAUNT HIM used by 77 of 444 dead,
+  wedged 0.4 a night. 760K visits, 239 up / 272 down (next code at 250). Can't see the real client: check on a phone that the box sits in the middle of Roblox's
+  top bar and is easy to read, the shop's cards and icons load, the four stands by the lobby walk and their prompts, the new models in the hand (taser, rocket,
+  goggles, flashlight). Next: `--since=184`: time to OrderPizza:Menu and act I quits (want under 232 / 629), passes asked and bought, `PassOffer`. After 5 Jan the owner
+  puts the usual icon, title and description back. Next reel: #18.
 
 - **28 Dec (v183, reels 88-89 = #14-#15)**, the owner: "Continue updating the game and make the next 2 reels". **Published as place version 183, 28 Dec 11:45 UTC** (the API key
   "Publisher" had expired that morning and the owner renewed it: every call answering 401 means that again; only the owner can renew it in Creator Hub → API Keys). Done in v183: HAUNT HIM and New Year's Eve (GDD),
