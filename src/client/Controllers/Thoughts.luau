@@ -25,6 +25,7 @@ function Pace.blocked(): boolean
 		or (ctx.Cutscene ~= nil and ctx.Cutscene.isPlaying())
 		or (ctx.EndingUI ~= nil and ctx.EndingUI.isShowing())
 		or (ctx.VoteUI ~= nil and ctx.VoteUI.isOpen())
+		or (ctx.Intro ~= nil and ctx.Intro.isPlaying())
 end
 
 -- a message from an earlier act no longer fits the moment

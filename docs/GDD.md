@@ -1432,3 +1432,30 @@ hall; the cellar as a wine cellar (racks, larder, barrels, crates, dressmakers' 
 on dark slate; claw-foot tubs and marble washstands; carved wardrobes; radiators; the attic's old dolls, steamer trunk, birdcage and
 gramophone; bare brick in the garage, a tool chest; a gas grill out back. At the blackout a coat and top hat nobody owns hang on the front
 hall's stand (`Refit.uninvited`). `Props` entry `MeshOnly = true` keeps only a model's meshes. Curtains hang in front of the window sills now.
+
+## One thing to do (v184)
+The owner: the start was "a bit complex with the way everything is shown. I mean the quests. There's too many exclamation points
+everywhere. Make it only at the immediate quest location. And make the objective box much clearer and like the first thing you see."
+- **One box, top centre**, in the free middle of Roblox's top bar: a small red line for what it's for (with 1/2), the order itself big under it,
+  the distance and floor on the right (or the police clock). It arrives bright, black on white and a fifth bigger, for a few seconds, then
+  settles dark. With the chat open over it, it docks at the right under JOURNAL / PHONE. Nothing arrives behind the opening shot, a cutscene,
+  the vote or a card. The whole list lives in the journal; tap a line there to track it.
+- **One "!"**, on the step in the box (`Markers.pick`: the nearest spot when there are several, the marked one kept unless another is clearly closer).
+- What takes the box: `Urgent` in Story.Tasks (GET OUT 5, HIDE 4, a friend tied up 3 after 8 s, SURVIVE 2, the door / check upstairs 1), then the one you
+  track, then the first main task, then optional ones (client `HUD.focusObjective`).
+- Step texts are orders that fit one line on a phone, with the place in them. No "New objective" notes, no act I chapter card.
+Tests: client_test ("one marker"), shop_test.
+
+## Game passes you can see (v184)
+From Sales_v1: once a pass's window opened, about half bought (battery 14 of 26, head start 11/21, marathon 10/20, taser 9/17), but almost
+nobody opened one: a text list two taps deep in the lobby shop. No price changed.
+- **Pictures**: every pass has a rendered icon that survives Roblox's round crop (`marketing/passes/render_icons.mjs`, `make_v184.py`).
+- **The shop** is cards on three shelves (Config `Groups`: SURVIVE HIM / COINS & LOOK / WITH FRIENDS), VIP a banner on top; the whole card is the button.
+- **VIP holds seven passes** (`VIPIncludes`: Night Vision, Silent Steps and Head Start too): 118 R$ apart, 99 together.
+- **Stands in the lobby** (`World/PassStands`): the taser, the rocket, VIP's crown and the admin tablet on plinths beside the front walk, name, use and
+  price over each; the prompt opens Roblox's window; what you own says YOURS.
+- **The right moment** (client `Offers`): one pass tile at a time, under a minute, three times a visit at most: Night Vision at the blackout, the Taser 6 s
+  after you get free, the Battery as your light dies, Marathon the second time you're winded. The result card's one offer answers what went wrong
+  that night ("He caught you 2 times. TASER"), before the Starter Pack and 2x Coins.
+- **Bought mid-night, yours mid-night** (`ShopService.giveNow`), VIP's items too.
+- The taser, rocket, goggles and flashlight in your hand are real models now (`Config.ItemModels`; the block ones are the fallback).

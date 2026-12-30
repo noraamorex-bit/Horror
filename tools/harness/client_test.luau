@@ -281,6 +281,36 @@ local ok, err = pcall(function()
 	R.Caption.OnClientEvent:Fire("[Footsteps]")
 	R.Notify.OnClientEvent:Fire("Hello", "danger")
 	R.Objectives.OnClientEvent:Fire({ { Id = "A", Text = "Make popcorn", Done = false, Steps = { { Text = "Get a bag", Done = true }, { Text = "Microwave", Done = false } }, StepsDone = 1, Current = "Microwave", Targets = { roblox.Vector3.new(1, 2, 3) } }, { Id = "B", Text = "Done thing", Done = true, Optional = true, Steps = {}, Targets = {} } })
+	-- v184: one step in the box at the top, one "!" at it, whatever else is on the list
+	do
+		local V3 = roblox.Vector3.new
+		local function list(extra)
+			local l = {
+				{ Id = "A", Text = "Make popcorn", Done = false, Steps = { { Text = "Get a bag" }, { Text = "Microwave" } }, StepsDone = 0, Current = "Get a bag", Targets = { V3(1, 2, 3) } },
+				{ Id = "B", Text = "Close windows", Done = false, Optional = true, Steps = {}, StepsDone = 0, Targets = { V3(40, 2, 3), V3(60, 2, 3) } },
+			}
+			if extra then table.insert(l, extra) end
+			R.Objectives.OnClientEvent:Fire(l)
+			H.task.wait(0.1)
+		end
+		local function markers()
+			local f = H.unwrap(H.workspaceRoot):FindFirstChild("ObjectiveMarkers", true)
+			return f and #f:GetChildren() or 0
+		end
+		list()
+		assert(ctx.HUD.focusObjective().Id == "A" and markers() == 1, "one marker for three spots on the list: " .. markers())
+		ctx.HUD.track("B")
+		ctx.Markers.refresh()
+		assert(ctx.HUD.focusObjective().Id == "B" and markers() == 1 and ctx.Markers.current().X == 40, "tapped in the journal: that one, at its nearest spot")
+		list({ Id = "R", Text = "Free your friend", Urgent = 3, Done = false, Steps = {}, StepsDone = 0, Targets = { V3(5, 2, 5) } })
+		assert(ctx.HUD.focusObjective().Id == "R" and markers() == 1, "a friend tied up comes first")
+		ctx.HUD.track(nil)
+		R.Objectives.OnClientEvent:Fire({})
+		H.task.wait(0.1)
+		assert(markers() == 0, "nothing to do: no marker")
+		print("one marker ok")
+	end
+	R.Objectives.OnClientEvent:Fire({ { Id = "A", Text = "Make popcorn", Done = false, Steps = { { Text = "Get a bag", Done = true }, { Text = "Microwave", Done = false } }, StepsDone = 1, Current = "Microwave", Targets = { roblox.Vector3.new(1, 2, 3) } }, { Id = "B", Text = "Done thing", Done = true, Optional = true, Steps = {}, Targets = {} } })
 	R.Dialogue.OnClientEvent:Fire({ Speaker = "Delivery man", Text = "Delivery for... Whitaker.", ChooserId = 1, ChooserName = "Tester" })
 	R.Dialogue.OnClientEvent:Fire({ Speaker = "Delivery man", Text = "Two large.", Choices = { "That's us.", "You're not the usual guy." }, ChooserId = 1, ChooserName = "Tester", Timeout = 30 })
 	print("dialogue open", ctx.Dialogue.isOpen())
@@ -714,14 +744,28 @@ local ok, err = pcall(function()
 		end
 		-- v108: the night vision offer for a minute after the power goes out, unless you have the pass
 		do
-			local nv = H.unwrap(pg):FindFirstChild("NightVisionOffer", true)
+			local nv = H.unwrap(pg):FindFirstChild("PassOffer", true)
 			assert(nv and not nv.Visible, "no night vision offer before the blackout")
-			ctx.Offers._offerNightVision()
+			ctx.Offers.offerPass("NightVision")
 			assert(nv.Visible and string.find(nv.Text, "NIGHT VISION", 1, true) and string.find(nv.Text, "R$", 1, true), "offered at the blackout: " .. nv.Text)
 			player:SetAttribute("Pass_NightVision", true)
 			refresh()
 			assert(not nv.Visible, "not if you have it")
 			player:SetAttribute("Pass_NightVision", nil)
+			-- (v184) the same tile for the other passes, at their moment; three times a visit at most
+			ctx.Offers.offerPass("PepperSpray")
+			assert(ctx.Offers.shownPass() == "PepperSpray" and string.find(nv.Text, "TASER", 1, true), "the taser once you're free: " .. nv.Text)
+			player:SetAttribute("Item_Taser", 3)
+			refresh()
+			assert(not nv.Visible, "not with a taser in your pocket")
+			player:SetAttribute("Item_Taser", nil)
+			ctx.Offers.offerPass("Battery")
+			assert(ctx.Offers.shownPass() == "Battery", "the battery as the light dies")
+			for _ = 1, 4 do ctx.Offers.offerPass("Marathon") end
+			ctx.Offers.offerPass("Battery")
+			ctx.Offers.offerPass("Marathon")
+			assert(ctx.Offers.shownPass() == "Battery", "a fourth time isn't offered")
+			assert(ctx.Offers.advice() == nil, "nothing went wrong tonight: no advice")
 			player:SetAttribute("NightVision", true)
 			ctx.NightVision.set(true)
 			assert(ctx.NightVision.isOn(), "the goggles' grade comes on")

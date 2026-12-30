@@ -72,6 +72,10 @@ Props.Models = {
 	OfficeChair = { Id = 17056797478, Yaw = 180 }, -- (Jamie's desk chair: the same as Dad's)
 	-- (v172, the winter event: World/Frost)
 	ChristmasTree = { Id = 8348481002, Yaw = 0 }, -- "Christmas tree": a real-looking fir, baubles, lights, a star, presents in front (its script stripped)
+	-- (v184, the lobby's pass stands: World/PassStands)
+	PassTaser = { Id = 8567261803, Yaw = 0 }, -- "Taser": a yellow X26, its barrel to -Z
+	PassRocket = { Id = 145390525, Yaw = 0 }, -- "A Bazooka/Rocket Launcher": an RPG-7 lying along X
+	PassCrown = { Id = 119918889816166, Yaw = 0 }, -- "Gold Crown"
 	Snowman = { Id = 11901972106, Yaw = 180 }, -- "Snowman Mesh": lumpy, a red scarf, a battered top hat (built facing +Z)
 	Wreath = { Id = 574828008, Yaw = 0 }, -- a green wreath, baubles, a red bow (one mesh)
 	Present1 = { Id = 190791868, Yaw = 0 }, -- gingerbread wrapping, a red bow (one mesh each)

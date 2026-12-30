@@ -176,15 +176,6 @@ function HUD.notify(text: string, kind: string?)
 			return
 		end
 	end
-	-- done before it was even announced: just the tick
-	if kind == "done" and text:sub(1, 6) == "Done: " then
-		local announced = "New objective: " .. text:sub(7)
-		for i = #pendingNotes, 1, -1 do
-			if pendingNotes[i][1] == announced then
-				table.remove(pendingNotes, i)
-			end
-		end
-	end
 	table.insert(pendingNotes, { text, kind, os.clock(), workspace:GetAttribute("Act") })
 	task.spawn(pumpNotes)
 end
@@ -287,24 +278,55 @@ end
 -- Journal (objectives)
 ---------------------------------------------------------------------------
 local objPanel: Frame
-local objTitle: TextLabel
-local objStep: TextLabel
-local objProgress: TextLabel
-local lastFocus = { Id = nil, Done = -1 }
+local objScale: UIScale
+local objStroke: UIStroke
+local objBadge: Frame
+local objBadgeText: TextLabel
+local objHead: TextLabel
+local objAction: TextLabel
+local objSide: Frame
+local objSideBig: TextLabel
+local objSideSmall: TextLabel
 
--- the task the group should do next: the first unfinished required one, else any unfinished one
+local BOX_DARK = Color3.fromRGB(12, 12, 14)
+local BOX_LIGHT = Color3.fromRGB(244, 242, 236)
+local INK = Color3.fromRGB(16, 16, 18)
+local RED = Color3.fromRGB(232, 78, 70)
+local RED_INK = Color3.fromRGB(176, 28, 24)
+local GREEN = Color3.fromRGB(96, 206, 122)
+
+local tracked: string? = nil -- (a task picked in the journal: the box and the "!" follow it)
+local seenAt: { [string]: number } = {} -- when each task came onto the list (Rescue waits Story.Tasks' After)
+local shown = { Key = nil :: string?, Id = nil :: string?, Steps = 0 } -- what the box says now
+local busyUntil = 0 -- (the tick or the arrival is playing: the next one waits its turn)
+local settleAt = 0 -- when the bright arrival calms down into the dark box
+
+-- the one thing to do now. (v184, the owner: "There's too many exclamation points everywhere. Make it only at the immediate
+-- quest location") Urgent tasks first (Story.Tasks: the police at the door, HIDE, a friend tied up, the doorbell), then the one
+-- picked in the journal, then the first unfinished required one, else any unfinished one
 local function focusObjective()
-	-- once help is on the way, staying alive is the only thing that matters (and once the police
-	-- are out front, getting out the door: v125)
+	local best, rank = nil, 0
 	for _, o in objectives do
-		if o.Id == "GetOut" and not o.Done then
-			return o
+		local r = tonumber(o.Urgent) or 0
+		if not o.Done and r > rank then
+			if o.After and os.clock() - (seenAt[o.Id] or 0) < o.After then
+				continue
+			end
+			best, rank = o, r
 		end
 	end
-	for _, o in objectives do
-		if o.Id == "Survive" and not o.Done then
-			return o
+	if best and rank >= 3 then
+		return best
+	end
+	if tracked then
+		for _, o in objectives do
+			if o.Id == tracked and not o.Done then
+				return o
+			end
 		end
+	end
+	if best then
+		return best
 	end
 	for _, o in objectives do
 		if not o.Done and not o.Optional then
@@ -320,31 +342,175 @@ local function focusObjective()
 end
 HUD.focusObjective = focusObjective
 
-local function renderObjectivePanel()
-	local o = focusObjective()
-	if not o then
-		objPanel.Visible = false
-		return
-	end
-	objPanel.Visible = true
-	objTitle.Text = o.Text
-	objStep.Text = o.Current and ("›  " .. o.Current) or ""
-	local total = #(o.Steps or {})
-	objProgress.Text = total > 1 and string.format("Step %d of %d", math.min((o.StepsDone or 0) + 1, total), total) or ""
-	-- a step just got done: a little flash
-	if lastFocus.Id == o.Id and (o.StepsDone or 0) > lastFocus.Done then
-		objPanel.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-		UI.tween(objPanel, 0.8, { BackgroundColor3 = UI.Color.Panel })
-		if ctx.Effects then
-			ctx.Effects.playSound("ObjectiveDone", nil, { Caption = false, Volume = 0.2 })
-		end
-	end
-	lastFocus = { Id = o.Id, Done = o.StepsDone or 0 }
+local function keyOf(o): string?
+	return o and (o.Id .. ":" .. tostring(o.Current or "")) or nil
 end
 
-local function renderJournal()
+-- nothing arrives behind the opening shot, a cutscene, the vote or a card
+local function boxHeld(): boolean
+	return (ctx.Intro ~= nil and ctx.Intro.isPlaying())
+		or (ctx.Cutscene ~= nil and ctx.Cutscene.isPlaying())
+		or (ctx.VoteUI ~= nil and ctx.VoteUI.isOpen())
+		or (ctx.Notice ~= nil and ctx.Notice.isOpen())
+end
+
+-- the box's two looks: bright (just arrived: black on white, bigger) and at rest (white on black)
+local function dress(bright: boolean, time: number)
+	local function to(i: Instance, props: { [string]: any })
+		UI.tween(i, time, props)
+	end
+	to(objPanel, { BackgroundColor3 = bright and BOX_LIGHT or BOX_DARK, BackgroundTransparency = bright and 0 or 0.12 })
+	to(objStroke, { Color = Color3.new(1, 1, 1), Transparency = bright and 0 or 0.55 })
+	to(objHead, { TextColor3 = bright and RED_INK or RED })
+	to(objAction, { TextColor3 = bright and INK or Color3.new(1, 1, 1) })
+	to(objBadge, { BackgroundColor3 = bright and INK or BOX_LIGHT })
+	to(objBadgeText, { TextColor3 = bright and BOX_LIGHT or INK })
+	to(objSideBig, { TextColor3 = bright and INK or Color3.new(1, 1, 1) })
+	to(objSideSmall, { TextColor3 = bright and Color3.fromRGB(90, 88, 84) or UI.Color.Dim })
+	to(objScale, { Scale = bright and 1.22 or 1 })
+end
+
+local function fill(o)
+	local total = #(o.Steps or {})
+	local n = total > 1 and string.format("  %d/%d", math.min((o.StepsDone or 0) + 1, total), total) or ""
+	-- the action is the big line; what it's for is the small one over it
+	objHead.Text = string.upper(o.Current and o.Text or (o.Urgent and "NOW" or "OBJECTIVE")) .. n
+	objAction.Text = o.Current or o.Text
+	objBadgeText.Text = "!"
+end
+
+-- called ten times a second: ticks the finished step off, then brings the next one in, one at a time
+local function stepBox()
+	local now = os.clock()
+	if settleAt > 0 and now >= settleAt then
+		settleAt = 0
+		dress(false, 0.45)
+	end
+	if now < busyUntil or boxHeld() then
+		return
+	end
+	local o = focusObjective()
+	local key = keyOf(o)
+	if key == shown.Key then
+		return
+	end
+	-- the one on the box just got done: a green tick first, long enough to see
+	if shown.Id and objPanel.Visible then
+		local was = nil
+		for _, q in objectives do
+			if q.Id == shown.Id then
+				was = q
+			end
+		end
+		if was and (was.Done or (was.StepsDone or 0) > shown.Steps) and objBadgeText.Text ~= "✓" then
+			settleAt = 0
+			dress(false, 0.06)
+			objBadgeText.Text = "✓"
+			UI.tween(objBadge, 0.08, { BackgroundColor3 = GREEN })
+			busyUntil = now + 0.9
+			if ctx.Effects then
+				ctx.Effects.playSound("ObjectiveDone", nil, { Caption = false, Volume = 0.25 })
+			end
+			return
+		end
+	end
+	if not o then
+		shown = { Key = nil, Id = nil, Steps = 0 }
+		HUD._boxOn = false
+		return
+	end
+	local newTask = shown.Id ~= o.Id
+	shown = { Key = key, Id = o.Id, Steps = o.StepsDone or 0 }
+	HUD._boxOn = true
+	fill(o)
+	dress(true, 0.06)
+	objScale.Scale = 1.5
+	UI.tween(objScale, 0.35, { Scale = 1.22 }, Enum.EasingStyle.Back)
+	settleAt = now + (newTask and 3 or 1.8)
+	busyUntil = now + 0.5
+	if ctx.Effects then
+		ctx.Effects.playSound(newTask and "NotifyHigh" or "NotifyLow", nil, { Caption = false })
+	end
+	if ctx.Markers and ctx.Markers.refresh then
+		ctx.Markers.refresh()
+	end
+end
+HUD._stepBox = stepBox -- (tests)
+function HUD._settle() -- (tests, ui_dump: the box at rest)
+	settleAt, busyUntil = 0, 0
+	dress(false, 0.05)
+end
+
+-- the right end of the box: the police clock when there is one, else how far the "!" is, and which floor
+local function sideText(): (string, string)
+	local now = workspace:GetServerTimeNow()
+	local endless = workspace:GetAttribute("EndlessStart")
+	if type(endless) == "number" and shown.Id == "Endless" then
+		local s = tonumber(player:GetAttribute("EndlessTime")) or math.max(0, now - endless)
+		local best = tonumber(player:GetAttribute("StatEndless")) or 0
+		return ctx.Util.formatSeconds(s), best > 0 and (s > best and "★ RECORD" or ("BEST " .. ctx.Util.formatSeconds(best))) or "SURVIVED"
+	end
+	local final, eta = workspace:GetAttribute("FinalRunEnd"), workspace:GetAttribute("PoliceETA")
+	if type(final) == "number" then
+		return ctx.Util.formatSeconds(math.max(0, final - now)), "LEFT"
+	elseif type(eta) == "number" then
+		return ctx.Util.formatSeconds(math.max(0, eta - now)), "POLICE"
+	end
+	local pos = ctx.Markers and ctx.Markers.current and ctx.Markers.current()
+	local cam = workspace.CurrentCamera
+	if pos and cam then
+		local d = pos - cam.CFrame.Position
+		local floor = ""
+		if d.Y > 7 then
+			floor = "▲ UPSTAIRS"
+		elseif d.Y < -11 then
+			floor = "▼ DOWNSTAIRS"
+		end
+		if d.Magnitude > 8 or floor ~= "" then
+			return math.floor(d.Magnitude) .. "m", floor
+		end
+	end
+	return "", ""
+end
+HUD._side = sideText -- (tests)
+
+local function placeBox(top: number)
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(844, 390)
+	local on = HUD._boxOn == true and not boxHeld()
+		and not player:GetAttribute("Captured") and not player:GetAttribute("Dead")
+		and not player:GetAttribute("Escaped") and not player:GetAttribute("Monster")
+		and UI.Root:FindFirstChild("WeaponSpin") == nil
+	-- (the secret ending's own bar sits here too: under it, and out of the way of its line of what to do)
+	local fin = UI.Root:FindFirstChild("FinaleBar") :: GuiObject?
+	local todo = UI.Root:FindFirstChild("FinaleTodo") :: GuiObject?
+	if fin and fin.Visible then
+		top += 38
+		on = on and not (todo ~= nil and todo.Visible)
+	end
+	objPanel.Visible = on
+	local big, small = "", ""
+	if on then
+		big, small = sideText()
+	end
+	objSideBig.Text, objSideSmall.Text = big, small
+	objSide.Visible = big ~= ""
+	objSideSmall.Visible = small ~= ""
+	-- top centre; with Roblox's chat open over that spot, at the right under the JOURNAL / PHONE buttons
+	local s = UI.Scale or 1
+	local docked = false
+	if ctx.ChatDodge and ctx.ChatDodge.bottom() > top then
+		local left = vp.X / s / 2 - math.max(objPanel.AbsoluteSize.X / s, 300) / 2
+		docked = ctx.ChatDodge.right() + 8 > left
+	end
+	HUD._docked = docked
+	objPanel.AnchorPoint = Vector2.new(docked and 1 or 0.5, 0)
+	objPanel.Position = docked and UDim2.new(1, -18, 0, (GuiService:GetGuiInset().Y + (UI.isTouch() and 46 or 8)) / s) or UDim2.new(0.5, 0, 0, top)
+end
+
+local renderJournal
+renderJournal = function()
 	for _, c in journalList:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("TextLabel") or c:IsA("TextButton") then
 			c:Destroy()
 		end
 	end
@@ -362,19 +528,50 @@ local function renderJournal()
 			Parent = journalList,
 		})
 	end
+	local focus = focusObjective()
 	for _, o in objectives do
-		local mark = o.Done and "<font color=\"#d8d8d8\">✓</font> " or (o.Optional and "◦ " or "• ")
-		line(mark .. (o.Done and ("<s>" .. o.Text .. "</s>") or o.Text), 16, o.Done and UI.Color.Dim or UI.Color.Text)
-		if not o.Done then
+		if o.Done then
+			line("<font color=\"#d8d8d8\">✓</font> <s>" .. o.Text .. "</s>", 16, UI.Color.Dim)
+			continue
+		end
+		-- (v184) tap a task and the box and its "!" follow that one instead
+		local mine = focus ~= nil and focus.Id == o.Id
+		order += 1
+		local row = UI.new("TextButton", {
+			Name = "Task_" .. o.Id,
+			Size = UDim2.new(1, 0, 0, 30),
+			Text = "",
+			AutoButtonColor = not mine,
+			BackgroundColor3 = mine and BOX_LIGHT or Color3.fromRGB(38, 38, 42),
+			BackgroundTransparency = mine and 0 or 0.2,
+			LayoutOrder = order,
+			Parent = journalList,
+		})
+		UI.corner(row, 6)
+		UI.label({ Position = UDim2.fromOffset(9, 0), Size = UDim2.new(1, mine and -58 or -70, 1, 0), Text = o.Text, Font = UI.Font.Bold, TextSize = 15, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = mine and INK or UI.Color.Text, Parent = row })
+		UI.label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -9, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = mine and "NOW" or "SHOW ME", Font = UI.Font.Bold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = mine and RED_INK or UI.Color.Dim, Parent = row })
+		row.Activated:Connect(function()
+			HUD.track(o.Id)
+		end)
+		if mine then
 			for _, st in o.Steps or {} do
-				line("      " .. (st.Done and "<font color=\"#d8d8d8\">✓</font> <s>" .. st.Text .. "</s>" or "–  " .. st.Text), 14, st.Done and UI.Color.Dim or Color3.fromRGB(205, 200, 190))
+				line("   " .. (st.Done and "<font color=\"#d8d8d8\">✓</font> <s>" .. st.Text .. "</s>" or "–  " .. st.Text), 14, st.Done and UI.Color.Dim or Color3.fromRGB(205, 200, 190))
 			end
 		end
 	end
-	renderObjectivePanel()
+end
+
+-- (v184) follow this task: picked in the journal
+function HUD.track(id: string?)
+	tracked = id
+	renderJournal()
+	HUD.setJournal(false)
 end
 
 function HUD.setJournal(open: boolean)
+	if open then
+		renderJournal() -- (what's NOW may have changed)
+	end
 	journalOpen = open
 	journal.Visible = open
 end
@@ -421,7 +618,7 @@ end
 -- (v165) the buy buttons as tiles: whatever a controller puts in HUD.OfferColumn keeps its own Text ("😱 JUMPSCARE EVERYONE
 -- R$ 10"), drawn as an icon over a short name and the price
 local TILE_W, TILE_H, TILE_GAP = 60, 60, 6
-local TILE_NAMES = { PrankOffer = "SCARE ALL", BecomeHim = "BE HIM", RocketOffer = "ROCKET", NightVisionOffer = "NIGHT VISION", WeaponRollOffer = "WEAPON" }
+local TILE_NAMES = { PrankOffer = "SCARE ALL", BecomeHim = "BE HIM", RocketOffer = "ROCKET", WeaponRollOffer = "WEAPON" }
 function HUD._tile(b: TextButton)
 	if b:GetAttribute("Tiled") then
 		return
@@ -561,32 +758,43 @@ local function build()
 	chapterTitle = UI.label({ Size = UDim2.new(1, 0, 0, 64), Text = "", Font = UI.Font.Title, TextSize = 54, TextTransparency = 1, TextStrokeTransparency = 0.7, Parent = chapterFrame })
 	chapterSub = UI.label({ Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 20, TextColor3 = UI.Color.Dim, TextTransparency = 1, Parent = chapterFrame })
 
-	-- objective panel (top right; below the touch JOURNAL/PHONE buttons on phones)
-	local topY = inset.Y + (UI.isTouch() and 54 or 10)
+	-- the objective box: top centre, the first thing you see (v184, the owner: "make the objective box much clearer and like the
+	-- first thing you see"; it was a small grey panel under the buttons at the top right). One line says what to do now, beside the
+	-- same white "!" that floats over the spot; it comes in big and bright, then settles
+	local topY = inset.Y + 10
 	objPanel = UI.new("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, topY),
-		Size = UDim2.fromOffset(300, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = UI.Color.Panel,
-		BackgroundTransparency = 0.28,
+		Name = "Objective",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, topY),
+		Size = UDim2.new(),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = BOX_DARK,
+		BackgroundTransparency = 0.12,
 		Visible = false,
+		ZIndex = 8,
 		Parent = root,
 	})
-	UI.corner(objPanel, 8)
-	UI.stroke(objPanel, Color3.new(1, 1, 1), 1, 0.88)
-	UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = objPanel })
-	UI.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = objPanel })
-	-- (v138: the heading in the lobby's one red accent)
-	UI.label({ Size = UDim2.new(1, 0, 0, 14), Text = "OBJECTIVE", Font = UI.Font.Bold, TextSize = 12, TextColor3 = Color3.fromRGB(226, 72, 66), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, Parent = objPanel })
-	objTitle = UI.label({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", Font = UI.Font.Bold, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = objPanel })
-	objStep = UI.label({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextSize = 15, TextColor3 = Color3.fromRGB(215, 210, 200), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, Parent = objPanel })
-	objProgress = UI.label({ Size = UDim2.new(1, 0, 0, 14), Text = "", TextSize = 11, TextColor3 = UI.Color.Dim, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 4, Parent = objPanel })
+	UI.corner(objPanel, 12)
+	objStroke = UI.stroke(objPanel, Color3.new(1, 1, 1), 2, 0.55)
+	objScale = UI.new("UIScale", { Scale = 1, Parent = objPanel })
+	UI.new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 9), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 16), Parent = objPanel })
+	UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = objPanel })
+	objBadge = UI.new("Frame", { Name = "Badge", Size = UDim2.fromOffset(42, 42), BackgroundColor3 = BOX_LIGHT, LayoutOrder = 1, ZIndex = 9, Parent = objPanel })
+	UI.corner(objBadge, 999)
+	objBadgeText = UI.label({ Size = UDim2.fromScale(1, 1), Text = "!", Font = UI.Font.Bold, TextSize = 30, TextColor3 = INK, ZIndex = 10, Parent = objBadge })
+	local words = UI.new("Frame", { Name = "Words", Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 9, Parent = objPanel })
+	UI.new("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder, Parent = words })
+	objHead = UI.fitLabel({ Name = "Task", Text = "", Font = UI.Font.Bold, TextSize = 14, TextColor3 = RED, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, ZIndex = 9, Parent = words }, 430)
+	objAction = UI.fitLabel({ Name = "Action", Text = "", Font = UI.Font.Bold, TextSize = 25, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, ZIndex = 9, Parent = words }, 430)
+	objSide = UI.new("Frame", { Name = "Side", Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Visible = false, LayoutOrder = 3, ZIndex = 9, Parent = objPanel })
+	UI.new("UIListLayout", { Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = objSide })
+	objSideBig = UI.label({ Name = "Big", Size = UDim2.fromOffset(74, 24), Text = "", Font = UI.Font.Bold, TextSize = 21, TextWrapped = false, TextColor3 = Color3.new(1, 1, 1), LayoutOrder = 1, ZIndex = 9, Parent = objSide })
+	objSideSmall = UI.label({ Name = "Small", Size = UDim2.fromOffset(74, 13), Text = "", Font = UI.Font.Bold, TextSize = 10, TextWrapped = false, TextColor3 = UI.Color.Dim, LayoutOrder = 2, ZIndex = 9, Parent = objSide })
 
-	-- journal (right, under the objective panel)
+	-- journal (right)
 	journal = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, topY + 140),
+		Position = UDim2.new(1, -18, 0, topY),
 		Size = UDim2.fromOffset(310, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = UI.Color.Panel,
@@ -866,13 +1074,13 @@ local function update()
 			local bottom = (ctx.MobileControls.clusterTop() - 10) / s
 			-- (v177, the owner's screenshot: the tile touching the objective. AbsolutePosition counts from under Roblox's top bar, ours
 			-- from the top of the screen: measured from our own root now)
-			local objBottom = objPanel.Visible and (objPanel.AbsolutePosition.Y - root.AbsolutePosition.Y + objPanel.AbsoluteSize.Y) / s + 10 or (insetY + 52) / s
+			local objBottom = objPanel.Visible and HUD._docked and (objPanel.AbsolutePosition.Y - root.AbsolutePosition.Y + objPanel.AbsoluteSize.Y) / s + 10 or (insetY + 52) / s
 			local room = math.floor((bottom - objBottom + TILE_GAP) / (TILE_H + TILE_GAP))
 			local fit = math.max(1, room)
 			rows = math.min(fit, math.max(1, n))
 			cols = math.max(1, math.ceil(n / rows))
 			offers.Position = UDim2.new(1, -12, 0, bottom)
-			if room < 1 and n > 0 and objPanel.Visible then
+			if room < 1 and n > 0 and objPanel.Visible and HUD._docked then
 				-- (no room for even one between them: beside the objective instead)
 				offers.Position = UDim2.new(1, -18 - math.floor(objPanel.AbsoluteSize.X / s) - 8, 0, (insetY + 52) / s + TILE_H + TILE_GAP)
 			end
@@ -885,17 +1093,27 @@ local function update()
 		offers.Size = UDim2.fromOffset(cols * (TILE_W + TILE_GAP), math.ceil(math.max(1, n) / cols) * (TILE_H + TILE_GAP))
 	end
 	local topY = (insetY + (UI.isTouch() and 52 or 10)) / s
-	objPanel.Position = UDim2.new(1, -18, 0, topY)
+	-- (v184) up in the free middle of Roblox's own top bar: the first thing you see, and out of the middle of a phone's screen
+	local boxTop = math.max(8, insetY - 40) / s
+	placeBox(boxTop)
+	stepBox()
 	if UI.isTouch() then
 		-- on phones the right side belongs to the action buttons: the journal opens in the middle
 		journal.AnchorPoint = Vector2.new(0.5, 0.5)
 		journal.Position = UDim2.fromScale(0.5, 0.45)
 	else
 		journal.AnchorPoint = Vector2.new(1, 0)
-		journal.Position = UDim2.new(1, -18, 0, topY + 140)
+		journal.Position = UDim2.new(1, -18, 0, topY)
 	end
-	etaBox.Position = UDim2.new(0.5, 0, 0, (insetY + 8) / s)
-	notifyList.Position = UDim2.new(0.5, 0, 0, (insetY + 8) / s + (etaLabel.Text ~= "" and 34 or 0))
+	-- (the police clock sits in the objective box while it's up; the pill is for "on their way" and when there's no box)
+	local inBox = objPanel.Visible and objSide.Visible and (eta ~= nil or finalEnd ~= nil or type(endlessStart) == "number")
+	local under = (insetY + 8) / s
+	if objPanel.Visible and not HUD._docked then
+		under = math.max(under, objPanel.Position.Y.Offset + math.max(objPanel.AbsoluteSize.Y / s, 58) + 8)
+	end
+	etaBox.Visible = etaLabel.Text ~= "" and not inBox
+	etaBox.Position = UDim2.new(0.5, 0, 0, under)
+	notifyList.Position = UDim2.new(0.5, 0, 0, under + (etaBox.Visible and 34 or 0))
 	-- on touch screens the thumbstick owns the bottom-left corner: what you carry goes under
 	-- the clock instead
 	local hasItems = inventoryLabel.Text ~= ""
@@ -905,7 +1123,6 @@ local function update()
 	end
 	inventoryTop.Visible = UI.isTouch() and hasItems
 	inventoryBottom.Visible = not UI.isTouch() and hasItems
-	etaBox.Visible = etaLabel.Text ~= ""
 	hintLabel.Text = hintText()
 	hintBox.Visible = hintLabel.Text ~= ""
 	slamBox.Visible = player:GetAttribute("SlamDoor") ~= nil and not UI.isTouch()
@@ -941,6 +1158,16 @@ function HUD.start()
 	-- the journal stays closed until the player opens it (their thoughts point them to it)
 	ctx.Remotes.Objectives.OnClientEvent:Connect(function(list)
 		objectives = list
+		local now, here = os.clock(), {}
+		for _, o in list do
+			if not o.Done then
+				here[o.Id] = seenAt[o.Id] or now
+			end
+		end
+		seenAt = here
+		if tracked and not here[tracked] then
+			tracked = nil
+		end
 		renderJournal()
 	end)
 	ctx.Input.on("Journal", function(began)

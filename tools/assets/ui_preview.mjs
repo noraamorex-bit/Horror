@@ -17,13 +17,16 @@ const INSET = 36; // (Roblox's top bar)
 const bg = backdrop && fs.existsSync(backdrop) ? 'data:image/png;base64,' + fs.readFileSync(backdrop).toString('base64') : '';
 const font = (f) => fs.existsSync(f) ? 'data:font/ttf;base64,' + fs.readFileSync(f).toString('base64') : '';
 const FD = here + '../../marketing/fonts/';
+const PASS = { 2006030307: 'taser', 2039534472: 'rocket', 2045276660: 'night_vision', 2006721483: 'head_start', 2005388315: 'battery', 2005053525: 'marathon', 2044448668: 'silent_steps', 2005832310: 'colours', 2006193593: 'role', 2008280313: 'supporter', 2036510399: 'vip', 2045798689: 'double_coins', 2044988494: 'admin_panel' };
+const ICONS = {};
+if (JSON.stringify(dump).includes('type=GamePass')) for (const id in PASS) ICONS[id] = 'data:image/png;base64,' + fs.readFileSync(here + '../../marketing/passes/' + PASS[id] + '.png').toString('base64');
 
 const html = `<!doctype html><html><head><style>
 @font-face { font-family: G; src: url(${font(FD + 'WorkSans-Bold.ttf')}); font-weight: 700; }
 @font-face { font-family: GR; src: url(${font(FD + 'Outfit-Regular.ttf')}); }
 html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: #0b0c10; font-family: GR, sans-serif; }
 #bg { position: absolute; inset: 0; background: url(${bg}) center/cover; filter: brightness(.8); }
-.g { position: absolute; box-sizing: border-box; }
+.g { position: absolute; box-sizing: border-box; flex-shrink: 0; }
 .t { display: flex; white-space: pre; overflow: visible; line-height: 1.12; }
 .img { outline: 1px dashed rgba(255,255,255,.35); }
 #top { position: absolute; left: 0; top: 0; right: 0; height: ${INSET}px; }
@@ -37,10 +40,12 @@ html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; backgro
 <script>
 const W = ${W}, H = ${H}, INSET = ${INSET}, TOUCH = ${devArg ? devArg !== 'pc' : !!dump.touch};
 const dump = ${JSON.stringify(dump)};
+const ICONS = ${JSON.stringify(ICONS)};
+const SCROLL = ${+process.env.SCROLL || 0};
 const css = (c, a = 1) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
 const FONTS = { GothamBlack: 900, GothamBold: 700, GothamMedium: 500, Gotham: 400, SourceSansBold: 700, SourceSans: 400, BuilderSansBold: 700, BuilderSansExtraBold: 800, BuilderSans: 400, Arcade: 700 };
 function rich(t) {
-  return t.replace(/&/g, '&amp;').replace(/<(?!\\/?(b|i|u|font|br|stroke)\\b)/g, '&lt;')
+  return t.replace(/&/g, '&amp;').replace(/<(?!\\/?(b|i|u|s|font|br|stroke)\\b)/g, '&lt;')
     .replace(/<font([^>]*)>/g, (m, a) => {
       let st = '';
       const c = a.match(/color="(#[0-9a-fA-F]{6})"/) || a.match(/color="rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)"/);
@@ -117,6 +122,9 @@ function draw(n, pw, ph, parentEl, inList) {
   }
   if (n.img !== undefined && n.img !== '') {
     el.classList.add('img');
+    // (v184: a game pass's thumbnail: its icon in marketing/passes, cropped to a circle as Roblox does)
+    const gp = String(n.img).match(/type=GamePass&id=([0-9]+)/);
+    if (gp && ICONS[gp[1]]) { el.classList.remove('img'); el.style.background = 'url(' + ICONS[gp[1]] + ') center/cover'; el.style.borderRadius = '50%'; }
     if (n.it < 1 && !n.text) el.style.background = (el.style.background || '') ;
   }
   parentEl.appendChild(el);
@@ -133,7 +141,8 @@ function draw(n, pw, ph, parentEl, inList) {
     inner.style.position = 'absolute'; inner.style.left = p[3] + 'px'; inner.style.top = p[0] + 'px';
     inner.style.width = cw + 'px'; inner.style.height = chh + 'px';
     el.appendChild(inner);
-    const max = grid.max > 0 ? grid.max : 1e9;
+    // (no max: as many as fit along the way it fills)
+    const max = grid.max > 0 ? grid.max : Math.max(1, grid.dir === 'Vertical' ? Math.floor((chh + py + .5) / (chei + py)) : Math.floor((cw + px + .5) / (cwid + px)));
     shown.forEach((c, k) => {
       const a = k % max, b = Math.floor(k / max);
       const [col, row] = grid.dir === 'Vertical' ? [b, a] : [a, b];
@@ -153,6 +162,7 @@ function draw(n, pw, ph, parentEl, inList) {
     box.style.justifyContent = along ? ha : va;
     box.style.alignItems = along ? va : ha;
     box.style.position = auto === 'None' ? 'absolute' : 'relative';
+    if (SCROLL && n.c === 'ScrollingFrame') box.style.marginTop = -SCROLL + 'px'; // (SCROLL=px: a list scrolled down)
     if (auto === 'None') { box.style.left = p[3] + 'px'; box.style.top = p[0] + 'px'; box.style.width = cw + 'px'; box.style.height = chh + 'px'; }
     const sorted = guiKids.slice().sort((a, b) => list.sort === 'LayoutOrder' ? (a.order || 0) - (b.order || 0) : 0);
     for (const c of sorted) draw(c, cw, chh, box, true);

@@ -150,14 +150,21 @@ local function loadModels()
 	if not weapons or not ctx.WeaponFit then
 		return
 	end
+	-- (v184) and the passes' own items: the taser, the rocket launcher, the goggles, the flashlight (Config.ItemModels)
+	local jobs = {}
+	for item, spec in ctx.Config.ItemModels or {} do
+		jobs[item] = spec
+	end
+	for _, item in weapons.Order do
+		jobs[item] = weapons.List[item] and weapons.List[item].Model
+	end
 	local folder = ReplicatedStorage:FindFirstChild("WeaponModels") or Instance.new("Folder")
 	folder.Name = "WeaponModels"
 	folder.Parent = ReplicatedStorage
-	for _, item in weapons.Order do
-		local spec = weapons.List[item]
-		if spec and spec.Model then
+	for item, spec in jobs do
+		do
 			task.spawn(function()
-				local ok, model = pcall(fitModel, item, spec.Model)
+				local ok, model = pcall(fitModel, item, spec)
 				if ok and model then
 					fitted[item] = model
 					local shared = model:Clone()
@@ -298,7 +305,10 @@ local function build(item: string): Tool
 	handle.CFrame = CFrame.new()
 	handle.Parent = tool
 	local dark = Color3.fromRGB(28, 28, 32)
-	if item == "Flashlight" then
+	if ctx and ctx.Config.ItemModels and ctx.Config.ItemModels[item] and meshWeapon(tool, handle, item) then
+		-- (v184) its real model
+		tool:SetAttribute("Mesh", true)
+	elseif item == "Flashlight" then
 		handle.Size = Vector3.new(0.32, 0.32, 1.1)
 		handle.Color = Color3.fromRGB(34, 34, 38)
 		handle.Material = Enum.Material.Metal

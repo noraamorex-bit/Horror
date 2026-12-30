@@ -601,27 +601,37 @@ Config.Referral = { Coins = 200, Welcome = 100 }
 -- thank-you, once per player. AskEvery: seconds between two asks; AskMax: asks in all, then never again
 Config.Community = { Id = 974539287, Name = "AlderLane Games", Coins = 100, AskEvery = 3 * 86400, AskMax = 4 }
 
+-- (v184) the items the passes give (and the flashlight everyone finds) as textured Creator Store meshes in your hand, fitted like the
+-- rolled weapons (shared/WeaponFit, ToolService; each checked: only its meshes and textures are kept). Also on the lobby's pass stands.
+-- Until one's loaded the old block-built item is used.
+Config.ItemModels = {
+	Taser = { Id = 8567261803, Axis = "Z", Tip = -1, Len = 1.5, Grip = { 0, -0.45, 0.62 }, Gun = true }, -- "Taser" (a yellow X26)
+	Rocket = { Id = 145390525, Axis = "X", Tip = -1, Len = 5.2, Grip = { -0.12, -0.6, 0 }, Gun = true }, -- "A Bazooka/Rocket Launcher" (an RPG-7)
+	NightVision = { Id = 139203903570107, Axis = "Z", Tip = -1, Len = 1.3, Grip = { 0, -0.3, 0.2 }, Gun = true }, -- "Tactical Night Vision Goggles"
+	Flashlight = { Id = 9997156660, Axis = "Z", Tip = 1, Len = 1.9, Grip = { 0, 0, -0.3 }, Gun = true }, -- "Flashlight" (a black metal torch)
+}
+
 Config.Shop = {
 	Passes = {
 		-- (14 Oct: the owner wants Robux for all-ages access. Every pass does more now, the pepper spray
 		-- pass is a taser, and VIP bundles the perks)
 		-- v106 (21 Oct, the owner): the admin panel, most of what the owner's has (not coins, passes,
 		-- paid items or revives); a night it's used on pays no coins and counts for no board
-		{ Key = "AdminPanel", Id = 2044988494, Price = 249, Name = "Admin panel", Desc = "Troll friends: jumpscare, fling, freeze, set him on them. Run the night: skip acts, god mode. (No coins on nights you use it.)" },
+		{ Key = "AdminPanel", Group = "Friends", Short = "Troll your friends, run the night. (Pays no coins.)", Sign = "Troll your friends", Id = 2044988494, Price = 249, Name = "Admin panel", Desc = "Troll friends: jumpscare, fling, freeze, set him on them. Run the night: skip acts, god mode. (No coins on nights you use it.)" },
 		-- (v108, 21 Oct: about 8 of 2,714 players own a pass. More things worth wanting at a price a small
 		-- balance covers: the cheap ones down to 15-19, the taser 39, the rocket 79; three new ones)
-		{ Key = "NightVision", Id = 2045276660, Price = 15, Name = "Night Vision", Desc = "Night vision goggles every night: see in the dark for 60 seconds. Spot him before he spots you." },
-		{ Key = "DoubleCoins", Id = 2045798689, Price = 39, Name = "2x Coins", Desc = "Double the coins from every night you play. Stacks with VIP." },
-		{ Key = "Rocket", Id = 2039534472, Price = 79, Name = "Rocket Launcher", Desc = "Start every night with a rocket launcher: 2 rockets. A hit blows him off his feet, then he limps away." },
-		{ Key = "VIP", Id = 2036510399, Price = 99, Name = "VIP", Desc = "Everything in one: +50% coins every night, a VIP tag, pick your role, every flashlight colour, Marathon stamina and a battery that never dies." },
-		{ Key = "PepperSpray", Id = 2006030307, Price = 39, Name = "Taser", Desc = "Start every night with a taser: 3 shots. A hit stuns him, then slows him right down." },
-		{ Key = "Silent", Id = 2044448668, Price = 29, Name = "Silent Steps", Desc = "Your footsteps make half the noise, and you can hold your breath 50% longer while hiding." },
-		{ Key = "Supporter", Id = 2008280313, Price = 10, Name = "Supporter", Desc = "+20% coins every night, a SUPPORTER tag, a gold flashlight and a star on the donation board." },
-		{ Key = "Colours", Id = 2005832310, Price = 15, Name = "Flashlight colours", Desc = "Every flashlight colour, plus the pale Ghost beam." },
-		{ Key = "ChooseRole", Id = 2006193593, Price = 10, Name = "Pick your role", Desc = "Choose who you play every night, and what you start with: Jamie's flashlight, Riley's toolkit, Morgan's energy drinks or Casey's firecrackers." },
-		{ Key = "Marathon", Id = 2005053525, Price = 15, Name = "Marathon", Desc = "Sprint for longer and get your breath back twice as fast." },
-		{ Key = "Battery", Id = 2005388315, Price = 15, Name = "Long-life battery", Desc = "Your flashlight never runs out." },
-		{ Key = "HeadStart", Id = 2006721483, Price = 19, Name = "Head start", Desc = "Start every night with a flashlight in your pocket, plus a spray can to keep him back." },
+		{ Key = "NightVision", Group = "Him", Short = "See in the dark for 60 seconds, every night.", Id = 2045276660, Price = 15, Name = "Night Vision", Desc = "Night vision goggles every night: see in the dark for 60 seconds. Spot him before he spots you." },
+		{ Key = "DoubleCoins", Group = "Coins", Short = "Twice the coins, every night.", Id = 2045798689, Price = 39, Name = "2x Coins", Desc = "Double the coins from every night you play. Stacks with VIP." },
+		{ Key = "Rocket", Group = "Him", Short = "2 rockets every night. A hit blows him off his feet.", Sign = "2 rockets every night", Id = 2039534472, Price = 79, Name = "Rocket Launcher", Desc = "Start every night with a rocket launcher: 2 rockets. A hit blows him off his feet, then he limps away." },
+		{ Key = "VIP", Group = "VIP", Short = "7 passes in one, +50% coins and the VIP tag.", Sign = "7 passes in one", Id = 2036510399, Price = 99, Name = "VIP", Desc = "7 passes in one: Night Vision, Silent Steps, Head Start, Marathon, the battery that never dies, every flashlight colour and pick your role. Plus +50% coins every night and the VIP tag." },
+		{ Key = "PepperSpray", Group = "Him", Short = "3 shots every night. A hit stuns him.", Sign = "3 shots every night", Id = 2006030307, Price = 39, Name = "Taser", Desc = "Start every night with a taser: 3 shots. A hit stuns him, then slows him right down." },
+		{ Key = "Silent", Group = "Him", Short = "Half the footstep noise. Hold your breath longer.", Id = 2044448668, Price = 29, Name = "Silent Steps", Desc = "Your footsteps make half the noise, and you can hold your breath 50% longer while hiding." },
+		{ Key = "Supporter", Group = "Coins", Short = "+20% coins, a tag and a gold flashlight.", Id = 2008280313, Price = 10, Name = "Supporter", Desc = "+20% coins every night, a SUPPORTER tag, a gold flashlight and a star on the donation board." },
+		{ Key = "Colours", Group = "Coins", Short = "Every flashlight colour, plus the pale Ghost beam.", Id = 2005832310, Price = 15, Name = "Flashlight colours", Desc = "Every flashlight colour, plus the pale Ghost beam." },
+		{ Key = "ChooseRole", Group = "Coins", Short = "Choose who you are, and what you start with.", Id = 2006193593, Price = 10, Name = "Pick your role", Desc = "Choose who you play every night, and what you start with: Jamie's flashlight, Riley's toolkit, Morgan's energy drinks or Casey's firecrackers." },
+		{ Key = "Marathon", Group = "Him", Short = "Sprint longer. Get your breath back twice as fast.", Id = 2005053525, Price = 15, Name = "Marathon", Desc = "Sprint for longer and get your breath back twice as fast." },
+		{ Key = "Battery", Group = "Him", Short = "Your flashlight never runs out.", Id = 2005388315, Price = 15, Name = "Long-life battery", Desc = "Your flashlight never runs out." },
+		{ Key = "HeadStart", Group = "Him", Short = "Start with a flashlight and a spray can.", Id = 2006721483, Price = 19, Name = "Head start", Desc = "Start every night with a flashlight in your pocket, plus a spray can to keep him back." },
 	},
 	-- bought on the spot after you die: back into this night, somewhere away from him
 	-- (Price: the default the product is set to on Roblox, shown until the live price loads; the card
@@ -646,7 +656,10 @@ Config.Shop = {
 	-- Config.Weapons' odds, shown before you buy; a spin lands on what you got (WeaponService, client WeaponRoll)
 	WeaponRoll = { Id = 3731210089, Price = 10 },
 	-- the passes VIP includes (it sets their attributes too)
-	VIPIncludes = { "Colours", "Marathon", "Battery", "ChooseRole" },
+	-- (v184: Night Vision, Silent Steps and Head Start too: 118 R$ of passes for 99. It used to hold 55 R$ of them)
+	VIPIncludes = { "NightVision", "Silent", "HeadStart", "Marathon", "Battery", "Colours", "ChooseRole" },
+	-- (v184) the shop's shelves, in order (Passes' Group; VIP has its own banner on top)
+	Groups = { { Id = "Him", Name = "SURVIVE HIM" }, { Id = "Coins", Name = "COINS & LOOK" }, { Id = "Friends", Name = "WITH FRIENDS" } },
 	Donations = {
 		{ Id = 3716700047, Amount = 5 },
 		{ Id = 3715928524, Amount = 10 },

@@ -1,6 +1,7 @@
 --[[
-	Markers — a bobbing "!" over where each task's current step happens, with the distance.
-	The current objective's marker is big and yellow; other tasks' markers are small and white.
+	Markers — one bobbing "!" over where to go now: the current step of the task the objective box shows, and nothing else
+	(v184, the owner: "There's too many exclamation points everywhere. Make it only at the immediate quest location").
+	A step with several spots (hiding places, notes, supplies) marks the nearest one, as you move.
 	When the current one is off screen, a small arrow at the edge points the way (the logs: half of
 	the solo phone players never found the pizza menu on the fridge).
 ]]
@@ -120,20 +121,55 @@ local function make(pos: Vector3, big: boolean)
 	table.insert(active, { Part = part, Gui = gui, Badge = badge, Dist = dist, Big = big, Base = pos, Phase = math.random() * 6 })
 end
 
-local function render(list)
-	clear()
-	local focus = ctx.HUD and ctx.HUD.focusObjective() or nil
-	for _, o in list do
-		if not o.Done and o.Targets then
-			for _, pos in o.Targets do
-				make(pos, focus ~= nil and o.Id == focus.Id)
-			end
+local spots: { Vector3 } = {} -- where the current step can be done
+local at: Vector3? = nil -- the one that's marked
+
+-- the nearest of them (another floor counts for more: there are stairs in between); the marked one is kept unless another is
+-- clearly closer, so the "!" doesn't jump back and forth
+function Markers.pick(list: { Vector3 }, from: Vector3, current: Vector3?): Vector3?
+	local best, bestD = nil, math.huge
+	for _, p in list do
+		local d = (p - from).Magnitude + math.max(0, math.abs(p.Y - from.Y) - 5) * 3
+		if current and (p - current).Magnitude < 0.1 then
+			d *= 0.75
+		end
+		if d < bestD then
+			best, bestD = p, d
+		end
+	end
+	return best
+end
+
+function Markers.current(): Vector3?
+	return at
+end
+
+local function eye(): Vector3
+	local cam = workspace.CurrentCamera
+	return cam and cam.CFrame.Position or Vector3.zero
+end
+
+local function mark()
+	local want = Markers.pick(spots, eye(), at)
+	if want ~= at or (want ~= nil and #active == 0) then
+		clear()
+		at = want
+		if want then
+			make(want, true)
 		end
 	end
 end
 
+-- the box moved on to another step (HUD), or the list changed
+function Markers.refresh()
+	local o = ctx.HUD and ctx.HUD.focusObjective() or nil
+	spots = o and o.Targets or {}
+	mark()
+end
+
 function Markers.init(c)
 	ctx = c
+	ctx.Markers = Markers
 end
 
 function Markers.start()
@@ -150,10 +186,11 @@ function Markers.start()
 	folder.Name = "ObjectiveMarkers"
 	folder.Parent = workspace
 	makePointer()
-	ctx.Remotes.Objectives.OnClientEvent:Connect(function(list)
+	ctx.Remotes.Objectives.OnClientEvent:Connect(function()
 		-- let the HUD update its focus first
-		task.defer(render, list)
+		task.defer(Markers.refresh)
 	end)
+	local nextLook = 0
 	RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
 		if not cam then
@@ -162,6 +199,10 @@ function Markers.start()
 		local show = player:GetAttribute("InGame") == true and not player:GetAttribute("Hiding") and not player:GetAttribute("Captured")
 			and not workspace:GetAttribute("EndingActive") and promptsShown == 0
 		local t = os.clock()
+		if t >= nextLook then
+			nextLook = t + 0.5
+			Markers.refresh() -- (you've moved, or a friend has been tied up long enough to go and get)
+		end
 		local pointTo = nil
 		for _, m in active do
 			m.Gui.Enabled = show

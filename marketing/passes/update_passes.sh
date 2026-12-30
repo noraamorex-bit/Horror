@@ -50,3 +50,18 @@ api 2045276660 -F "price=15"   # Night Vision (25; 1 of 115 windows)
 # v161 (14 Nov): "Weapon Roll" developer product 3731210089 (10 R$, icon weapon_roll.png from make_weapon_roll.py), made with
 # POST .../developer-products/v2/universes/$U/developer-products; its description lists the odds and the guarantees (PATCH -F description=...)
 # v166 (15 Nov): Starter Pack 3721088307 description now lists "a free Weapon Roll" (PATCH .../developer-products/3721088307 -F description=...)
+# v184 (30 Dec): half the pass windows opened end in a sale, almost nobody opens one: real pictures (render_icons.mjs + make_v184.py;
+# Roblox crops icons to a circle), a card shop, stands in the lobby; VIP holds seven passes now (99, 118 apart)
+api 2006030307 -F "imageFile=@taser.png;type=image/png"
+api 2039534472 -F "imageFile=@rocket.png;type=image/png"
+api 2045276660 -F "imageFile=@night_vision.png;type=image/png"
+api 2006721483 -F "imageFile=@head_start.png;type=image/png"
+api 2005388315 -F "imageFile=@battery.png;type=image/png"
+api 2005053525 -F "imageFile=@marathon.png;type=image/png"
+api 2044448668 -F "imageFile=@silent_steps.png;type=image/png"
+api 2005832310 -F "imageFile=@colours.png;type=image/png"
+api 2006193593 -F "imageFile=@role.png;type=image/png"
+api 2008280313 -F "imageFile=@supporter.png;type=image/png"
+api 2045798689 -F "imageFile=@double_coins.png;type=image/png"
+api 2044988494 -F "imageFile=@admin_panel.png;type=image/png"
+api 2036510399 -F "imageFile=@vip.png;type=image/png" -F "description=7 passes in one: Night Vision, Silent Steps, Head Start, Marathon, Long-Life Battery, Flashlight Colours and Pick Your Role. Plus +50% coins every night and the VIP tag."

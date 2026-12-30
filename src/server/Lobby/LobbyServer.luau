@@ -389,6 +389,10 @@ local function build(root: Folder)
 	if ctx.Shop then
 		ctx.Shop.buildBoard(root, CFrame.lookAt(ORIGIN + V(15, 0.5, 5), ORIGIN + V(2, 0.5, 13)))
 	end
+	-- (v184) four of the game passes on plinths either side of the walk
+	if ctx.Shop then
+		require(script.Parent.Parent.World.PassStands).build(ctx, root, ORIGIN)
+	end
 	-- (v123) the feedback mailbox, across the walk from the donation board: its prompt opens Roblox's own
 	-- feedback window (client Social.feedback; what's sent shows in Creator Hub → Audience → Feedback)
 	do

@@ -126,8 +126,13 @@ function Intro.play()
 	end)
 end
 
+function Intro.isPlaying(): boolean
+	return playing
+end
+
 function Intro.init(c)
 	ctx = c
+	ctx.Intro = Intro
 end
 
 function Intro.start()

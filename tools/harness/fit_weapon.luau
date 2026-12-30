@@ -11,7 +11,7 @@ local roblox = require("@lune/roblox")
 local key, cache, out = process.args[1], process.args[2], process.args[3]
 local Config = H.load("RS/Shared/Config")
 local Fit = H.load("RS/Shared/WeaponFit")
-local w = Config.Weapons.List[key]
+local w = Config.Weapons.List[key] or (Config.ItemModels[key] and { Model = Config.ItemModels[key] })
 assert(w and w.Model, "no Model for " .. tostring(key))
 local m = serde.decode("json", fs.readFile(cache .. "/" .. w.Model.Id .. ".json"))
 

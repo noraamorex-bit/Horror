@@ -393,6 +393,10 @@ function Director.onObjectiveDone()
 end
 
 local function hintTick()
+	-- (v184: nobody left to free: they died down there, or left the game)
+	if ctx.Objectives.has("Rescue") and not ctx.Objectives.isDone("Rescue") and ctx.Capture.captiveCount() == 0 then
+		ctx.Objectives.dismiss("Rescue")
+	end
 	if not state.NextHintAt or os.clock() < state.NextHintAt then
 		return
 	end
@@ -832,7 +836,8 @@ function Director.startAct(name: string, cause: Player?)
 	local skipping = name == "Evening" and state.SkipToBlackout
 	if state.Endless and name == "Guest" then
 		ctx.Remotes.Chapter:FireAllClients(ctx.Story.Endless.Card.Title, ctx.Story.Endless.Card.Sub)
-	elseif card and not skipping then
+	elseif card and not skipping and name ~= "Evening" then
+		-- (v184: act I has no card: the first thing on screen is what to do, in the objective box)
 		ctx.Remotes.Chapter:FireAllClients(card.Title, card.Sub)
 	end
 	ctx.Escape.refreshLandline()
@@ -884,16 +889,8 @@ function Director.startAct(name: string, cause: Player?)
 			ctx.Journey.plan(NightPlan.key(chores))
 		end
 		ctx.Intruder.setMode("Offstage")
-		-- (the first task straight after the opening line; the journal after that)
-		state.NextHintAt = os.clock() + ctx.Config.Thoughts.FirstHint
-		if not skipping and ctx.Story.Thoughts.JournalTip then
-			local myNight = state
-			task.delay(ctx.Config.Thoughts.FirstHint + 1, function()
-				if state == myNight and state.Act == "Evening" then
-					Director.think(nil, ctx.Story.Thoughts.JournalTip)
-				end
-			end)
-		end
+		-- (v184: the opening line is the first task's own; a reminder only if they're still looking a while later)
+		state.NextHintAt = os.clock() + (skipping and ctx.Config.Thoughts.FirstHint or ctx.Config.Thoughts.IdleHint)
 		local session = ctx.Util.sessionPlayers()
 		local solo = #session == 1
 		for _, p in session do
@@ -1113,7 +1110,7 @@ function Director.startAct(name: string, cause: Player?)
 	elseif name == "Guest" then
 		ctx.Objectives.set({ AtticRun.callObjective(), "Neighbor", "Car", "Trap" }, { Neighbor = true, Car = true, Trap = true })
 		checkHeldItems()
-		if ctx.Capture.captiveCount() > 0 then
+		if ctx.Capture.captiveCount() > 0 and #ctx.Util.sessionPlayers() > 1 then
 			ctx.Objectives.add("Rescue", true)
 		end
 		ctx.Intruder.setMode("Hunt", cause)
@@ -1206,7 +1203,8 @@ end
 ---------------------------------------------------------------------------
 function Director.onCapture(player: Player)
 	Director.addTension(25)
-	if state.Act == "Guest" then
+	-- (v184: from the blackout on; only act IV had it, and he takes people in act III too)
+	if (state.Act == "Guest" or state.Act == "SomeoneElse") and #ctx.Util.sessionPlayers() > 1 then
 		ctx.Objectives.add("Rescue", true)
 	end
 	task.delay(4, function()
@@ -1222,7 +1220,10 @@ function Director.onRescue(player: Player, by: Player?)
 	else
 		Director.logTruthRaw((player:GetAttribute("RoleName") or player.Name) .. " broke free of the zip ties.")
 	end
-	ctx.Objectives.complete("Rescue")
+	-- (v184: not while another friend is still tied up down there)
+	if ctx.Capture.captiveCount() == 0 then
+		ctx.Objectives.complete("Rescue")
+	end
 end
 
 function Director.onSighting(player: Player)

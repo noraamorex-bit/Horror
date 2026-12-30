@@ -110,6 +110,39 @@ local function grant(player: Player, pass, fresh: boolean)
 	end
 end
 
+-- (v184) a pass bought in the middle of a night: what it gives, now, not tomorrow (VIP: what it holds). Nobody waits for something
+-- they've just paid for; the night it was bought on is when they wanted it
+function Shop.giveNow(player: Player, key: string)
+	local I = ctx.Inventory
+	if not I or not player:GetAttribute("InGame") or player:GetAttribute("Dead") or player:GetAttribute("Escaped") or player:GetAttribute("Monster") then
+		return
+	end
+	local function once(item: string, n: number)
+		if not I.has(player, item) then
+			I.give(player, item, n)
+		end
+	end
+	if key == "Rocket" then
+		once("Rocket", ctx.Config.Rocket.Charges)
+	elseif key == "PepperSpray" then
+		once("Taser", ctx.Config.Taser.Charges)
+	elseif key == "HeadStart" then
+		once("Flashlight", 1)
+		once("PepperSpray", 1)
+	elseif key == "NightVision" then
+		if not I.has(player, "NightVision") then
+			player:SetAttribute("NVLeft", ctx.Config.NightVision.Seconds)
+			I.give(player, "NightVision", 1)
+		end
+	elseif key == "Battery" then
+		player:SetAttribute("Battery", 100)
+	elseif key == "VIP" then
+		for _, k in ctx.Config.Shop.VIPIncludes or {} do
+			Shop.giveNow(player, k)
+		end
+	end
+end
+
 local function checkPasses(player: Player)
 	for _, pass in ctx.Config.Shop.Passes do
 		if pass.Id ~= 0 then
@@ -559,17 +592,7 @@ function Shop.start()
 				Shop.logSale(pass.Key, pass.Price)
 			end
 			grant(player, pass, true)
-			-- (the rocket launcher bought mid-night: its rockets now, not tomorrow)
-			if pass.Key == "Rocket" and ctx.Inventory and player:GetAttribute("InGame") and not player:GetAttribute("Dead")
-				and not player:GetAttribute("Escaped") and not ctx.Inventory.has(player, "Rocket") then
-				ctx.Inventory.give(player, "Rocket", ctx.Config.Rocket.Charges)
-			end
-			-- (and the goggles, with tonight's charge)
-			if pass.Key == "NightVision" and ctx.Inventory and player:GetAttribute("InGame") and not player:GetAttribute("Dead")
-				and not player:GetAttribute("Escaped") and not ctx.Inventory.has(player, "NightVision") then
-				player:SetAttribute("NVLeft", ctx.Config.NightVision.Seconds)
-				ctx.Inventory.give(player, "NightVision", 1)
-			end
+			Shop.giveNow(player, pass.Key)
 		end
 	end)
 	local function added(player: Player)

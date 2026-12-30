@@ -253,10 +253,10 @@ local function pill(text: string, action: string, order: number)
 	local UI = ctx.UI
 	local b = UI.new("TextButton", {
 		Name = action,
-		Size = UDim2.fromOffset(92, 36),
+		Size = UDim2.fromOffset(70, 30), -- (v184: were 92 x 36: they ran under the objective box at the top centre)
 		Text = text,
 		Font = UI.Font.Bold,
-		TextSize = 14,
+		TextSize = 11,
 		TextColor3 = UI.Color.Text,
 		BackgroundColor3 = Color3.fromRGB(20, 20, 24),
 		BackgroundTransparency = 0.35,
@@ -333,7 +333,7 @@ function MobileControls.start()
 	ctx.UI.new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = pills,
 	})

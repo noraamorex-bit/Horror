@@ -90,51 +90,54 @@ Story.Objectives = {
 
 ---------------------------------------------------------------------------
 -- Tasks: each objective is a few steps. Target = where the "!" marker goes (a name the
--- world build registers with Objectives.setTarget), or a list of alternatives.
+-- world build registers with Objectives.setTarget), or a list of alternatives (the nearest one is marked).
+-- (v184) A step's Text is the big line of the objective box: an order, where it is, short enough for one line on a phone.
+-- Urgent = it takes the box over the rest of the list (higher first), After = once it's been on it this many seconds,
+-- Again = it can come back in the same night.
 ---------------------------------------------------------------------------
 Story.Tasks = {
 	-- Act I
 	OrderPizza = { Title = "Order pizza", Steps = {
-		{ Key = "Menu", Text = "Find the pizza menu on the fridge", Target = "Fridge" },
-		{ Key = "Call", Text = "Call Tony's Pizza on the kitchen phone", Target = "Phone" },
+		{ Key = "Menu", Text = "Read the pizza menu on the fridge", Target = "Fridge" },
+		{ Key = "Call", Text = "Order from the kitchen phone", Target = "Phone" },
 	} },
 	Popcorn = { Title = "Make popcorn", Steps = {
-		{ Key = "Bag", Text = "Get a bag of popcorn from the kitchen cupboard", Target = "Cupboard" },
-		{ Key = "Cook", Text = "Pop it in the microwave", Target = "Microwave" },
+		{ Key = "Bag", Text = "Get popcorn from the kitchen cupboard", Target = "Cupboard" },
+		{ Key = "Cook", Text = "Put it in the microwave", Target = "Microwave" },
 	} },
 	Windows = { Title = "Close the upstairs windows", Steps = {
-		{ Key = "GuestFront", Text = "Close the window in the guest room", Target = "GuestWindow" },
-		{ Key = "LilyBack", Text = "Close the window in Lily's room", Target = "LilyWindow" },
+		{ Key = "GuestFront", Text = "Close the guest room window", Target = "GuestWindow" },
+		{ Key = "LilyBack", Text = "Close Lily's window", Target = "LilyWindow" },
 	} },
 	-- (repeat nights draw two of Popcorn / Windows / Fire / Movie: Director/NightPlan)
 	Fire = { Title = "Get the fire going", Steps = {
-		{ Key = "Wood", Text = "Grab some firewood from the pile in the garage", Target = "Woodpile" },
-		{ Key = "Light", Text = "Put it in the fireplace and light it", Target = "Fireplace" },
+		{ Key = "Wood", Text = "Get firewood from the garage", Target = "Woodpile" },
+		{ Key = "Light", Text = "Light the fireplace", Target = "Fireplace" },
 	} },
 	Movie = { Title = "Movie night", Steps = {
-		{ Key = "Remote", Text = "Find the TV remote (try the couch)", Target = "Couch" },
+		{ Key = "Remote", Text = "Find the TV remote on the couch", Target = "Couch" },
 		{ Key = "Movie", Text = "Put the movie on: channel 4", Target = "TV" },
 	} },
-	Door = { Title = "Answer the door", Steps = {
-		{ Key = "Answer", Text = "The pizza's here. Answer the front door", Target = "Door_FrontDoor" },
+	Door = { Title = "The pizza's here", Urgent = 1, Steps = {
+		{ Key = "Answer", Text = "Open the front door", Target = "Door_FrontDoor" },
 	} },
 	-- Act II
 	News = { Title = "Watch the news", Steps = {
-		{ Key = "TV", Text = "Turn on the TV in the living room", Target = "TV" },
+		{ Key = "TV", Text = "Turn on the living room TV", Target = "TV" },
 		{ Key = "Ch7", Text = "Change to channel 7", Target = "TV" },
 		{ Key = "Watch", Text = "Watch the report", Target = "TV" },
 	} },
 	LockUp = { Title = "Lock up for the night", Steps = {
-		{ Key = "BackDoor", Text = "Lock the back door in the kitchen", Target = "Door_BackDoor" },
-		{ Key = "GarageSide", Text = "Lock the garage side door", Target = "Door_GarageSide" },
+		{ Key = "BackDoor", Text = "Lock the back door (kitchen)", Target = "Door_BackDoor" },
+		{ Key = "GarageSide", Text = "Lock the garage's side door", Target = "Door_GarageSide" },
 	} },
 	-- (after the news: the wait for the blackout used to be 2.5 minutes of nothing; now it sends
 	-- everyone upstairs, past the one bar of signal by the bathroom window, and the lights go there)
 	Bedtime = { Title = "Get ready for bed", Steps = {
-		{ Key = "Teeth", Text = "Brush your teeth in the upstairs bathroom", Target = "BathSink" },
+		{ Key = "Teeth", Text = "Brush your teeth (upstairs bathroom)", Target = "BathSink" },
 	} },
-	Investigate = { Title = "Check upstairs", Steps = {
-		{ Key = "Look", Text = "Find out what made that noise upstairs", Target = "Hatch" },
+	Investigate = { Title = "Check upstairs", Urgent = 1, Steps = {
+		{ Key = "Look", Text = "Go up and see what that was", Target = "Hatch" },
 	} },
 	-- Act III
 	-- the secret ending (FinaleService)
@@ -163,41 +166,41 @@ Story.Tasks = {
 	} },
 	-- (v154, the owner picked "Into the attic": the first call from the window drops; the signal came from Dad's booster
 	-- in the attic, and someone unplugged it. Up into his nest to plug it back in, and call from there)
-	Booster = { Title = "Get the signal back: the attic", Steps = {
-		{ Key = "Hatch", Text = "Pull down the attic hatch in the upstairs hall", Target = "Hatch" },
-		{ Key = "Plug", Text = "Plug Dad's signal booster back in (up in the attic)", Target = "Booster" },
-		{ Key = "Call", Text = "Call 911 from the attic. Full bars up there now", Target = "Booster" },
+	Booster = { Title = "Get the signal back", Steps = {
+		{ Key = "Hatch", Text = "Open the attic hatch (upstairs hall)", Target = "Hatch" },
+		{ Key = "Plug", Text = "Plug the signal booster in (attic)", Target = "Booster" },
+		{ Key = "Call", Text = "Call 911 from the attic", Target = "Booster" },
 	} },
 	-- (v157, the owner: "In the attic there should be wardrobes and all and exclamation point prompting the user to hide") while he
 	-- comes up the ladder: the "!" on every hiding spot up there
-	AtticHide = { Title = "HIDE. He's coming up the ladder", Steps = {
-		{ Key = "Hide", Text = "A wardrobe, the old trunk, under the dust sheet", Target = { "AtticHide1", "AtticHide2", "AtticHide3", "AtticHide4" } },
+	AtticHide = { Title = "He's coming up the ladder", Urgent = 4, Steps = {
+		{ Key = "Hide", Text = "HIDE", Target = { "AtticHide1", "AtticHide2", "AtticHide3", "AtticHide4" } },
 	} },
 	-- Act IV
-	Call911 = { Title = "Call 911: he's in the house", Steps = {
-		{ Key = "Call", Text = "Call from the upstairs bathroom window (one bar of signal), or fix the phone line outside", Target = { "SignalSpot", "JunctionBox" } },
+	Call911 = { Title = "He's in the house", Steps = {
+		{ Key = "Call", Text = "Call 911: upstairs bathroom window", Target = "SignalSpot" },
 	} },
 	Neighbor = { Title = "Get to Mrs. Okafor's house", Steps = {
-		{ Key = "Knock", Text = "Knock on her door next door, and wait", Target = "NeighborDoor" },
+		{ Key = "Knock", Text = "Knock on her door, and wait", Target = "NeighborDoor" },
 	} },
 	Car = { Title = "Escape in the car", Steps = {
-		{ Key = "Keys", Text = "Find the car keys (his attic hideout, or dad's office)", Target = { "Nest", "OfficeKeys" } },
+		{ Key = "Keys", Text = "Find the car keys (attic, or dad's office)", Target = { "Nest", "OfficeKeys" } },
 		{ Key = "Garage", Text = "Open the garage door", Target = "GarageButton" },
 		{ Key = "Drive", Text = "Drive away", Target = "Car" },
 	} },
 	Trap = { Title = "(Optional) Lock him in the basement", Steps = {
 		{ Key = "Lock", Text = "Lure him down, then lock the basement door", Target = "Door_Basement" },
 	} },
-	Rescue = { Title = "Free your friend", Steps = {
-		{ Key = "Free", Text = "Cut them loose in the boiler room", Target = "Boiler" },
+	Rescue = { Title = "Free your friend", Urgent = 3, After = 8, Again = true, Steps = {
+		{ Key = "Free", Text = "Cut them loose (basement boiler room)", Target = "Boiler" },
 	} },
-	Survive = { Title = "Survive until the police arrive" },
+	Survive = { Title = "Hide. Survive until the police come", Urgent = 2 },
 	-- (v172) ENDLESS: the clock's on the HUD; the supplies are what to move for
 	Endless = { Title = "Stay alive", Steps = {
-		{ Key = "Supplies", Text = "Grab supplies: coins, and something to use on him", Target = { "Supply1", "Supply2" } },
+		{ Key = "Supplies", Text = "Grab the supplies", Target = { "Supply1", "Supply2" } },
 	} },
-	GetOut = { Title = "GET OUT", Steps = {
-		{ Key = "Out", Text = "The police are out front. Run for the front door", Target = "Door_FrontDoor" },
+	GetOut = { Title = "The police are here", Urgent = 5, Steps = {
+		{ Key = "Out", Text = "Run out the front door", Target = "Door_FrontDoor" },
 	} },
 }
 
@@ -848,21 +851,19 @@ Story.RoomThoughts = {
 
 Story.Thoughts = {
 	Intro = {
-		-- (v107: the first task comes straight after this line, the journal after that: phone players
-		-- took 47 s to the first task, PC 19 s, opening the journal first because the thought said so)
+		-- (v184: one line, and it's the first task: the objective box says the same at the top. It was an opening line, then
+		-- the task, then the journal, under a chapter card: four things to read before the first step)
 		Host = {
-			"Parents gone for the weekend, friends over. This is going to be a good night.",
+			"No parents all weekend. First things first: pizza. The menu's on the fridge.",
 		},
 		Guest = {
-			"Pizza, a movie, no parents. This is going to be a good night.",
+			"No parents, all night. First things first: pizza. The menu's on the fridge.",
 		},
 	},
 	-- a solo night: the friends never make it
 	SoloIntro = {
-		"Parents gone for the weekend. The storm's bad. Hope the others make it.",
+		"No parents, and a bad storm. Pizza first, while they still deliver. The menu's on the fridge.",
 	},
-	-- (after the first task's line: where the rest of the list is)
-	JournalTip = "Mom left a couple more things to do. They're in my journal.|journal",
 	SoloFriendsStuck = "They're not coming. It's just me tonight. Just me and the storm.",
 	Objectives = {
 		OrderPizza = "I'm starving. Mom keeps the pizza menu on the fridge.",

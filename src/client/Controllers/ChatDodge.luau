@@ -94,6 +94,10 @@ function ChatDodge.bottom(): number
 	return current.Bottom
 end
 
+function ChatDodge.right(): number
+	return current.Right
+end
+
 -- how far down `gui` (its top at baseTop, in UI units) must go to sit under the open chat window (0 if closed or not under it)
 function ChatDodge.offsetFor(gui: GuiObject, baseTop: number): number
 	if current.Bottom <= 0 then

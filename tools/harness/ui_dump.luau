@@ -31,6 +31,10 @@ S.ProximityPromptService = { PromptShown = H.signal(), PromptHidden = H.signal()
 S.MarketplaceService = { PromptGamePassPurchaseFinished = H.signal(), PromptProductPurchaseFinished = H.signal(), PromptGamePassPurchase = function() end, PromptProductPurchase = function() end }
 S.SoundService = H.wrap(roblox.Instance.new("SoundService"))
 S.Lighting = H.wrap(roblox.Instance.new("Lighting"))
+-- (tweens land at once, so a panel is drawn as it ends up)
+S.TweenService = { Create = function(_, inst, _, props)
+	return { Play = function() for k, v in props do pcall(function() inst[k] = v end) end end, Cancel = function() end, Completed = H.signal() }
+end }
 S.StarterGui = { SetCoreGuiEnabled = function() end, SetCore = function() end }
 S.RunService.IsServer = function() return false end
 
@@ -129,12 +133,20 @@ player:SetAttribute("Stamina", 100)
 H.unwrap(H.workspaceRoot):SetAttribute("Act", SCENE == "night" and "SmallThings" or "Guest")
 H.unwrap(H.workspaceRoot):SetAttribute("Clock", "9:42 PM")
 R.Chapter.OnClientEvent:Fire("II. Small Things", "sub")
-R.Objectives.OnClientEvent:Fire({
-	{ Id = "A", Text = SCENE == "night" and "Make popcorn for the movie" or "Call 911", Done = false,
-		Steps = { { Text = "Get a bag from the pantry", Done = true }, { Text = "Microwave it", Done = false } }, StepsDone = 1, Current = "Microwave it", Targets = { roblox.Vector3.new(1, 2, 3) } },
-	{ Id = "B", Text = "Get out through the garage", Done = false, Optional = true, Steps = {}, Targets = {} },
+H.camera = { ViewportSize = touch and roblox.Vector2.new(844, 390) or roblox.Vector2.new(1920, 1080), CFrame = roblox.CFrame.new(0, 5, 0),
+	WorldToScreenPoint = function() return roblox.Vector3.new(400, 200, 10), true end, WorldToViewportPoint = function() return roblox.Vector3.new(400, 200, 10), true end }
+R.Objectives.OnClientEvent:Fire(SCENE == "night" and {
+	{ Id = "OrderPizza", Text = "Order pizza", Done = false, Steps = { { Text = "Read the pizza menu on the fridge", Done = false }, { Text = "Order from the kitchen phone", Done = false } }, StepsDone = 0,
+		Current = "Read the pizza menu on the fridge", Targets = { roblox.Vector3.new(8, 5, -9) } },
+	{ Id = "Popcorn", Text = "Make popcorn", Done = false, Steps = { { Text = "Get popcorn from the kitchen cupboard", Done = false }, { Text = "Put it in the microwave", Done = false } }, StepsDone = 0, Current = "Get popcorn from the kitchen cupboard", Targets = {} },
+	{ Id = "Windows", Text = "Close the upstairs windows", Done = false, Steps = {}, Targets = {} },
+} or {
+	{ Id = "Call911", Text = "He's in the house", Done = false, Steps = { { Text = "Call 911: upstairs bathroom window", Done = false } }, StepsDone = 0,
+		Current = "Call 911: upstairs bathroom window", Targets = { roblox.Vector3.new(20, 18, -30) } },
+	{ Id = "Car", Text = "Escape in the car", Done = false, Optional = true, Steps = {}, Targets = {} },
 })
 frames(5)
+if process.env.SETTLE then ctx.HUD._settle() frames(3) end -- (SETTLE=1: the objective box at rest)
 -- (the side offers: attribute signals don't fire here, so they're refreshed by hand)
 for _, m in { "Offers", "Prank", "Starter", "WeaponRoll" } do
 	if ctx[m] and ctx[m]._refresh then

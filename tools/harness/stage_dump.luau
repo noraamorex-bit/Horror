@@ -1,4 +1,5 @@
 -- lune run stage_dump.luau <out.json> [plain]   (from tools/harness; plain: without the winter event)
+-- LOBBY=1: the lobby instead of the house (LobbyServer's own build)
 -- BOX=1: with the present nobody bought, and the cookies' crumbs (reels: hide what a shot shouldn't show; the lid's parts are "LidPart")
 -- The built house for tools/assets/stage.mjs: every visible part (as the reel renderer's dump,
 -- plus "ph" = the Props key of the furniture it belongs to) and every placeholder Props would swap:
@@ -56,6 +57,17 @@ local ok, err = pcall(function()
 	end
 	local Props = H.load("Server/World/Props")
 	local root = H.unwrap(ctx.World.folder())
+	if process.env.LOBBY then
+		local S = H.services
+		S.TeleportService = { ReserveServer = function() return "x" end, TeleportAsync = function() end, TeleportInitFailed = H.signal() }
+		S.RunService.IsStudio = function() return false end
+		S.Lighting = H.wrap(H.roblox.Instance.new("Lighting"))
+		ctx.Mode = { gamePlaceId = function() return 123 end }
+		local Shop = H.load("Server/Services/ShopService")
+		Shop.init(ctx)
+		H.load("Server/Lobby/LobbyServer").run(ctx)
+		root = H.unwrap(H.workspaceRoot):FindFirstChild("Lobby")
+	end
 	local R = H.roblox
 	local function keyOf(m)
 		local k = m:GetAttribute("PropKey")

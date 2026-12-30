@@ -498,15 +498,22 @@ local function showCard(opts)
 		-- (v137) out of the night with others still in the server: scare them all (it sells 1 in 8 windows)
 		local prank = ctx.Prank and ctx.Prank.buy and ctx.Prank.others and ctx.Prank.others() > 0
 			and ctx.Config.Shop.JumpscareAll and ctx.Config.Shop.JumpscareAll.Id > 0 and not opts.ReturnToLobby
+		-- (v184) the pass that answers what went wrong tonight, with why (client Offers: caught, flashlight dead, out of breath)
+		local help, why = nil, nil
+		if ctx.Offers and ctx.Offers.advice then
+			help, why = ctx.Offers.advice()
+		end
 		-- (v153: one offer at most, the one most likely wanted right now)
 		if beHim then
-			starter, dbl, prank = false, nil, false
+			starter, dbl, prank, help = false, nil, false, nil
 		elseif prank then
+			starter, dbl, help = false, nil, nil
+		elseif help then
 			starter, dbl = false, nil
 		elseif starter then
 			dbl = nil
 		end
-		if starter or beHim or dbl or prank then
+		if starter or beHim or dbl or prank or help then
 			order += 1
 			local offers = UI.new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = col })
 			UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = offers })
@@ -539,6 +546,14 @@ local function showCard(opts)
 			end
 			if prank then
 				offer("😱 JUMPSCARE EVERYONE  ·  R$ " .. tostring(ctx.Config.Shop.JumpscareAll.Price), Color3.fromRGB(30, 30, 34), Color3.fromRGB(255, 255, 255), 0, ctx.Prank.buy).Name = "PrankOffer"
+			end
+			if help then
+				local ICON = { PepperSpray = "⚡", Battery = "🔋", Marathon = "👟" }
+				offer(string.format("%s %s %s %s  ·  R$ %d", ICON[help.Key] or "", why or "", string.upper(help.Name), "every night", help.Price), Color3.fromRGB(26, 40, 74), Color3.fromRGB(232, 240, 255), 3, function()
+					pcall(function()
+						MarketplaceService:PromptGamePassPurchase(player, help.Id)
+					end)
+				end).Name = "PassAdvice"
 			end
 			if dbl and not (starter and beHim) and not prank then
 				offer("💰 2x COINS EVERY NIGHT  ·  R$ " .. tostring(dbl.Price), Color3.fromRGB(40, 36, 18), Color3.fromRGB(255, 226, 120), 3, function()

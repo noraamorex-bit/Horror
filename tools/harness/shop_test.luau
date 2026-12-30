@@ -179,6 +179,50 @@ local ok, err = pcall(function()
 	-- VIP brings pick-your-role with it now
 	finished:Fire(a, PID.VIP, true)
 	assert(a:GetAttribute("Pass_ChooseRole") == true, "VIP includes picking your role")
+	-- (v184) and Night Vision, Silent Steps and Head Start: more than its price bought apart
+	local apart = 0
+	for _, k in ctx.Config.Shop.VIPIncludes do
+		assert(a:GetAttribute("Pass_" .. k) == true, "VIP holds " .. k)
+		for _, q in ctx.Config.Shop.Passes do if q.Key == k then apart += q.Price end end
+	end
+	assert(#ctx.Config.Shop.VIPIncludes == 7 and apart == 118, "seven passes, 118 apart: " .. apart)
+	-- every pass is on a shelf (or it's VIP), with its one short line
+	local shelf = { VIP = true }
+	for _, g in ctx.Config.Shop.Groups do shelf[g.Id] = true end
+	for _, q in ctx.Config.Shop.Passes do assert(shelf[q.Group] and #q.Short > 0 and #q.Short <= 62, q.Key .. "'s card") end
+	-- bought in the middle of a night: yours there and then; nothing twice; nothing in the lobby
+	local bag = {}
+	ctx.Inventory = { has = function(_, i) return bag[i] ~= nil end, give = function(_, i, n) assert(not bag[i], i .. " twice") bag[i] = n end }
+	finished:Fire(b, PID.PepperSpray, true)
+	assert(next(bag) == nil, "in the lobby: at the next night's start")
+	b:SetAttribute("InGame", true)
+	b:SetAttribute("Battery", 0)
+	finished:Fire(b, PID.PepperSpray, true)
+	assert(bag.Taser == ctx.Config.Taser.Charges, "the taser now")
+	finished:Fire(b, PID.VIP, true)
+	assert(bag.NightVision and bag.Flashlight and bag.PepperSpray and b:GetAttribute("Battery") == 100 and not bag.Rocket, "VIP: what's in it now")
+	finished:Fire(b, PID.Rocket, true)
+	assert(bag.Rocket == ctx.Config.Rocket.Charges, "the rockets now")
+	bag = {}
+	b:SetAttribute("Dead", true)
+	finished:Fire(b, PID.Rocket, true)
+	assert(next(bag) == nil, "not to the dead")
+	print("bought mid-night ok")
+	-- the lobby's stands: four, each with its price and a prompt that knows its pass
+	do
+		local f = H.unwrap(H.load("Server/World/PassStands").build(ctx, H.workspaceRoot, roblox.Vector3.new(0, 0, 0)))
+		local n = 0
+		for _, d in f:GetDescendants() do
+			if d.ClassName == "ProximityPrompt" then
+				n += 1
+				assert(PID[d:GetAttribute("PassKey")] and string.find(d.ActionText, "R$", 1, true), "a real pass, priced")
+				local x = math.abs(d.Parent.CFrame.Position.X)
+				assert(x > 6 and x - d.MaxActivationDistance > 0, "off the walk, no prompt from its middle")
+			end
+		end
+		assert(n == 4, "four stands: " .. n)
+		print("stands ok")
+	end
 	for _, n in notes do print("  note", n) end
 end)
 print(ok and "SHOP OK" or ("SHOP FAIL: " .. tostring(err)))

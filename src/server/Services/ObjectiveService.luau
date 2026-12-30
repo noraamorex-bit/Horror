@@ -68,6 +68,8 @@ local function payload(viewer: Player?)
 			Text = o.Text,
 			Done = o.Done,
 			Optional = o.Optional,
+			Urgent = o.Urgent,
+			After = o.After,
 			Steps = steps,
 			StepsDone = doneCount,
 			Current = (not o.Done and cur) and cur.Text or nil,
@@ -104,6 +106,8 @@ local function make(id: string, optional: boolean?)
 		Text = def.Title or ctx.Story.Objectives[id] or id,
 		Done = false,
 		Optional = optional or false,
+		Urgent = def.Urgent, -- (v184: takes the objective box over whatever else is on the list; higher goes first)
+		After = def.After, -- (...once it's been on the list this many seconds)
 		Steps = steps,
 		Target = def.Target,
 	}
@@ -132,9 +136,14 @@ end
 
 -- only: (v160) just these players see it (and its markers); nil = everyone
 function Objectives.add(id: string, optional: boolean?, only: { Player }?)
-	for _, o in list do
+	for i, o in list do
 		if o.Id == id then
-			return
+			-- (v184: a second friend taken in the same night never came back onto the list)
+			if not (o.Done and (ctx.Story.Tasks[id] or {}).Again) then
+				return
+			end
+			table.remove(list, i)
+			break
 		end
 	end
 	local o = make(id, optional)
@@ -146,13 +155,7 @@ function Objectives.add(id: string, optional: boolean?, only: { Player }?)
 	end
 	table.insert(list, o)
 	broadcast()
-	if only then
-		for _, p in only do
-			ctx.Remotes.Notify:FireClient(p, "New objective: " .. o.Text, "objective")
-		end
-	else
-		ctx.Remotes.Notify:FireAllClients("New objective: " .. o.Text, "objective")
-	end
+	-- (v184: no "New objective: ..." note any more: the objective box itself announces it, big, at the top of the screen)
 end
 
 local function find(id: string)
@@ -177,7 +180,6 @@ function Objectives.complete(id: string): boolean
 		ctx.Journey.team(id)
 	end
 	broadcast()
-	ctx.Remotes.Notify:FireAllClients("Done: " .. o.Text, "done")
 	if ctx.Director and ctx.Director.onObjectiveDone then
 		ctx.Director.onObjectiveDone()
 	end
@@ -242,16 +244,23 @@ function Objectives.isStepDone(id: string, key: string): boolean
 	return false
 end
 
--- ids still to do: required ones first, then optional
+-- ids still to do: the urgent ones, then the required ones, then optional
 function Objectives.pending(): { string }
 	local out = {}
+	for rank = 9, 1, -1 do
+		for _, o in list do
+			if not o.Done and o.Urgent == rank then
+				table.insert(out, o.Id)
+			end
+		end
+	end
 	for _, o in list do
-		if not o.Done and not o.Optional then
+		if not o.Done and not o.Optional and not o.Urgent then
 			table.insert(out, o.Id)
 		end
 	end
 	for _, o in list do
-		if not o.Done and o.Optional then
+		if not o.Done and o.Optional and not o.Urgent then
 			table.insert(out, o.Id)
 		end
 	end

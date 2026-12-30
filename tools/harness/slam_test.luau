@@ -253,7 +253,7 @@ on = on or along(door, S.Root.Position) * -sign < 1.5 or a:GetAttribute("Capture
 	assert(S.Nav.AtDoor == door, "at the door")
 	placeB(side(door, -9, 3))
 	I._charge(side(door, -9, 3), b)
-	tick(1)
+	tick(1.5) -- (1 s left him a hair either side of the line, by where he'd stopped at the door)
 	assert(not door.IsOpen and along(door, S.Root.Position) < -4.2, ("off after Bo (%.1f)"):format(along(door, S.Root.Position)))
 	b:SetAttribute("InGame", nil)
 	who = { a }
