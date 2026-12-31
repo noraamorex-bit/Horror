@@ -1467,7 +1467,7 @@ The owner's reel shows one scene going from flat colour to film in twelve render
 |---|---|
 | noise, normal maps, roughness | `World/Grain`: MaterialVariants (colour + bumps + shine) out of one Creator Store pack (13538302090), loaded in the background with `LoadAssetAsync`, copied into MaterialService as `Attic_<key>`, then named on the parts. `Grain.rule` decides who wears what (Parquet, Mahogany, OldBoards, OldBrick, Flagstone, Carpet, Clapboard); the part's colour multiplies the material's. A surface only changes once its material is there. The papers and the marble stay pictures. |
 | ambient occlusion | `World/Contact`: a soft round shade a hair above the floor under each piece of furniture (Roblox's own only runs at high quality) |
-| HDRI sky | a moonlit, cloudy skybox; the moon over the street. It's also what glass, wax and ice reflect |
+| HDRI sky | a moonlit, cloudy skybox (v186: see below). It's also what glass, wax and ice reflect |
 | soft shadows, light shafts, particles | client `Moonlight`: the windows are tagged by World/House (`MoonWindow`: In, At, W, H, FloorY); the nearest few on your floor get a cool light from outside (the frame and curtains cut it), a soft beam and slow dust. 42% with the power on, all of it after the blackout; lightning flashes through them. 3 lights with shadows on a computer, 2 without on a phone, 1 on a slow device; a light fades out before it moves to another window |
 | reflection | shine maps on the waxed floors; no real mirrors (Roblox has none) |
 | glow through leaves | cloth lampshades glow while their bulb is on (`PowerService` glow) |
@@ -1476,3 +1476,12 @@ The owner's reel shows one scene going from flat colour to film in twelve render
 
 Also: low snow drifts on the lawns (`Frost.drifts`, the winter event only). Nothing here can be bumped into or seen by his senses. The stage dump
 wears the surfaces too (part `gr`, shades in `shades`; `GRAIN=0`: without), film2 draws them from `tools/assets/grain.json`. Tests: grain_test, client_test.
+
+## The night sky (v186)
+The owner's screenshot: "The sky is just fully dark". Roblox's Atmosphere paints its **Haze** over the whole sky, and at night that haze is black: at 2.6
+(lobby 2.8) the skybox never showed at all, whichever one it was. `World/NightSky` holds the sky and the air now: **Haze 0, always** (sky_test also
+looks for anyone setting it); the distance fades by Density alone (house 0.4, lobby 0.5), which doesn't touch the sky.
+- **Until 5 Jan**: moonlit clouds over snowy hills (Creator Store 8130035005). **After**: pale clouds over a low blue fog (94882066), with Roblox's own moon.
+- The street is a little lighter (Brightness 1.1, OutdoorAmbient 64,72,96) and the grade outside no longer pushes the dark to plain black.
+- Jumpscare Everyone brings the haze in for its second and a half, so the sky goes out behind him too.
+- The ADMIN pill and its debug line moved to the top right corner, over JOURNAL / PHONE (they sat on the objective box).

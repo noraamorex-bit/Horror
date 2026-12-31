@@ -317,7 +317,8 @@ local function scareWorld(from: string, text: string?): boolean
 			atmo.Density = savedAtmo.Density + (0.62 - savedAtmo.Density) * k
 			atmo.Color = savedAtmo.Color:Lerp(Color3.new(0, 0, 0), k)
 			atmo.Decay = savedAtmo.Decay:Lerp(Color3.new(0, 0, 0), k)
-			atmo.Glare, atmo.Haze = savedAtmo.Glare * (1 - k), savedAtmo.Haze * (1 - k)
+			-- (v186: haze at night paints the sky black: just what a scare needs, only while it lasts)
+			atmo.Glare, atmo.Haze = savedAtmo.Glare * (1 - k), savedAtmo.Haze + (2.6 - savedAtmo.Haze) * k
 		end
 	end
 	-- the camera holds still where you're looking (moved only by the shaking)

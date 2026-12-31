@@ -395,8 +395,9 @@ function Atmosphere.start()
 				-- (the dark house, and outside: cold and drained, the shadows a little deeper)
 				TintColor = Color3.fromRGB(224, 234, 255),
 				Saturation = -0.12,
-				Contrast = outage and 0.03 or 0.07,
-				Brightness = outage and 0.05 or 0,
+				-- (v186: 0.07 outside pushed the night sky and the street to plain black)
+				Contrast = outage and 0.03 or 0.02,
+				Brightness = outage and 0.05 or 0.02,
 			})
 			ctx.UI.tween(Lighting, 1.2, { Ambient = cozy and WARM_AMBIENT or (outage and OUTAGE_AMBIENT or baseAmbient) })
 		end

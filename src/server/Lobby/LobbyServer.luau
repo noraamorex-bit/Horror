@@ -281,15 +281,8 @@ local function setupLighting()
 	Lighting.EnvironmentDiffuseScale = 0.45
 	Lighting.EnvironmentSpecularScale = 0.8
 	Lighting.ExposureCompensation = 0.25
-	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmo then
-		-- thick, cold fog: past the street everything fades out, so the town never ends
-		atmo.Density = 0.58
-		atmo.Offset = 0.22
-		atmo.Color = Color3.fromRGB(100, 108, 124)
-		atmo.Decay = Color3.fromRGB(58, 64, 80)
-		atmo.Haze = 2.8
-	end
+	-- thick, cold air: past the street everything fades out, so the town never ends (v186: without Haze, which blacked out the sky)
+	require(script.Parent.Parent.World.NightSky).air("Lobby")
 end
 
 local function build(root: Folder)

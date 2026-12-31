@@ -110,6 +110,13 @@ player:SetAttribute("InGame", true)
 player:SetAttribute("Role", "Observer")
 player:SetAttribute("RoleName", "Casey Brooks")
 player:SetAttribute("Item_Flashlight", 1)
+if process.env.ADMIN then -- (v186: the ADMIN pill and its debug line in any house scene)
+	player:SetAttribute("IsOwner", true)
+	player:SetAttribute("IsAdmin", true)
+	mods.Admin.start() -- (attribute signals don't fire here)
+	H.workspaceRoot:SetAttribute("Act", "SomeoneElse")
+	H.workspaceRoot:SetAttribute("IntruderState", "Investigate")
+end
 -- (v109) a full set of items in our own hotbar (client Gear), the taser in your hand
 do
 	local bp = H.Instance.new("Backpack")

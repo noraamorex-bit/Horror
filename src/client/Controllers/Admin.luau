@@ -2,7 +2,7 @@
 	Admin — the owner's test panel (server: AdminService). Only built when the server has marked
 	this player IsAdmin; every button just asks the server, which checks the UserId again.
 
-	A small ADMIN pill at the top of the screen (or F2) opens it. Tabs:
+	A small ADMIN pill in the top right corner (or F2) opens it. Tabs:
 		NIGHT     start now (Normal / Hard), jump to any act, next act, restart act / house,
 		          call help, police in 5 s
 		HIM       hunt / hunt me / lurk / offstage / appear / freeze / bring him to me / trap,
@@ -16,7 +16,7 @@
 		EVENTS    fire any scripted event
 		ENDINGS   trigger any ending
 		COINS     give yourself coins (saved like any others); the only tab in the lobby
-	A line of live debug (act, his state, difficulty, police timer) sits under the pill.
+	A line of live debug (act, his state, difficulty, police timer) sits beside the pill.
 
 	The Admin panel pass (v106, Pass_AdminPanel): the same panel in a night, without SHOP, COINS
 	and the free revive (the server refuses those too); nothing in the lobby. Trolls only with
@@ -467,8 +467,9 @@ local function build()
 	local UI = ctx.UI
 	local pill = UI.new("TextButton", {
 		Name = "AdminPill",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, -170, 0, 6),
+		-- (v186: in the top right corner, over JOURNAL / PHONE; it sat on the objective box)
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 6),
 		Size = UDim2.fromOffset(74, 26),
 		Text = "ADMIN",
 		Font = UI.Font.Bold,
@@ -482,9 +483,11 @@ local function build()
 	UI.corner(pill, 13)
 	UI.stroke(pill, Color3.fromRGB(255, 200, 120), 1, 0.4)
 	debugLine = UI.label({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, -170, 0, 34),
-		Size = UDim2.fromOffset(320, 16),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -100, 0, 5),
+		Size = UDim2.fromOffset(200, 28),
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "",
 		TextSize = 11,
 		TextColor3 = Color3.fromRGB(255, 200, 120),
@@ -596,14 +599,22 @@ local function build()
 		end
 		acc = 0
 		local eta = workspace:GetAttribute("PoliceETA")
-		local etaText = typeof(eta) == "number" and ("  ·  police " .. math.max(0, math.ceil(eta - workspace:GetServerTimeNow())) .. "s") or ""
-		debugLine.Text = string.format("%s  ·  %s  ·  %s%s%s%s",
+		-- (the rest on a second line, so it never reaches the objective box)
+		local more = {}
+		if typeof(eta) == "number" then
+			table.insert(more, "police " .. math.max(0, math.ceil(eta - workspace:GetServerTimeNow())) .. "s")
+		end
+		if player:GetAttribute("AdminGhost") then
+			table.insert(more, "GHOST")
+		end
+		if player:GetAttribute("AdminGod") then
+			table.insert(more, "CAN'T BE CAUGHT")
+		end
+		debugLine.Text = string.format("%s · %s · %s\n%s",
 			tostring(workspace:GetAttribute("Act") or "-"),
 			tostring(workspace:GetAttribute("IntruderState") or "-"),
 			tostring(workspace:GetAttribute("Difficulty") or "Normal"),
-			etaText,
-			player:GetAttribute("AdminGhost") and "  ·  GHOST" or "",
-			player:GetAttribute("AdminGod") and "  ·  CAN'T BE CAUGHT" or "")
+			table.concat(more, " · "))
 		-- (the X-ray follows him if his model is rebuilt)
 		if xray and not xray.Parent then
 			setXray(true)
