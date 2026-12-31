@@ -10,6 +10,7 @@ local ok, err = pcall(function()
 		Dialogue = { FireClient = function(_, p, line) table.insert(sent, { p, line }) end },
 		DialogueChoice = { OnServerEvent = choice },
 	}
+	ctx.Util = { sessionPlayers = function() return { 1, 2 } end } -- (two in the night: no solo wording)
 	local D = H.load("Server/Services/DialogueService")
 	D.init(ctx)
 	D.start()

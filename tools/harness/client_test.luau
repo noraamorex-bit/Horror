@@ -78,7 +78,7 @@ local ok, err = pcall(function()
 		assert(ctx.Sounds.volume("Thunder") == ctx.Sounds.get("Thunder").Volume, "no gain: as asked")
 		print("dread ok")
 	end
-	-- v179: somebody at the piano: he sits down, turns, and he's gone; a turn with nobody there does nothing
+	-- v179: somebody at the piano: his head comes round and the light's gone (v188: he used to be on his feet with a crash)
 	do
 		local E, RB = mods.Effects, H.roblox
 		local seat = RB.CFrame.new(-15.6, 3.6, -2.25)
@@ -87,28 +87,33 @@ local ok, err = pcall(function()
 		local function run(sec) for _ = 1, sec * 20 do T0 += 0.05; H.runDue() end end
 		local modes, asked = {}, 0
 		local real = E.figure
+		local figs = {}
 		E.figure = function(_, _, gait)
 			asked += 1
 			if type(gait) == "function" then
 				table.insert(modes, gait)
 			end
-			return real(seat, 1, "Stare")
+			local m = RB.Instance.new("Model")
+			m.Parent = H.unwrap(H.workspaceRoot)
+			table.insert(figs, m)
+			return m
 		end
 		E.piano("Turn", seat)
-		assert(asked == 0, "nobody at the piano: no scare")
+		assert(asked == 0, "nobody at the piano: nothing")
 		E.piano("Play", seat)
 		local g = modes[1](0)
 		assert(g == "Piano", "he plays")
 		E.piano("Turn", seat)
 		run(0.5)
 		local g2, o = modes[1](1)
-		run(4)
 		assert(g2 == "Sit" and o and o.Look, "his head comes round")
-		assert(asked == 2, "and he's on his feet, once: " .. asked)
+		assert(figs[1].Parent ~= nil, "still there while he looks at you")
+		run(4)
+		assert(asked == 1 and figs[1].Parent == nil, "and he's gone; he never gets up: " .. asked)
 		E.piano("Play", seat)
 		E.piano("Gone")
 		E.piano("Turn", seat)
-		assert(asked == 3, "gone is gone")
+		assert(asked == 2 and figs[2].Parent == nil, "gone is gone")
 		E.figure = real
 		H.clock, H.schedule = clock0, sched0
 		print("piano ok")

@@ -409,103 +409,40 @@ function Effects.shake(mag: number, duration: number)
 	shakeUntil = math.max(shakeUntil, os.clock() + duration)
 end
 
--- a figure only you can see (built locally, gone in a moment). Returns the model (v139: the room scare moves it).
--- (v179: `gait` can be a function of the time that gives the gait and its options)
+-- him, for your eyes only (built on this device from his real body, client Prank.bodyCopy: a copy of the one in the world wasn't there to
+-- copy before the blackout, and a block man stood in for him). `cf`: where he stands, facing -Z, 2.6 studs above his soles. `gait`: a
+-- SkinPose gait, or a function of the time that gives the gait and its options. Returns the model, gone after `duration`.
 function Effects.figure(cf: CFrame, duration: number, gait: any): Model?
-	-- him: a copy of the real thing, posed (staring, head laid over, by default) and twitching
-	-- in stop-motion while it's there (the old block man if he isn't loaded)
-	local real = ctx.Util.creature()
-	if real and real:IsA("Model") and real:GetAttribute("Creature") then
-		local ok, copy = pcall(function()
-			return real:Clone()
-		end)
-		if ok and copy then
-			local motors: { [string]: Motor6D } = {}
-			for _, d in copy:GetDescendants() do
-				if d:IsA("BasePart") then
-					-- (only the root is anchored: the joints have to be free to take the pose)
-					d.Anchored = d.Name == "HumanoidRootPart"
-					d.CanCollide = false
-					d.CanQuery = false
-				elseif d:IsA("Sound") or d:IsA("Humanoid") then
-					d:Destroy()
-				elseif d:IsA("Motor6D") then
-					motors[d.Name] = d
-				end
-			end
-			copy.Name = "Figure"
-			copy:SetAttribute("Creature", nil)
-			game:GetService("CollectionService"):RemoveTag(copy, "Creature")
-			copy:PivotTo(cf * CFrame.new(0, 2.3, 0))
-			local Pose = ctx.CreaturePose
-			local seed, t0 = math.random() * 100, os.clock()
-			local jaws = Pose and Pose.jawMeshes(copy) or {}
-			local function pose()
-				local tt = os.clock() - t0 + 0.6
-				local g, o = gait or "Stare", nil
-				if type(gait) == "function" then
-					g, o = gait(tt)
-				end
-				if ctx.Creature and ctx.Creature.poseCopy(copy, g, tt, seed, o) then
-					return
-				end
-				local P = Pose and Pose.get(g, 0, tt, seed) or {}
-				for name, m in motors do
-					m.Transform = P[name] or CFrame.identity
-				end
-				if Pose then
-					Pose.setJaw(jaws, Pose.jaw(g, tt, seed))
-				end
-			end
-			pose()
-			copy.Parent = workspace
-			task.spawn(function()
-				while copy.Parent and os.clock() - t0 < duration do
-					task.wait()
-					pose()
-				end
-			end)
-			task.delay(duration, function()
-				copy:Destroy()
-			end)
-			return copy
+	local copy = ctx.Prank and ctx.Prank.bodyCopy() or nil
+	local body = copy and copy:FindFirstChild("Body") :: BasePart?
+	if not copy or not body then
+		return nil
+	end
+	copy.Name = "Figure"
+	copy:PivotTo(cf * CFrame.new(0, -2.6 + body.Size.Y / 2, 0))
+	local seed, t0 = math.random() * 100, os.clock()
+	local function pose()
+		local t = os.clock() - t0 + 0.6
+		local g, o = gait or "Stare", nil
+		if type(gait) == "function" then
+			g, o = gait(t)
 		end
+		ctx.Creature.poseCopy(copy, g, t, seed, o)
 	end
-	local model = Instance.new("Model")
-	model.Name = "Figure"
-	local dark = Color3.fromRGB(18, 18, 20)
-	local function part(size, offset)
-		local p = Instance.new("Part")
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CastShadow = false
-		p.Color = dark
-		p.Material = Enum.Material.SmoothPlastic
-		p.Size = size
-		p.CFrame = cf * offset
-		p.Parent = model
-		return p
-	end
-	part(Vector3.new(2.2, 2.4, 1.1), CFrame.new(0, 1.2, 0))
-	part(Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, 3.1, 0))
-	part(Vector3.new(0.9, 2.4, 0.9), CFrame.new(-1.55, 1, 0))
-	part(Vector3.new(0.9, 2.4, 0.9), CFrame.new(1.55, 1, 0))
-	part(Vector3.new(0.95, 2.6, 1), CFrame.new(-0.55, -1.3, 0))
-	part(Vector3.new(0.95, 2.6, 1), CFrame.new(0.55, -1.3, 0))
-	model.Parent = workspace
-	task.delay(duration, function()
-		model:Destroy()
+	pose()
+	copy.Parent = workspace
+	task.spawn(function()
+		while copy.Parent and os.clock() - t0 < duration do
+			task.wait()
+			pose()
+		end
 	end)
-	return model
+	task.delay(duration, function()
+		copy:Destroy()
+	end)
+	return copy
 end
 
--- (v132, the owner: "make the light flicker and let him show for a sec and then disappear suddenly with a loud
--- sound effect too") walking into a room: its lights stutter, a blink of dark and he's standing there, the lights
--- come up on him, then a snap of dark with a hit, and he's gone. (v133) While the house has power the server drives
--- the room's lights (Power.flickerRoom, Events.ApparitionLights: switch or no switch, left on at the end); in the dark
--- house it's your own flashlight that stutters. Same timeline either way.
-local apparitionBusy = false
 -- (no power: your flashlight is the light that goes)
 local function flashlightSwitch(): (boolean) -> ()
 	local lights = {}
@@ -524,117 +461,77 @@ local function flashlightSwitch(): (boolean) -> ()
 	end
 end
 
--- how both scares end. (v139, "crappy jumpscares": he no longer just stands there) he lunges at you, then a snap of dark, the hit,
--- and he's gone
-local function lungeAndSnap(fig: Model?, at: Vector3, reach: number, set: (boolean) -> ())
-	local cam = workspace.CurrentCamera
-	if fig and fig.Parent and cam then
-		local from = fig:GetPivot()
-		local to = cam.CFrame.Position
-		local flat = Vector3.new(to.X - from.Position.X, 0, to.Z - from.Position.Z)
-		local step = flat.Magnitude > 0.1 and flat.Unit * math.min(reach, flat.Magnitude * 0.45) or Vector3.zero
-		local t0 = os.clock()
-		while os.clock() - t0 < 0.18 and fig.Parent do
-			local k = (os.clock() - t0) / 0.18
-			fig:PivotTo(from + step * (k * k))
-			task.wait()
-		end
-	end
+-- how these end (v188, the owner: "The jumpscares that happen across the run are really bad"; until v187 he lunged at you with a hit and
+-- a screech): your light fails for a breath, and when it's back there's nobody
+Effects.Blink = 0.55
+local function vanish(fig: Model?)
+	local set = flashlightSwitch()
 	set(false)
-	if fig and fig.Parent then
+	Effects.fade(true, 0.16)
+	task.wait(0.2)
+	if fig then
 		fig:Destroy()
 	end
-	Effects.playSound("HorrorHit", nil, { Volume = 1, Caption = false })
-	Effects.playSound("HorrorHitLow", nil, { Volume = 0.8, Caption = false })
-	Effects.playSound("Screech", at, { Volume = 0.8, Caption = false })
-	Effects.shake(0.9, 0.4)
-	if cam then
-		local fov = cam.FieldOfView
-		cam.FieldOfView = fov - 10
-		ctx.UI.tween(cam, 0.35, { FieldOfView = fov })
+	task.wait(Effects.Blink)
+	set(true)
+	if not Players.LocalPlayer:GetAttribute("Captured") then
+		Effects.fade(false, 0.7)
 	end
-	task.wait(0.35)
 end
 
-function Effects.apparition(cf: CFrame, roomName: string?, powered: boolean?)
-	if apparitionBusy or typeof(cf) ~= "CFrame" then
-		return
-	end
-	apparitionBusy = true
-	local set = if powered then function(_: boolean) end else flashlightSwitch()
-	task.spawn(function()
-		local ok = pcall(function()
-			Effects.playSound("BreakerClick", cf.Position + Vector3.new(0, 6, 0), { Volume = 0.35 })
-			-- the stutter (0 .. 0.54 s)
-			for _, step in { { true, 0.12 }, { false, 0.08 }, { true, 0.1 }, { false, 0.1 }, { true, 0.14 } } do
-				set(step[1])
-				task.wait(step[2])
-			end
-			-- a blink of dark: and he's there
-			set(false)
-			local fig = Effects.figure(cf, 1.15, "Stare")
-			task.wait(0.25)
-			-- the lights come up on him, standing there looking at you (a sharp string stab)
-			set(true)
-			Effects.playSound("Stinger", nil, { Volume = 0.55, Caption = false })
-			Effects.playSound("BoneCrack1", cf.Position + Vector3.new(0, 6, 0), { Volume = 0.6, Caption = false })
-			task.wait(0.5)
-			lungeAndSnap(fig, cf.Position + Vector3.new(0, 6, 0), 3.5, set)
-		end)
-		set(true)
-		apparitionBusy = false
-		if not ok then
-			warn("[Effects] the room scare didn't finish")
-		end
-	end)
-end
+local figureBusy = false
 
 --[[
 	(v176) The present nobody bought (server WinterService): the lid's up, and he stands up out of it, slowly: the hat, the face, all of
-	him; he looks at you; then the lunge and the snap, and the box is empty. `cf`: where he'd stand in the box, facing you.
+	him; he looks at you, and bows (v188). Then your light fails, and the box is empty. `cf`: where he'd stand in the box, facing you.
 ]]
-Effects.UnboxRise = 1.9
-Effects.UnboxLook = 0.55
+Effects.UnboxRise = 2.6
+Effects.UnboxBow = 1.6
 function Effects.unbox(cf: CFrame)
-	if apparitionBusy or typeof(cf) ~= "CFrame" then
+	if figureBusy or typeof(cf) ~= "CFrame" then
 		return
 	end
-	apparitionBusy = true
-	local set = flashlightSwitch()
+	figureBusy = true
 	task.spawn(function()
-		local ok = pcall(function()
+		local fig: Model? = nil
+		local ok, err = pcall(function()
 			local rise = Effects.UnboxRise
-			local fig = Effects.figure(cf - Vector3.new(0, 9.8, 0), rise + Effects.UnboxLook + 0.6, "Stare")
+			local bowAt = math.huge
+			fig = Effects.figure(cf - Vector3.new(0, 9.8, 0), rise + Effects.UnboxBow + 2, function(_)
+				local k = math.clamp((os.clock() - bowAt) / 0.9, 0, 1)
+				return "Bow", { K = k * k * (3 - 2 * k) }
+			end)
 			local from = fig and fig:GetPivot()
 			local t0 = os.clock()
 			while fig and from and fig.Parent and os.clock() - t0 < rise do
-				-- (in little jerks, like something being wound up)
-				local k = math.floor((os.clock() - t0) / rise * 13) / 13
+				local k = (os.clock() - t0) / rise
 				fig:PivotTo(from + Vector3.new(0, 9.8 * (1 - (1 - k) ^ 1.6), 0))
 				task.wait()
 			end
 			if fig and from and fig.Parent then
 				fig:PivotTo(from + Vector3.new(0, 9.8, 0))
 			end
-			Effects.playSound("Stinger", nil, { Volume = 0.5, Caption = false })
-			task.wait(Effects.UnboxLook)
-			lungeAndSnap(fig, cf.Position + Vector3.new(0, 6, 0), 5, set)
+			bowAt = os.clock()
+			task.wait(Effects.UnboxBow)
+			vanish(fig)
 		end)
-		set(true)
-		apparitionBusy = false
+		if fig then
+			fig:Destroy()
+		end
+		figureBusy = false
 		if not ok then
-			warn("[Effects] the present didn't finish")
+			warn("[Effects] the present didn't finish: " .. tostring(err))
 		end
 	end)
 end
 
 --[[
 	(v179) Someone at the piano (server Director/Piano). "Play": he's on the stool, his back to the room, playing. "Turn": the music has
-	stopped; his head comes round to you, the wrong way and too far; a blink of dark and he's on his feet between you and the piano; the
-	lunge, the snap, and the stool's empty. "Gone": he isn't there any more.
+	stopped, and his head comes round to you, slowly, too far; he looks. Then your light fails, and the stool's empty (v188). "Gone": he isn't
+	there any more.
 ]]
-Effects.PianoTurn = 0.45
-Effects.PianoStare = 0.75
+Effects.PianoTurn = 1.5
+Effects.PianoStare = 1.1
 local atPiano: { Fig: Model?, Turn: number?, Yaw: number }? = nil
 function Effects.piano(kind: string, cf: CFrame?)
 	local me = atPiano
@@ -651,53 +548,37 @@ function Effects.piano(kind: string, cf: CFrame?)
 			if not now.Turn then
 				return "Piano", nil
 			end
-			-- (in five jerks)
 			local k = math.min(1, (os.clock() - now.Turn) / Effects.PianoTurn)
-			k = math.ceil(k * 5) / 5
-			return "Sit", { Look = { now.Yaw * k / 0.85, 0 } }
+			return "Sit", { Look = { now.Yaw * (k * k * (3 - 2 * k)) / 0.85, 0 } }
 		end)
 		return
 	end
 	atPiano = nil
 	local fig = me and me.Fig
-	if kind ~= "Turn" or typeof(cf) ~= "CFrame" or apparitionBusy or not me then
+	if kind ~= "Turn" or typeof(cf) ~= "CFrame" or figureBusy or not me then
 		if fig then
 			fig:Destroy()
 		end
 		return
 	end
-	apparitionBusy = true
-	local set = flashlightSwitch()
+	figureBusy = true
 	task.spawn(function()
-		local ok = pcall(function()
+		local ok, err = pcall(function()
 			local cam = workspace.CurrentCamera
 			local eye = cam and cam.CFrame.Position or cf.Position
 			local rel = cf:PointToObjectSpace(eye)
 			-- (left is +; never quite all the way round)
 			me.Yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -2.5, 2.5)
 			me.Turn = os.clock()
-			Effects.playSound("BoneCrack2", cf.Position + Vector3.new(0, 4, 0), { Volume = 0.8, Caption = false })
 			task.wait(Effects.PianoTurn + Effects.PianoStare)
-			set(false)
-			if fig then
-				fig:Destroy()
-			end
-			task.wait(0.16)
-			-- on his feet, most of the way to you
-			eye = cam and cam.CFrame.Position or eye
-			local to = Vector3.new(eye.X - cf.Position.X, 0, eye.Z - cf.Position.Z)
-			local d = to.Magnitude
-			local at = cf.Position + (d > 0.1 and to.Unit * math.max(0, math.min(d * 0.6, d - 5.5)) or Vector3.zero)
-			local up = Effects.figure(CFrame.new(at) * CFrame.Angles(0, math.atan2(-to.X, -to.Z), 0), 1.2, "Reach")
-			set(true)
-			Effects.playSound("Stinger", nil, { Volume = 0.55, Caption = false })
-			task.wait(0.3)
-			lungeAndSnap(up, at + Vector3.new(0, 6, 0), 4.5, set)
+			vanish(fig)
 		end)
-		set(true)
-		apparitionBusy = false
+		if fig then
+			fig:Destroy()
+		end
+		figureBusy = false
 		if not ok then
-			warn("[Effects] the piano didn't finish")
+			warn("[Effects] the piano didn't finish: " .. tostring(err))
 		end
 	end)
 end
@@ -750,8 +631,6 @@ function Effects.start()
 	ctx.Remotes.Jumpscare.OnClientEvent:Connect(function(head)
 		task.spawn(Effects.jumpscare, head)
 	end)
-	ctx.Remotes.Figure.OnClientEvent:Connect(Effects.figure)
-	ctx.Remotes.Apparition.OnClientEvent:Connect(Effects.apparition)
 	ctx.Remotes.GiftBox.OnClientEvent:Connect(Effects.unbox)
 	ctx.Remotes.Piano.OnClientEvent:Connect(Effects.piano)
 	ctx.Remotes.PlaySound.OnClientEvent:Connect(Effects.playSound)

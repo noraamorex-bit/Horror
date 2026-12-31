@@ -152,12 +152,6 @@ local SCRAWLS = {
 	{ Room = "Garage", At = V(40.54, 10, -26), Into = V(1, 0, 0), W = 6, H = 2 },
 }
 Events.Scrawls = SCRAWLS
--- (v133) the room scare's lights (Power.flickerRoom: { on, seconds }); the client's timeline (Effects.apparition)
--- matches it: he appears at 0.54 s in the dark, the lights come up on him at 0.79, the snap and the hit at 1.49,
--- and they're on again (and stay on) at 1.84
--- (v144) HallStare's lights: a stutter, up on him at the end of the hall, dark, up on him halfway, dark, back on
-Events.HallStareLights = { { true, 0.1 }, { false, 0.08 }, { true, 0.9 }, { false, 0.35 }, { true, 0.5 }, { false, 0.12 } }
-Events.ApparitionLights = { { true, 0.12 }, { false, 0.08 }, { true, 0.1 }, { false, 0.1 }, { true, 0.14 }, { false, 0.25 }, { true, 0.7 }, { false, 0.35 } }
 local SCRAWL_TEXT = { "I'M IN THE WALLS", "WE'RE A FAMILY NOW", "{NAME} IS MINE", "DON'T LOOK UP", "NOBODY LEAVES", "I LIKE IT WHEN YOU SLEEP", "{NAME}, COME UPSTAIRS" }
 local scrawled: { [any]: { [number]: boolean } } = {}
 local scrawlLines: { [any]: { [string]: boolean } } = {}
@@ -193,7 +187,10 @@ Events.List = {
 			end
 			ctx.Audio.playAt("HatchCreak", path[#path] + V(0, 12, 0))
 			D.logTruth("FootstepsUpstairs")
-			D.react(nil, ctx.Story.Thoughts.Events.FootstepsUpstairs)
+			-- (v188: said to each other if they're together, thought if not: it was both, seconds apart)
+			if not ctx.Director.reactBanter("FootstepsUpstairs") then
+				D.think(nil, ctx.Story.Thoughts.Events.FootstepsUpstairs)
+			end
 			if ctx.Director.getAct() == "SmallThings" then
 				ctx.Objectives.add("Investigate")
 			end
@@ -377,203 +374,6 @@ Events.List = {
 			D.lightning(1)
 			ctx.Power.flicker(2.4)
 			D.logTruth("Flicker")
-		end,
-	},
-	---------------------------------------------------------------------------
-	{
-		Id = "FigureWindow",
-		Acts = { SmallThings = true },
-		Weight = 3,
-		Tension = 20,
-		Once = true,
-		Cond = function(ctx)
-			for _, p in ctx.Util.activePlayers() do
-				local root = ctx.Util.getRoot(p)
-				if not root or ctx.PlayerState.friendsNear(p) > 0 then
-					continue
-				end
-				local room = ctx.Rooms.find(root.Position)
-				if not room or room.Floor ~= "Ground" then
-					continue
-				end
-				for _, w in ctx.Layout.WindowWatch do
-					if w.Room == room.Name then
-						local toWin = w.Face - root.Position
-						local flat = V(toWin.X, 0, toWin.Z)
-						if flat.Magnitude < 26 and root.CFrame.LookVector:Dot(flat.Unit) > 0.45 then
-							return { Player = p, Watch = w }
-						end
-					end
-				end
-			end
-			return nil
-		end,
-		Force = function(ctx)
-			-- any lone player on the ground floor: use the window nearest to them in their room
-			for _, p in ctx.Util.activePlayers() do
-				local root = ctx.Util.getRoot(p)
-				local room = root and ctx.Rooms.find(root.Position)
-				if room and room.Floor == "Ground" then
-					for _, w in ctx.Layout.WindowWatch do
-						if w.Room == room.Name then
-							return { Player = p, Watch = w }
-						end
-					end
-				end
-			end
-			return nil
-		end,
-		Run = function(ctx, D, data)
-			local w = data.Watch
-			-- (v99) a tap, tap on the glass first, so you're looking right at it when the lightning comes
-			ctx.Remotes.PlaySound:FireClient(data.Player, "GlassTap", w.Face, { Volume = 0.9 })
-			task.wait(0.9)
-			D.lightning(1.2)
-			ctx.Remotes.Figure:FireClient(data.Player, CFrame.lookAt(w.Stand, w.Face), 1.4, "Stare")
-			task.delay(0.3, function()
-				ctx.PlayerState.addNerve(data.Player, -12)
-				ctx.Remotes.Shake:FireClient(data.Player, 0.35, 0.8)
-				D.react(data.Player, ctx.Story.Thoughts.Events.FigureWindow)
-			end)
-			D.logTruth("FigureWindow")
-		end,
-	},
-	---------------------------------------------------------------------------
-	-- v99: in the first act, looking out of a ground-floor window: lightning, and for a second
-	-- something impossibly tall is standing out in the yard, its head on one side, watching
-	-- the house. Then it's dark again.
-	{
-		Id = "YardFigure",
-		Acts = { Evening = true },
-		Weight = 4,
-		Tension = 14,
-		Once = true,
-		Cond = function(ctx)
-			for _, p in ctx.Util.activePlayers() do
-				local room, root = roomOf(ctx, p)
-				if not room or room.Floor ~= "Ground" or p:GetAttribute("Hiding") then
-					continue
-				end
-				for _, w in ctx.Layout.WindowWatch do
-					if w.Room == room.Name then
-						local toWin = w.Face - root.Position
-						local flat = V(toWin.X, 0, toWin.Z)
-						if flat.Magnitude < 24 and flat.Magnitude > 2 and root.CFrame.LookVector:Dot(flat.Unit) > 0.7 then
-							return { Player = p, Watch = w }
-						end
-					end
-				end
-			end
-			return nil
-		end,
-		Run = function(ctx, D, data)
-			local w = data.Watch
-			local out = w.Stand - w.Face
-			out = V(out.X, 0, out.Z).Unit
-			local at = w.Stand + out * 14
-			D.lightning(0.8)
-			ctx.Remotes.Figure:FireClient(data.Player, CFrame.lookAt(at, V(w.Face.X, at.Y, w.Face.Z)), 0.9, "Stare")
-			task.delay(0.35, function()
-				ctx.PlayerState.addNerve(data.Player, -8)
-				D.react(data.Player, ctx.Story.Thoughts.Events.YardFigure)
-			end)
-			D.logTruth("YardFigure")
-		end,
-	},
-	---------------------------------------------------------------------------
-	-- v99: before he's in for good: at the far end of the hall you're looking down, in the dark,
-	-- something standing dead still with its head laid over on one side. A whisper. Then the
-	-- lights stutter and it's gone, and something in the dark cracks like a knuckle.
-	{
-		Id = "HallStare",
-		Acts = { SmallThings = true, SomeoneElse = true },
-		Weight = 3,
-		Tension = 22,
-		Once = true,
-		Cond = function(ctx)
-			if ctx.Intruder.isInHouse() then
-				return nil
-			end
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			local chars = {}
-			for _, p in ctx.Util.activePlayers() do
-				if p.Character then
-					table.insert(chars, p.Character)
-				end
-			end
-			params.FilterDescendantsInstances = chars
-			for _, p in ctx.Util.activePlayers() do
-				local head = p.Character and p.Character:FindFirstChild("Head") :: BasePart?
-				local root = ctx.Util.getRoot(p)
-				if not head or not root or p:GetAttribute("Hiding") then
-					continue
-				end
-				local look = root.CFrame.LookVector
-				for _, n in ctx.Layout.Nodes do
-					local to = n.Pos - root.Position
-					local flat = V(to.X, 0, to.Z)
-					if math.abs(to.Y) < 4 and flat.Magnitude > 16 and flat.Magnitude < 40 and look:Dot(flat.Unit) > 0.93 then
-						-- nobody else near it, and a clear view of his whole height from where you stand
-						local alone = true
-						for _, o in ctx.Util.activePlayers() do
-							local r = ctx.Util.getRoot(o)
-							if r and (r.Position - n.Pos).Magnitude < 14 then
-								alone = false
-							end
-						end
-						local feet = n.Pos - V(0, 3, 0)
-						local clear = alone
-							and workspace:Raycast(head.Position, feet + V(0, 8.5, 0) - head.Position, params) == nil
-							and workspace:Raycast(head.Position, feet + V(0, 4, 0) - head.Position, params) == nil
-						if clear then
-							return { Player = p, Feet = feet, From = root.Position }
-						end
-					end
-				end
-			end
-			return nil
-		end,
-		Run = function(ctx, D, data)
-			-- (v144: act II's one scare, so it has to land, Doors' Rush-style: the lights stutter and in the light he's
-			-- standing at the end of the hall; dark; the lights come back and he's halfway to you, with a loud hit; dark
-			-- again, and he's gone)
-			local feet = data.Feet
-			local p = data.Player
-			local from = data.From
-			local function at(pos: Vector3): CFrame
-				return CFrame.lookAt(pos + V(0, 2.6, 0), V(from.X, pos.Y + 2.6, from.Z))
-			end
-			local flat = V(from.X - feet.X, 0, from.Z - feet.Z)
-			local near = feet + flat.Unit * math.max(0, flat.Magnitude - 8)
-			local rooms = {}
-			for _, pos in { from, feet } do
-				local r = ctx.Rooms and ctx.Rooms.find(pos + V(0, 3, 0))
-				if r and not table.find(rooms, r.Name) then
-					table.insert(rooms, r.Name)
-				end
-			end
-			local powered = ctx.Power and ctx.Power.isOn and ctx.Power.isOn()
-			if powered then
-				for _, name in rooms do
-					task.spawn(ctx.Power.flickerRoom, name, Events.HallStareLights, true)
-				end
-			end
-			task.delay(0.18, function()
-				ctx.Remotes.Figure:FireClient(p, at(feet), 0.9, "Stare")
-				ctx.Remotes.PlaySound:FireClient(p, "CreatureWhisper", feet + V(0, 8, 0), { Volume = 0.8 })
-			end)
-			task.delay(1.43, function()
-				ctx.Remotes.Figure:FireClient(p, at(near), 0.5, "Chase")
-				ctx.Remotes.PlaySound:FireClient(p, "HorrorHit", near + V(0, 5, 0), { Volume = 1 })
-				ctx.Remotes.PlaySound:FireClient(p, "Screech", near + V(0, 6, 0), { Volume = 0.9 })
-				ctx.Remotes.Shake:FireClient(p, 0.9, 0.6)
-				ctx.PlayerState.addNerve(p, -16)
-			end)
-			task.delay(2.6, function()
-				D.react(p, ctx.Story.Thoughts.Events.HallStare)
-			end)
-			D.logTruth("HallStare")
 		end,
 	},
 	---------------------------------------------------------------------------
@@ -898,8 +698,6 @@ Events.List = {
 				ctx.Audio.playAt("WindowBang", w.Face, { Volume = 1, Caption = i == 1 })
 				if i == 1 then
 					jolt(ctx, w.Face, 30, 16, 0.6)
-					-- him at the glass, both long hands slammed flat against it, for a split second
-					ctx.Remotes.Figure:FireClient(data.Player, CFrame.lookAt(w.Stand:Lerp(w.Face, 0.4), w.Face), 0.45, "Reach")
 				end
 				task.wait(0.28)
 			end
@@ -1630,45 +1428,6 @@ Events.List = {
 				task.wait(0.05)
 			end
 			chair:PivotTo(base)
-		end,
-	},
-	{
-		-- (v132) the room scare: not scheduled; Director.roomEntered fires it as you walk into a room.
-		-- Everyone in that room sees it (client Effects.apparition: the lights stutter and die, he's there,
-		-- the lights come up on him, then snap off with a loud hit, and when they're back he's gone).
-		Id = "Apparition",
-		Acts = {},
-		Tension = 14,
-		Cond = function()
-			return nil
-		end,
-		Run = function(ctx, D, data)
-			-- (v133, the owner: "I don't think light flickered. And the lights out time is way too long people would
-			-- leave." The first act's upstairs rooms start with their lights off: there was nothing to flicker, and it
-			-- stayed dark. Now the server drives the room's lights, switch or no switch: stuttering on, a blink of dark
-			-- as he appears, up on him, a snap of dark with the hit, then on, and left on.)
-			local powered = ctx.Power and ctx.Power.isOn and ctx.Power.isOn()
-			local who = {}
-			for _, p in ctx.Util.activePlayers() do
-				local room = roomOf(ctx, p)
-				if p == data.Player or (room and room.Name == data.Room) then
-					table.insert(who, p)
-					ctx.Remotes.Apparition:FireClient(p, data.Spot, data.Room, powered)
-					-- (v142: in the night log, so we can see who saw him before they quit)
-					if ctx.Journey and ctx.Journey.event then
-						ctx.Journey.event(p, "Appar", data.First and "First" or data.Room)
-					end
-				end
-			end
-			if powered then
-				task.spawn(ctx.Power.flickerRoom, data.Room, Events.ApparitionLights, true)
-			end
-			task.wait(1.9)
-			for _, p in who do
-				ctx.PlayerState.addNerve(p, -14)
-			end
-			D.react(who, data.Window and ctx.Story.Thoughts.Events.ApparitionWindow or ctx.Story.Thoughts.Events.Apparition)
-			D.logTruth("Apparition")
 		end,
 	},
 }

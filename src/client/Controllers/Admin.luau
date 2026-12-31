@@ -12,7 +12,7 @@
 		          spray, energy drinks, firecrackers), become him, saved rocket / revive
 		TROLL     (v149) pick a player or everyone: jumpscare, blind, whisper, footsteps, shake, fling,
 		          launch, spin, freeze, trip, tiny, giant, bring / go to, sic him on them, him behind
-		          them, the room scare, flicker their lights (the lobby: the ones without him)
+		          them, him peeking at them, flicker their lights (the lobby: the ones without him)
 		EVENTS    fire any scripted event
 		ENDINGS   trigger any ending
 		COINS     give yourself coins (saved like any others); the only tab in the lobby
@@ -357,7 +357,7 @@ RENDER.TROLL = function()
 		local r4 = row(9)
 		btn(r4, "😈 Sic him on them", function() troll("sic") end, true)
 		btn(r4, "👤 Him right behind them", function() troll("behind") end, true)
-		btn(r4, "👁 Show him (room scare)", function() troll("show") end)
+		btn(r4, "👁 Peek round a corner", function() troll("show") end)
 		btn(r4, "💡 Flicker their lights", function() troll("flicker") end)
 	end
 	-- (players coming and going: the list follows)

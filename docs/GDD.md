@@ -120,7 +120,7 @@ Once the hunt begins he is physically in the house, so the house's tricks stop: 
 ### Surprises during the hunt (v104)
 A player: "no surprise factor to scare you". A minute into the hunt, then every 75-120 s, instead of just patrolling he does one of these (`trySurprise`, alternating):
 - **In a closet.** He slips unseen into an empty hiding spot 14-32 studs from someone out in the open and waits there (out of sight, silent). Come within 15 studs and it creaks (the warning); within 7.5 and he bursts out at you (a slam, his screech, the sting, the screen jolts), screams for 0.7 s, then chases. Nobody comes in 40 s: he slips out. Climb into it and he has you (Normal: thrown out with a beat to run; Hard: caught).
-- **Behind you.** Someone alone (nobody within 25 studs), out in the open: he's suddenly standing 5.5-8 studs behind them in the same room, breathing. Turn round and he screams and comes for you (0.7 s to run); don't, and after 7 s there's a whisper and he's gone.
+- **Behind you** *(removed in v188)*. Someone alone (nobody within 25 studs), out in the open: he's suddenly standing 5.5-8 studs behind them in the same room, breathing. Turn round and he screams and comes for you (0.7 s to run); don't, and after 7 s there's a whisper and he's gone.
 Both count in the night log (`Surprised` per player). (v105: the first comes 35 s into the hunt, then every 55-90 s: v104 logged 0.07 per player, the hunt is only ~3 minutes.)
 
 ### After the 911 call (v105)
@@ -158,6 +158,7 @@ A player: "most loopable enemy in horror games". He's slower than your sprint by
 The owner: "Blackout part is too long." The dark ran ~6-7 minutes when help was called (Config.MinNight 900 held the police off until 15:00) and up to ~19 when it wasn't (act III's 10-12 minutes before Mrs. Okafor's part began). Now: MinNight 600; police 90 s after the call (neighbour 90, car 60); the car and her door after 90 s of dark; act III 3-4 min with no help called, then Mrs. Okafor calls 30 s into the last act and the police come 60 s later; the final run to the front door 30 s (Hard 25). ~3 minutes of dark typically, ~6 at most; nights ~11-12 min.
 
 ### Two scares before the blackout (v144)
+*(v188: none now. HallStare, the act I room scare and the window glance are gone; he looks round a corner instead: "Round the corner". The quiet acts stay.)*
 The owner: "Way too many scares there is like one every single room. Also they aren't even scary. Check doors that is your only reference. Make it 1-2 scares the whole run before blackout."
 
 Doors earns its scares with long quiet stretches: the house's own sounds, then one big, staged moment. Before the blackout (acts I and II, `Config.Director.QuietActs`) the Director now does just that:
@@ -503,6 +504,7 @@ The owner: "Make the map (house) much better. Seriously rework the whole map and
 Test `haunt_test` (each scare staged and checked). The harness's `CFrame.lookAt` flips a view toward +Z (a lune bug), so the new code faces things with a yaw (`facing`), and env.luau gained `GetBoundingBox`.
 
 ### The room scare (v132)
+*(Removed in v188: "Round the corner".)*
 The owner: "When a person enters the upstairs room to close the window make the light flicker and let him show for a sec and then disappear suddenly with a loud sound effect too. These are the types of scares I want you to add through the game."
 
 Walking into a room (Director.apparitionTick, four times a second, tracks who's in which room; `Director.ApparitionRooms`: every bedroom, bathroom, the living room, kitchen, office, den, mudroom, basement and boiler room, not the halls): the room's lights stutter (six flickers in 0.6 s and a breaker click), go dark, and he's standing there (client `Effects.figure`, Stare); the lights come up on him for 0.75 s (a crack of his neck); then they snap off with a loud hit (HorrorHit + a short screech at him, a shake), and when they come back he's gone. It's all local to the players in that room (client `Effects.apparition`: the room's lights and your flashlight dimmed and put back exactly; in the dark house after the blackout it's your flashlight that stutters and dies). Nerve -14, a thought, a truth line.
@@ -538,7 +540,7 @@ While lurking, patrolling or searching, if he passes through a lit room that nob
 ### Getting caught
 When he grabs you, your camera snaps onto his masked face as it lunges at you (from 3.6 studs to 1.3, fast then slow, the picture jerking between angles like his stop-motion), with an inhuman screech (PSE "Creature Screech Pterodactyl Vocals"), the scream hit ("Eyes Scream Horror Hit", APM), a red flash and a hard shake. Then the hand over your mouth and the fade to black. His footsteps are loud and carry (full volume within 10 studs, fading out by 60 walking or 110 running), louder the closer he gets, and heavier on the dirt under the house. He also breathes: a slow, wet, rasping loop on him (v99: PSE "Creature Dying Pterodactyl Breathing 2", slowed; it was a man's breath) that you only hear from a few steps away, which is how you know he is right outside your hiding spot. v99 sounds: when he charges, a shrill screech (PSE "Creature Vocal Spider Screech (attack)", was a roar); running on all fours, his hands slap down a beat after his feet ("Creature Footsteps Clacky Claw"); standing still within 30 studs of someone, his joints crack every 6-14 s (PSE "Squishy Bone Cracks 4" / "Bone Cracks 22"); listening at your hiding spot, wet monster breathing ("Monster Breathing 3"); a deep wordless whisper for the hall figure; fingernails tapping the glass before the window figure; and the house settles now and then ("House Creaks 12/13", client ambience).
 
-**v99 scares** (each once a night, `Director/Events`): **YardFigure** (first act): looking out of a ground-floor window (or a second after you close one of the open windows upstairs, `Director.windowGlance`), lightning, and for a second something impossibly tall stands out in the yard (14 studs past the window's watch spot), head on one side. **HallStare** (acts II-III, before he's in for good): at the far end of the hall you're looking down (a Layout node 16-40 studs ahead, clear sight of his whole height, nobody near it), he stands dead still in the dark with his head laid over; a whisper; 1.7 s later he's gone and something cracks like a knuckle. **FigureWindow** now starts with a tap, tap on the glass so you're looking right at it when the lightning comes; **WindowBang** shows him with both long hands slammed flat on the glass (Reach). Every figure is a posed copy of the real rig (`Effects.figure(cf, duration, gait)`) that twitches in stop-motion while it's there. At the blackout, his wet footprints (`World/Signs`: long, narrow, three toes, too far apart) lie on the upstairs hall floor from under the attic hatch towards the front. In your flashlight, dust hangs in the air (a local particle box, indoors only); the dark house is graded colder and more contrasty. In the lobby he stands across the street under the far streetlamp in the fog (`Watcher`: the same rig, the clients animate it; Stare, sometimes Idle so the head turns round), never closer.
+**v99 scares** *(YardFigure and HallStare were removed in v188)* (each once a night, `Director/Events`): **YardFigure** (first act): looking out of a ground-floor window (or a second after you close one of the open windows upstairs, `Director.windowGlance`), lightning, and for a second something impossibly tall stands out in the yard (14 studs past the window's watch spot), head on one side. **HallStare** (acts II-III, before he's in for good): at the far end of the hall you're looking down (a Layout node 16-40 studs ahead, clear sight of his whole height, nobody near it), he stands dead still in the dark with his head laid over; a whisper; 1.7 s later he's gone and something cracks like a knuckle. **FigureWindow** now starts with a tap, tap on the glass so you're looking right at it when the lightning comes; **WindowBang** shows him with both long hands slammed flat on the glass (Reach). Every figure is a posed copy of the real rig (`Effects.figure(cf, duration, gait)`) that twitches in stop-motion while it's there. At the blackout, his wet footprints (`World/Signs`: long, narrow, three toes, too far apart) lie on the upstairs hall floor from under the attic hatch towards the front. In your flashlight, dust hangs in the air (a local particle box, indoors only); the dark house is graded colder and more contrasty. In the lobby he stands across the street under the far streetlamp in the fog (`Watcher`: the same rig, the clients animate it; Stare, sometimes Idle so the head turns round), never closer.
 
 ### Badges (`BadgeService`)
 `Config.Badges` holds one badge ID per ending, plus FirstNight (finish any night), HardSurvivor (make it through a Hard night) and Rescuer (cut a friend free). Create the badges in Creator Hub (icons in `marketing/badges/`), paste the IDs, and the game awards them. An ID of 0 is skipped.
@@ -1274,7 +1276,7 @@ frame and arch. Everything of his but the root box is now in the `IntruderGhost`
 - **Names on the stockings:** DAD, MOM, JAMIE, LILY, and "me" on the fifth.
 - **The present nobody bought:** put beside the tree in the Guest act while the room's empty. Solid to players, not to him. Three knocks from
   inside the first time someone's within 13 studs. Opening (hold 1.2 s) is optional: lid, music box, he rises for everyone in the living room (not if
-  the real one is within 24 studs), lunge, gone. -14 nerve, a door-slam's worth of noise, then `Economy.Winter.Box` (2 presents, 40 coins) each.
+  the real one is within 24 studs), bows, and is gone (v188: no lunge). -14 nerve, a door-slam's worth of noise, then `Economy.Winter.Box` (2 presents, 40 coins) each.
 - Night log: `Letter`, `GiftBox`. Test `winter_test`.
 
 ## Routes to somebody above the floor (v176)
@@ -1421,9 +1423,9 @@ Client `HouseVoice` (after the blackout, on each device, never music) and `Dread
 ## Somebody at the piano (v179)
 Once a night, from 30 s into the dark (`Director/Piano`, `Config.Director.Piano`): with nobody in the living room, somebody to hear it and him
 34+ studs away, a slow, flat piano starts and goes on for up to 44 s. Whoever comes to look (in the room within 21 studs, or by the kitchen
-arch; not from a hiding spot) sees him on the stool, his back to them, hands on the keys. The music stops with a slam, his head comes round in
-five jerks, a blink of dark, he's on his feet in front of you, the lunge, gone (client `Effects.piano`; gait `Piano` in SkinPose). It's a scare,
-not a catch. Everyone else only hears it stop. It breaks off if the real one comes within 24 studs. Night log `Piano`. Test `piano_test`.
+arch; not from a hiding spot) sees him on the stool, his back to them, hands on the keys. The music breaks off, his head comes slowly round, he looks at you
+for a second, and the light he sits in goes out: nobody there (client `Effects.piano`; gait `Piano` in SkinPose; v188: no slam, no lunge). It's
+a scare, not a catch. Everyone else only hears it stop. It breaks off if the real one comes within 24 studs. Night log `Piano`. Test `piano_test`.
 
 ## The house, refitted (v179)
 `World/Refit` + new Creator Store stand-ins (`Kit.standin`; ids and triangle counts in Props): an upright piano with a candelabra and stool in the
@@ -1487,3 +1489,38 @@ picture by the time of day, and near midnight that's almost nothing (boosted 18x
 - **Until 5 Jan**: moonlit clouds over snowy hills (Creator Store 8130035005). **After**: pale clouds over a low blue fog (94882066); the sun wears Roblox's moon there.
 - Jumpscare Everyone puts the clock to midnight for its second and a half, so the sky goes out behind him; the dawn ending starts its own clock at 5.8.
 - The ADMIN pill and its debug line moved to the top right corner, over JOURNAL / PHONE (they sat on the objective box).
+
+## Round the corner (v188)
+The owner: "The jumpscares that happen across the run are really bad... Make it so like we see him rarely peeking at us from a turn and when we
+look at him he slowly goes away. And we can't see him after that." (The logs agreed: act I quits bunched at 45-90 s, right on the room scare.)
+
+Gone: the room scare, HallStare, the yard figure, the figure at the window, the one behind you with a screech, the piano's crash and lunge, the
+present's lunge. Left: being caught, the closet he waits in, the door that's yanked, and the bought Jumpscare Everyone.
+
+- **What you see**: the hat, half a white face and a shoulder lean out from behind a door frame, quite still, no sound but a floorboard. Look at him
+  and he holds your eye for 0.7 s, then slowly draws back (2.3 s; faster if you walk up to him). Two soft footsteps. Go and look: nobody.
+- **How often**: once an act (`Config.Director.Peek`: 80 s into act I, 50 s into the next two), not in ENDLESS, and in the hunt only while the real
+  one is 45+ studs away. If you never notice, he goes after 9 s and may try again.
+- **Where** (shared `Corners`): both sides of both jambs of every inside door and arch, 70 in the house. Your own device picks one in front of you
+  where he'd be wholly hidden and his face would just clear the frame, and fits how far he leans to where you stand.
+- Server `Director/Peeks` (who and when), client `Peeker` (the peek itself; only you see him), gait `Peek` in SkinPose. The first time you think
+  "Somebody was standing there." Night log `Corner` Seen / Missed. Test `corner_test`.
+
+## The night's words, in order (v188)
+The owner: "the dialogue and its flow is really messy... the line the character says makes no sense." `flow_test` plays a whole night and prints every
+line with its time; it fails if two land on top of each other or act II's thread is out of order.
+
+- **Act II is one thread** (`Story.MomNews`, `Story.Okafor`, Director `thread`): the pizza man saw somebody at the window upstairs -> "There's nobody
+  upstairs. ...I'm still locking the doors." -> Mom: channel 7 -> a man living in people's houses -> Mrs. Okafor asks Jamie if dad's friend is still
+  staying -> he hasn't got one -> footsteps upstairs -> just the hatch -> Mom: get some sleep -> teeth -> the lights go. Each waits for the last to be read.
+- **The pizza man**: about 8 boxes instead of 17, the question and its answers on one box, his own wording on a night alone (`Solo`).
+- **One thing at a time**: texts count as talking (`Director.isQuiet`); friends only talk about what's true right now (`Need` on each scene); alone, one
+  text from Riley instead of two; the role note is short and waits for the first thought; no line about the items you start with.
+- **Reminders**: one in the character's own words, then the objective box lights up again (workspace `Nudge`) instead of a line reading it out.
+- **Reactions** rewritten: most come after the blackout, when you know who's in the house. Short, and true for one player or four.
+- **His lines** fit the Lodger: "Good evening." "Is this one taken?" "Don't get up. I'll come to you."
+
+## Out of the bathroom (v188)
+v184-187's logs: 223 of 528 captures were in the upstairs bathroom, most in the minute after the 911 call dropped there. On Normal, as the line goes
+dead something smashes at the far end of the house and he goes to look (`AtticRun` drawAway, `Config.Attic.DrawAway`); the thought says so and says go.
+Night log `DrawnAway` / `DrawBusy`.

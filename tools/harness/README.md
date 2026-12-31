@@ -77,3 +77,5 @@ Extra harness checks (run with the lune harness, `env.luau` from the scratch har
 - `newyear_test.luau`: v183, New Year's Eve: the clock up to 11:59, the countdown on the blackout, midnight, his line; and nothing of it any other week.
 - `slam_test.luau 1|2`: v182, slamming a door on him: every door from one side (1) or the other (2), how long it holds on each difficulty, who gets
   offered it, the again-timer, him leaving it for somebody easier, the bow in the middle of a run. `DBG=<door id>` runs one door.
+- `corner_test.luau`: v188, him looking round corners: the corners in the real house, the peek seen / missed / walked up to, when the server asks for one.
+- `flow_test.luau 1|3 [seed]`: v188, every line of a whole night with its time, alone or with friends. Read its output after changing any dialogue.

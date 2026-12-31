@@ -29,7 +29,7 @@ Story.Roles = {
 		Perk = "Starts with a multitool and tape. Repairs and frees friends twice as fast.",
 		Items = { Multitool = 1, ElectricalTape = 1 },
 		Gear = "🔧 Multitool + tape",
-		Start = "a multitool and tape: fix things and cut friends free twice as fast",
+		Start = "a multitool and tape: you fix things twice as fast",
 	},
 	{
 		Id = "Runner",
@@ -38,7 +38,7 @@ Story.Roles = {
 		Perk = "More stamina, quieter sprint, and 2 energy drinks.",
 		Items = { EnergyDrink = 2 },
 		Gear = "🥤 2 energy drinks",
-		Start = "2 energy drinks: 10 s of sprinting that never tires you",
+		Start = "2 energy drinks for when you have to run",
 	},
 	{
 		Id = "Observer",
@@ -47,7 +47,7 @@ Story.Roles = {
 		Perk = "Hears sounds from farther away, and brought 2 firecrackers.",
 		Items = { Firecracker = 2 },
 		Gear = "🧨 2 firecrackers",
-		Start = "2 firecrackers: throw one and the bang draws him away",
+		Start = "2 firecrackers. They're loud",
 	},
 }
 
@@ -57,8 +57,8 @@ Story.Roles = {
 Story.Chapters = {
 	Evening = { Title = "I. Friday Night", Sub = "The Whitaker house. Parents out of state until Sunday." },
 	SmallThings = { Title = "II. Small Things", Sub = "The storm is getting worse." },
-	SomeoneElse = { Title = "III. Someone Else", Sub = "Breakers don't flip themselves." },
-	Guest = { Title = "IV. The Guest", Sub = "He knows you found him." },
+	SomeoneElse = { Title = "III. Someone Else", Sub = "Count again." },
+	Guest = { Title = "IV. The Guest", Sub = "He isn't leaving." },
 	Below = { Title = "V. Down Here", Sub = "Dinner is served." },
 }
 
@@ -300,51 +300,54 @@ Story.SoloFinding = "Finding players for your house. Anyone who presses PLAY now
 Story.SoloBehind = "%s %s still in the lobby. When they press PLAY they land right here, in this house. Start without them, they'll catch up."
 Story.SoloInvite = "More is scarier. Invite a friend from the Roblox menu: they come straight into your house."
 
-Story.SoloTexts = {
-	{ From = "Riley", Body = "creek rd is literally underwater. we had to turn around 😭" },
-	{ From = "Morgan", Body = "so sorry!! next weekend for sure. stay dry, don't get murdered lol" },
-}
+-- (v188) one text and one thought, once the ceiling's gone quiet (they came on top of each other)
+Story.SoloText = { From = "Riley", Body = "creek rd is closed, they made us all turn around 😭 we're not gonna make it tonight. so sorry" }
 
+-- (v188: the flood warning went, the pizza man says it better; Mrs. Okafor's text moved behind the news, where it means something:
+-- Story.Okafor)
 Story.Texts = {
-	-- (v139: only the texts that matter to the night: the flood (why nobody comes) and the neighbour who saw a man)
-	Evening = {
-		{ At = 250, From = "Hollis Creek Alerts", Body = "FLASH FLOOD WARNING in effect until 6 AM. Creek Rd closed. Avoid travel." },
-	},
-	SmallThings = {
-		{ At = 60, From = "Mrs. Okafor (next door)", Body = "Hi Jamie honey! Is your dad's friend still staying with you? I saw a man at the side door Tuesday. Stay dry!", Role = "Host" },
-	},
+	Evening = {},
+	SmallThings = {},
 }
 
 ---------------------------------------------------------------------------
 -- Act II: Mom texts about the news. You answer on your phone (pick a reply), then go and watch.
 ---------------------------------------------------------------------------
+--[[
+	(v188, the owner: "the dialogue and its flow is really messy") Act II is one thread now, each thing the reason for the next, one
+	at a time (Director.actTick, `thread`):
+	  the pizza man saw somebody upstairs -> lock up -> Mom: watch channel 7 -> the report: a man who lives in people's houses ->
+	  Mrs. Okafor: is your dad's friend still staying with you? -> he has no friend staying -> footsteps upstairs -> just the hatch ->
+	  Mom: get some sleep -> teeth -> the lights go
+]]
 Story.MomNews = {
 	Texts = {
-		"Are you watching the news?? Turn on channel 7 right now.",
-		"They're saying a man has been getting into houses here in Hollis Creek. Living in them while the families are out.",
+		"Are you watching the news?? Turn on channel 7. Right now.",
+		"There's a man getting into houses in Hollis Creek. Living in them. The families never even know.",
 	},
 	Ask = {
-		"What?? We're fine. The doors are locked.",
-		"Mom you're scaring me. What does he look like?",
+		"We're fine, Mom. The doors are locked.",
+		"You're scaring me. What does he look like?",
 	},
 	Answers = {
-		"Good. Keep them locked. Watch channel 7, they're showing what they know.",
-		"Tall. They don't have his face. Just watch channel 7, honey. Please.",
+		"Good. Keep them locked. And watch channel 7.",
+		"Very tall. Nobody's seen his face. Watch channel 7, okay?",
 	},
-	After = "Text me after you've watched it. Love you.",
 	-- once the report has been on for a while
-	Thoughts = {
-		"Living inside houses. For weeks. And nobody noticed.",
-		"Mrs. Okafor said she saw a man at our side door on Tuesday...",
+	Thought = "Living in people's houses. For weeks. And nobody noticed.",
+	-- once somebody's been up to check the footsteps: it sends everyone to bed
+	Goodnight = "Did you watch it? Keep the doors locked and get some sleep. I'll call in the morning. Love you.",
+}
+-- the neighbour, right after the news: only Jamie gets her text (it's Jamie's house). Then Jamie says it out loud, or thinks it alone
+Story.Okafor = {
+	From = "Mrs. Okafor (next door)",
+	Body = "Hi Jamie honey! Is your dad's friend still staying with you? I saw him at your side door again tonight. So tall! Stay dry!",
+	Lines = {
+		{ "Host", "Mrs. Okafor wants to know if my dad's friend is still staying with us." },
+		{ 1, "What friend?" },
+		{ "Host", "Exactly." },
 	},
-	AskAfter = {
-		"Watched it. That's really creepy.",
-		"Mrs. Okafor saw a man at our side door this week...",
-	},
-	AnswersAfter = {
-		"I know. Stay together tonight, all of you. Call me if anything feels off.",
-		"WHAT. Okay. Stay together and keep your phone on you. If anything feels wrong, call 911 first, then me.",
-	},
+	Alone = "Dad doesn't have a friend staying with us.",
 }
 
 ---------------------------------------------------------------------------
@@ -353,121 +356,52 @@ Story.MomNews = {
 -- plays Jamie, numbers are anyone else. A scene needs at least two people; lines whose
 -- slot can't be filled are dropped when Optional, otherwise the scene waits for later.
 ---------------------------------------------------------------------------
+-- Need (v188): what has to be true for it to make sense (Director.banterFits)
 Story.Banter = {
 	Evening = {
-		{ At = 75, Lines = {
+		{ At = 130, Need = "Fire", Lines = {
+			{ 1, "Okay, this fire is amazing. I'm never leaving this couch." },
+			{ 2, "You say that every time. Then you eat all the popcorn and fall asleep." },
+			{ 1, "That's called living my best life." },
+		} },
+		{ At = 70, Need = "Movie", Lines = {
 			{ 1, "Okay. Who's picking the movie?" },
 			{ 2, "Not you. Last time we watched two hours about mold." },
 			{ 1, "It was about fungus. It was a thriller." },
 		} },
-		{ At = 130, Lines = {
-			{ 1, "Okay this fire is amazing. I'm never leaving this couch." },
-			{ 2, "You say that every time. Then you eat all the popcorn and fall asleep." },
-			{ 1, "That's called living my best life." },
-		} },
-		{ At = 190, Lines = {
-			{ 1, "How long till the pizza gets here? I'm actually starving." },
-			{ "Host", "Soon. Tony's is always slow when it rains." },
-			{ 2, "Is it just me or is it freezing in here?", Optional = true },
+		{ At = 90, Need = "Ordered", Lines = {
+			{ 1, "How long till the pizza gets here?" },
+			{ "Host", "Tony's is always slow when it rains." },
+			{ 1, "I'm going to eat this couch." },
 		} },
 	},
 	SmallThings = {
-		{ At = 110, Lines = {
-			{ 1, "Did you guys lock the back door?" },
+		{ At = 22, Need = "Unlocked", Lines = {
+			{ 1, "Did you lock the back door?" },
 			{ "Host", "I... think so?" },
 			{ 1, "You think so." },
-			{ 2, "Can we please just check." },
 		} },
-		{ At = 40, Lines = {
-			{ 1, "Did anyone else hear that? Upstairs." },
-			{ 2, "It's the storm. Old houses creak." },
-			{ 1, "Houses don't creak in footsteps." },
-		} },
-		{ At = 170, Lines = {
-			{ 1, "Okay, who keeps walking around upstairs?" },
-			{ 2, "Not me." },
-			{ 3, "...Not me either.", Optional = true },
-			{ "Host", "Everyone's down here. Everyone's been down here." },
+	},
+	-- (the hunt: only while he's well away from them)
+	SomeoneElse = {
+		{ At = 40, Need = "Alone", Lines = {
+			{ 1, "It's him, isn't it? The man from the news." },
+			{ 2, "Who else would turn our power off?" },
 		} },
 	},
 	Guest = {
-		{ At = 90, Lines = {
-			{ 1, "My phone's at four percent." },
-			{ 2, "Then don't waste it. Upstairs bathroom window, that's where the signal is." },
-		} },
-		{ At = 25, Lines = {
-			{ 1, "He's in the house. He is actually in the house." },
-			{ 2, "Okay. Nobody panics. We stay together and we get help." },
-			{ 3, "And if he finds us?", Optional = true },
-			{ 2, "Then we run. Different directions." },
-		} },
-		{ At = 150, Lines = {
+		{ At = 30, Need = "NoHelp", Lines = {
 			{ 1, "Keep your voice down. He hears everything." },
-			{ 2, "The car. If we get the keys we can just drive." },
+			{ 2, "The car. If we find the keys, we can just drive." },
 		} },
 	},
-	-- said a few seconds after an event, if two people are standing together
+	-- said instead of the thought, if two people are standing together. (v188: only this one: the others came after the blackout,
+	-- from people who by then knew very well who it was: "Raccoons. It's probably raccoons.")
 	React = {
-		PlateCrash = { Lines = {
-			{ 1, "WHAT was that?!" },
-			{ 2, "Kitchen. Something fell in the kitchen." },
-			{ 1, "Nothing just falls." },
-		} },
-		CeilingThud = { Lines = {
-			{ 1, "That came from the ceiling." },
-			{ 2, "Raccoons. It's... it's probably raccoons." },
-		} },
-		WindSlam = { Lines = {
-			{ 1, "Jeez! Just the wind. Right?" },
-			{ 2, "Somebody left a window open upstairs." },
-		} },
 		FootstepsUpstairs = { Lines = {
-			{ 1, "Did you hear that? Someone's walking upstairs." },
-			{ 2, "Everybody's down here though." },
+			{ 1, "Did you hear that? Somebody's walking around upstairs." },
+			{ 2, "Everybody's down here." },
 			{ 1, "Yeah. That's what I mean." },
-		} },
-		TVAlert = { Lines = {
-			{ 1, "Who touched the TV?" },
-			{ 2, "Nobody. It changed by itself." },
-		} },
-		Flicker = { Lines = {
-			{ 1, "Please don't go out, please don't go out..." },
-			{ 2, "It's the storm. The lines are swinging." },
-		} },
-		DoorRattle = { Lines = {
-			{ 1, "Someone's trying the door." },
-			{ 2, "It's locked. It's locked, right?" },
-		} },
-		ChairDrop = { Lines = {
-			{ 1, "What knocked that over?" },
-			{ 2, "I'm not going to look. You look." },
-		} },
-		MusicBox = { Lines = {
-			{ 1, "Is that... a music box?" },
-			{ 2, "Lily's. It only plays if someone winds it." },
-			{ 1, "Then who wound it?" },
-		} },
-		ShowerRan = { Lines = {
-			{ 1, "Why is the shower running?" },
-			{ 2, "I'm not going up there. Nope." },
-		} },
-		LightUpstairs = { Lines = {
-			{ 1, "Look. The light's on upstairs." },
-			{ 2, "That was off. I swear that was off." },
-		} },
-		BackDoorOpen = { Lines = {
-			{ 1, "Who left the back door open?!" },
-			{ 2, "Those aren't our footprints." },
-		} },
-		WindowBang = { Lines = {
-			{ 1, "Something hit the window!" },
-			{ 2, "Get away from the glass." },
-		} },
-	},
-	SomeoneElse = {
-		{ At = 30, Lines = {
-			{ 1, "The whole house doesn't just go dark on its own. Not like that." },
-			{ 2, "Stay close. Phones out. Nobody goes anywhere alone." },
 		} },
 	},
 }
@@ -579,37 +513,35 @@ Story.Mirror = { "I WATCH YOU SLEEP", "YOUR BED IS WARM", "I SAW YOU BRUSH", "GO
 		Inspect  at a hiding spot, before he looks in
 		Heart    the heartbeat minigame: he's listening at your door
 		Grab     he's got you
-		Behind   standing behind someone alone (a surprise: turn round)
 		Closet   waiting in a hiding spot as someone comes near
 ]]
 Story.HisLines = {
 	-- (v139, a downvote: "too many voicelines") he speaks rarely, so each line lands: at least Gap s between any two,
-	-- each kind no more often than Every; only a grab, "turn around" and the closet are said whatever the gap
+	-- each kind no more often than Every; only a grab and the closet are said whatever the gap
 	Gap = 35,
-	Every = { Murmur = 75, Found = 60, Lost = 90, Inspect = 60, Heart = 60, Grab = 0, Behind = 0, Closet = 0, Sense = 150, Haunted = 45 },
+	Every = { Murmur = 75, Found = 60, Lost = 90, Inspect = 60, Heart = 60, Grab = 0, Closet = 0, Sense = 150, Haunted = 45 },
+	-- (v188: rewritten for who he is now: an old-fashioned gentleman who thinks he lives here and you're the guests. "I can smell you",
+	-- "ready or not" and "peekaboo" belonged to the creature before him)
 	Murmur = {
 		"I know you're in here.",
-		"Come out, come out... wherever you are.",
+		"Do come out. It's late.",
 		"I can hear you breathing.",
-		"I can smell you.",
-		"Ready or not.",
-		"You left the door open for me.",
-		"I watched you sleep last night.",
+		"I only want to say good evening.",
 		"I've been here the whole time.",
-		"This is my house too.",
-		"Don't you want to play?",
-		"Your mother isn't coming home.",
-		"I just want to be a family.",
+		"I was here before you came.",
+		"This is my house too, you know.",
+		"I've set a place for you.",
+		"I like it when the house is full.",
+		"Nobody else is coming.",
 	},
-	Found = { "There you are.", "Found you.", "Don't run.", "I see you.", "Hello." },
-	Lost = { "You can't hide forever.", "I'll find you.", "I always find them.", "We have all night." },
-	Inspect = { "Are you in here?", "Is this where you hide?", "Peekaboo...", "Knock knock." },
-	Heart = { "I can hear your heart.", "Shhh. I know you're there.", "So close..." },
-	Grab = { "Shhh. Shhh. Shhh.", "We're a family now.", "Mine.", "There. That's better." },
-	Behind = { "Turn around.", "Don't look.", "Right behind you." },
-	Closet = { "Come closer...", "In here." },
+	Found = { "Good evening.", "There you are.", "Ah. There you are.", "Please don't run.", "How do you do." },
+	Lost = { "Take your time.", "We have all night.", "I'll wait.", "You'll be back." },
+	Inspect = { "Are you in here?", "May I come in?", "Is this one taken?", "Excuse me." },
+	Heart = { "I can hear your heart.", "Shhh. I know you're there.", "So close." },
+	Grab = { "There. That's better.", "Shhh. Shhh. Shhh.", "Come along.", "You're family now." },
+	Closet = { "After you.", "In here." },
 	-- (v126) he knows where you are, and he's coming: as he starts his run at you
-	Sense = { "I know where you are.", "I'm coming for you.", "I can smell you from here.", "Stay right there.", "Don't move. I'm coming." },
+	Sense = { "I know where you are.", "Don't get up. I'll come to you.", "Stay right there.", "I'm on my way." },
 	-- (v183) a noise, and nobody there: one of the dead (HauntService)
 	Haunted = { "I put you away already.", "You're supposed to be resting.", "I know that's you.", "The dead ought to be quiet." },
 }
@@ -665,6 +597,8 @@ Story.Mimic = {
 -- Dialogue. Each node: Speaker + Lines, then either Choices ({ Say, Next }) or Next, or End.
 -- Speaker "" is narration.
 ---------------------------------------------------------------------------
+-- (v188: about half as long, one question per choice, and it ends on the thing the rest of act II hangs on: he saw somebody at the
+-- window upstairs. It ran to 17 boxes, a full minute, with the last choice on a box that said "...".) Solo = the line on a night alone
 Story.Dialogue = {
 	Pizza = {
 		Start = "hello",
@@ -672,94 +606,60 @@ Story.Dialogue = {
 			hello = {
 				Speaker = "Delivery man",
 				Lines = {
-					"Delivery for... Whitaker.",
-					"Two large. Pepperoni. Half mushroom.",
+					"Two large for Whitaker. One half mushroom.",
 				},
 				Choices = {
-					{ Say = "That's us. How much do we owe you?", Next = "paid" },
+					{ Say = "That's us. What do we owe you?", Solo = "That's me. What do I owe you?", Next = "paid" },
 					{ Say = "You're not the usual guy.", Next = "usual" },
 				},
 			},
 			paid = {
 				Speaker = "Delivery man",
 				Lines = {
-					"Already paid for. Your mom's card.",
-					"She was very specific. Two large. Half mushroom.",
+					"It's paid for. I'm glad to be done, honestly. Creek Road's going under.",
 				},
-				Next = "creek",
+				Next = "house",
 			},
 			usual = {
 				Speaker = "Delivery man",
 				Lines = {
-					"Tony's nephew. Ray.",
-					"The usual guy doesn't like coming out this far at night. Neither do I.",
+					"He won't drive out here after dark. And Creek Road's going under.",
 				},
-				Next = "creek",
+				Next = "house",
 			},
-			creek = {
+			house = {
 				Speaker = "Delivery man",
 				Lines = {
-					"Creek Road's going under. I'm the last one getting through tonight.",
-					"He looks past you, into the dark hallway, for a long time.",
-					"Nice house. Big. Lots of places to be.",
+					"He looks past you, up at the dark windows over the porch.",
+					"Big house. Is it just you kids tonight?",
 				},
-				Narrate = { [2] = true },
+				Solo = { [2] = "Big house. Is it just you tonight?" },
+				Narrate = { [1] = true },
 				Choices = {
-					{ Say = "Uh... thanks. Drive safe.", Next = "safe" },
-					{ Say = "What's that supposed to mean?", Next = "mean" },
+					{ Say = "Yeah. Just us.", Solo = "Yeah. Just me.", Next = "alone" },
+					{ Say = "No. My dad's upstairs.", Next = "dad" },
 				},
-			},
-			safe = {
-				Speaker = "Delivery man",
-				Lines = {
-					"I always drive safe.",
-					"He holds the box out, and doesn't let go of it right away.",
-					"Is it just you kids in there?",
-				},
-				Narrate = { [2] = true },
-				Next = "alone",
-			},
-			mean = {
-				Speaker = "Delivery man",
-				Lines = {
-					"Nothing. Old houses. They creak. They settle.",
-					"He tilts his head, like he's listening to something upstairs.",
-					"Sometimes it isn't the house. Is it just you kids in there?",
-				},
-				Narrate = { [2] = true },
-				Next = "alone",
 			},
 			alone = {
 				Speaker = "Delivery man",
-				Lines = { "..." },
-				Choices = {
-					{ Say = "No. My dad's upstairs.", Next = "dad" },
-					{ Say = "...Yeah. Just us.", Next = "justus" },
+				Lines = {
+					"Huh.",
+					"Then who's that at the window upstairs?",
 				},
+				Next = "leave",
 			},
 			dad = {
 				Speaker = "Delivery man",
 				Lines = {
-					"His eyes go to the dark windows upstairs, and stay there.",
-					"Sure he is.",
-					"Keep the doors locked. All of them.",
-				},
-				Narrate = { [1] = true },
-				Next = "leave",
-			},
-			justus = {
-				Speaker = "Delivery man",
-				Lines = {
-					"Huh.",
-					"Then you should really keep the doors locked. All of them.",
-					"Even the ones you don't use.",
+					"Tall fella? Yeah.",
+					"He waved at me when I pulled in.",
 				},
 				Next = "leave",
 			},
 			leave = {
 				Speaker = "",
 				Lines = {
-					"He hands you the pizza. He backs down the steps without turning around, still smiling, until the rain swallows him.",
+					"He hands you the pizza and goes back to his car. He doesn't turn his back on the house once.",
 				},
 				End = true,
 			},
@@ -781,7 +681,6 @@ Story.Truths = {
 	ClosetKnock = "The knocking came from inside the closet. It was Curtis, folded up in the dark, waiting for you to open it.",
 	HousePhone = "The house phone was Curtis, calling from his own phone in the attic. He hung up when he saw you coming.",
 	Rocker = "The rocking chair in the attic was still rocking when you climbed up. Curtis had just got out of it.",
-	Apparition = "The man in the room when the lights went out was Curtis. He'd been standing in the dark corners all night, waiting for someone to walk in.",
 	BackDoorUnlocked = "The back door was unlocked because Curtis came back in through it at 8:30 PM. When headlights swept the kitchen, he ran for the attic and forgot it.",
 	WarmMug = "The coffee was Curtis's. He made it at 8:15 and left it in the sink when he heard the car.",
 	HatchStuck = "The attic hatch was stuck because Curtis had bungee-corded it shut from above.",
@@ -803,18 +702,17 @@ Story.Truths = {
 	ChairDrop = "The chair that fell over was Curtis, knocking it flying as he bolted after you spotted him.",
 	Thunderclap = "The crack that shook the house was lightning hitting the Hendersons' oak across the street. Just the storm.",
 	DoorHeld = "The door that was yanked shut in your face was Curtis, holding the handle from the other side. He ran the moment you let go.",
-	FigureWindow = "The figure at the window was Curtis. He went out the garage side door to move his van before anyone noticed it, and stopped when he saw you.",
 	DogBark = "Biscuit was barking at Curtis walking along the side yard.",
-	YardFigure = "The thing standing in the yard in the lightning was Curtis, out of the attic for the night, watching which lights were on.",
 	Mimic = "The voice that called you upstairs was Curtis. He'd been listening through the ceiling all evening: long enough to learn your names, and how your friends say them.",
-	HallStare = "The shape at the end of the hall was Curtis. He had come down the attic ladder to look at you, and went back up when the lights flickered.",
 	TVAlert = "The TV changed on its own because an Emergency Alert System broadcast (a real flash-flood warning) overrode the channel.",
 	Flicker = "The lights flickered because of the storm. Not everything was him.",
 	PowerOut = "The power went out because Curtis flipped the main breaker in the garage so he could move through the house in the dark.",
 	LineCut = "The phone was dead because Curtis cut the line at the junction box on the garage wall.",
 	KeysTaken = "The car keys disappeared because Curtis took them off the hook so nobody could drive for help.",
 	Glimpse = "The shape at the end of the hall was Curtis. He was deciding what to do about you.",
-	PizzaGuy = "The delivery man was Ray Tolliver, Tony's nephew, on his last run before the creek closed the road. He was strange, and he stared too long, but he had nothing to do with any of it. The real stranger had been above your heads the whole time.",
+	PizzaGuy = "The delivery man really did see somebody at the window upstairs. It was Curtis. He waved.",
+	Okafor = "The \"friend\" Mrs. Okafor kept seeing at the side door was Curtis, letting himself in with the garage code.",
+	Corner = "Somebody looked round the corner at you, and drew back when you looked at him. It was Curtis. He only wanted to see your faces.",
 	Floorboard = "The floorboard creak overhead was Curtis shifting his weight in the attic, directly above you.",
 	LilyNightlight = "Lily's nightlight was on because Lily always leaves it on. The ceiling man never bothered to turn it off.",
 }
@@ -864,79 +762,84 @@ Story.Thoughts = {
 	SoloIntro = {
 		"No parents, and a bad storm. Pizza first, while they still deliver. The menu's on the fridge.",
 	},
-	SoloFriendsStuck = "They're not coming. It's just me tonight. Just me and the storm.",
+	SoloFriendsStuck = "Just me, then. Me and the storm.",
 	Objectives = {
 		OrderPizza = "I'm starving. Mom keeps the pizza menu on the fridge.",
-		Popcorn = "We can't watch a movie without popcorn. There's some in the kitchen cupboard.",
-		LockUp = "Dad always says to lock up at night. The back door and the garage door.",
-		Windows = "The storm's getting worse. Somebody left the windows open upstairs.",
+		Popcorn = "A movie needs popcorn. There's some in the kitchen cupboard.",
+		-- (said straight after the pizza man; the second when nobody spoke to him)
+		LockUp = "There's nobody upstairs. ...I'm still locking the doors. The back door, and the garage.",
+		LockUpPlain = "It's getting late. Time to lock up: the back door, and the garage.",
+		Windows = "The storm's blowing in upstairs. Somebody left the windows open.",
 		Fire = "The fire went out. There's firewood in the garage.",
 		Movie = "Movie night. If I can find the remote.",
-		Door = "The doorbell. That's the pizza. Somebody get the front door.",
-		Investigate = "Someone has to go up there and look. It's probably nothing.",
-		Bedtime = "It's late. Teeth, then bed. Mom would kill me.",
+		Door = "That's the pizza. Front door.",
+		Investigate = "I have to go up there and look. It's probably nothing.",
+		Bedtime = "Okay. Teeth, then bed. And I'm leaving the light on.",
 		Power = "The breaker panel is in the garage. Maybe I can get the power back on.",
 		Phone = "The phone's dead. Did something happen to the line outside?",
 		Attic = "The attic hatch in the upstairs hall... what's actually up there?",
-		Call911 = "We need help. My phone gets one bar by the upstairs bathroom window.|phone",
+		Call911 = "I have to call 911. My phone gets one bar by the upstairs bathroom window.|phone",
 		Neighbor = "Mrs. Okafor lives next door. If I can make it to her porch...",
-		Car = "If we find the car keys, we can drive out of here.",
-		Rescue = "He took someone down to the basement. We can't leave them there.",
+		Car = "There's a car in the garage. If I find the keys, I can drive out of here.",
+		Rescue = "He took somebody down to the basement. We can't leave them there.",
 	},
 	-- act III, for whoever is at the bathroom window when the lights go (they usually are: bedtime)
 	-- (v139: act IV opens on one line: it was four)
-	GuestStart = "He's been living in our attic. And he knows we found out.",
+	-- (the first when somebody found his nest, the second when the night just ran on)
+	GuestStart = "He's been living in the attic. And he knows I found out.",
+	GuestStartLate = "Nobody's coming unless somebody calls for help.",
 	-- (v154) the attic: the call from the window drops, the booster, him on the ladder
-	BoosterDead = "Zero bars. Dad's signal booster is up in the attic... somebody unplugged it.|phone",
+	BoosterDead = "Zero bars. The signal booster's in the attic. Somebody must have unplugged it.",
+	BoosterDeadGo = "Zero bars. The booster's in the attic. He's gone to look at that noise. GO.",
 	BoosterBack = "Green light. Full bars. Call. NOW.|phone",
 	OnTheLadder = "The ladder. Someone's climbing up. HIDE.|hide",
-	CallHere = "Those footsteps... the man from the news is IN the house. One bar, right here: call 911. NOW.|phone",
+	CallHere = "Somebody turned the power off. It's him. The man from the news. One bar, right here: call 911.|phone",
 	Acts = {
 		-- (v139: one line where there were two, and none that only fill the air)
 		SomeoneElse = {
-			"The power's off. He's IN the house. Call 911: one bar at the upstairs bathroom window.|phone",
+			"Somebody turned the power off. It's him. The man from the news. He's in this house.|phone",
 		},
 	},
+	--[[
+		What you think when something happens. (v188, the owner: "the line the character says makes no sense") Most of these come after
+		the blackout, when you know very well who's in the house: they were written for an evening when nobody did ("it's those open
+		windows", "nobody should be in there", "we're all down here" on a night alone). Short, what just happened, true for one player or four.
+	]]
 	Events = {
-		FootstepsUpstairs = "Footsteps... upstairs? But we're all down here.",
-		CeilingSteps = "...That came from the ceiling. Nobody's up there. Right?",
-		DoorAjar = "Was that door open before?",
-		CordSwing = "Why is the attic cord swinging on its own?",
-		FigureWindow = "There was someone out there. Right outside the window.",
-		YardFigure = "Was that... someone standing in the yard? No one is that tall.",
-		HallStare = "There was something at the end of the hall. Its head was... sideways.",
+		FootstepsUpstairs = "Footsteps. Upstairs. ...There's nobody upstairs.",
+		CeilingSteps = "Footsteps. Right over my head. ...There's nobody up there.",
+		Corner = "Somebody was standing there.",
+		DoorAjar = "That door was shut a minute ago.",
+		CordSwing = "The attic cord's swinging. Nobody touched it.",
 		TVAlert = "The TV just changed by itself.",
 		SilentCall = "Who calls and doesn't say anything?",
-		Glimpse = "There's someone at the end of the hall.",
-		WindSlam = "WHAT was that?! ...A door, upstairs. It's those open windows.",
-		PlateCrash = "Something just smashed in the kitchen. Nobody's in there. Nobody should be in there.",
-		CeilingThud = "Something heavy just hit the floor right above me. That's the attic.",
-		WindowBang = "Someone just slammed on the window! Get away from the window!",
-		DoorRattle = "Someone's trying the door. Someone's outside trying to get in.",
-		ChairDrop = "Did a chair just fall over? In an empty room?",
-		MusicBox = "That's Lily's music box. Lily isn't even home.",
-		ShowerRan = "The shower just turned on. Upstairs. Who is in the shower?",
-		LightUpstairs = "The light just came on in Lily's room. We're all down here.",
-		BackDoorOpen = "The back door is wide open. Rain's blowing in... and those are footprints.",
-		WallKnock = "Something is knocking. Inside the wall. Right next to me.",
-		InvestigateDone = "Just the attic hatch. The cord is swinging... it's nothing. It has to be nothing.",
+		Glimpse = "That's him. He's real. Stay quiet, and stay out of his way.",
+		WindSlam = "A door. Upstairs. It's the wind, the windows are open.",
+		PlateCrash = "Something just smashed in the kitchen.",
+		CeilingThud = "Something heavy moved, right above me.",
+		WindowBang = "Something just hit the window.",
+		DoorRattle = "Somebody's trying that door.",
+		ChairDrop = "A chair just went over. In an empty room.",
+		MusicBox = "That's Lily's music box. Somebody wound it.",
+		ShowerRan = "The shower just came on by itself.",
+		LightUpstairs = "The light just came on in Lily's room.",
+		BackDoorOpen = "The back door's wide open. And those aren't our footprints.",
+		WallKnock = "Something's knocking. Inside the wall.",
+		InvestigateDone = "Nobody. Just the attic hatch, and the cord's swinging. ...It's the wind. It has to be the wind.",
 		-- (v131)
 		Follower = "Those weren't my footsteps. They stopped when I stopped.",
-		StairBall = "That's Lily's ball. ...Who threw it down the stairs?",
-		ToysTurn = "Her bears. They're all turned to face the door. To face me.",
-		UnderBed = "Something just reached out from under the bed. A HAND. Fingers like that aren't human.",
-		Scrawl = "That wasn't there before. It's still wet.",
-		KitchenChairs = "Every chair in here is turned to face the door. Nobody's been in the kitchen.",
-		ClosetKnock = "Something knocked. From INSIDE the closet.",
-		HousePhone = "The house phone. Nobody calls the house phone. Nobody even has the number.",
-		HousePhoneStop = "It stopped the second I got close. Like someone was watching me walk over.",
-		Rocker = "The rocking chair. It's still rocking. Someone was just sitting in it.",
-		-- (v132)
-		Apparition = "He was RIGHT THERE. Standing in the room. ...And then he wasn't.",
-		ApparitionWindow = "He was standing at the window. Inside. Right where I have to go.",
+		StairBall = "Lily's ball. Somebody rolled it down to me.",
+		ToysTurn = "Her bears. They've all been turned to face the door.",
+		UnderBed = "There was a hand. Under the bed.",
+		Scrawl = "That wasn't on the wall before. It's still wet.",
+		KitchenChairs = "Every chair in here is turned to face the door.",
+		ClosetKnock = "Something knocked. From inside the closet.",
+		HousePhone = "The house phone. Who'd be calling now?",
+		HousePhoneStop = "It stopped, just as I got here. Like somebody was watching.",
+		Rocker = "The rocking chair's still moving. Somebody was just sitting in it.",
 	},
 	Items = {
-		Flashlight = "A flashlight. This could save my life tonight.|light",
+		Flashlight = "A flashlight. Good.|light",
 		PepperSpray = "Mom's pepper spray. Only if he gets close.|spray",
 		Taser = "My taser. Three shots. Make them count.|taser",
 		Rocket = "A rocket launcher. If he comes for us tonight, he's in for a surprise.|rocket",
@@ -1033,29 +936,27 @@ Story.SurvivalTips = {
 
 -- The hunt (server/Intruder): what your character thinks when he starts coming
 Story.Hunt = {
-	First = {
-		"Footsteps. Running. He knows where we are.",
-	},
+	-- (only for those who didn't just get the tips card, which says the same)
 	FirstNotice = "He's hunting. He follows sound: crouch, and never run near him.",
 	Wave = {
 		"A door slammed. He's moving again.",
-		"He's coming. Find somewhere to hide. Now.",
+		"He's coming. Find somewhere to hide.",
 		"Those footsteps again. Getting closer.",
 	},
 	Seen = "He saw me. RUN. Get out of his sight and hide.",
 	-- (v147) caught leaning out of a hiding spot
 	PeekSeen = "He saw me looking. He's coming over.|breath",
 	-- (v125) a hiding spot going stale: the warning, then after he's listened at it and gone
-	Stale = "I've been in here too long. He can smell me. I need a new hiding place.|hide",
+	Stale = "I've been in here too long. He'll look here next. I need a new hiding place.|hide",
 	StaleAfter = "He knows I'm in here. He's coming back. MOVE.|hide",
 	-- (v126) he's sprinting at you, wherever you are
-	Sensed = "Footsteps. Running. Coming this way. Get out of sight, or keep still.|hide",
+	Sensed = "Running footsteps, coming this way. Get out of sight, or keep still.|hide",
 	SensedHiding = "He's coming. Straight for my hiding spot. Hold still. Breathe slow.|breath",
 	-- (v127) he's after you again (a plain run, between the loud ones)
 	Pursued = "He's after me. Keep moving.|hide",
 	-- (v125) the police are here: the last run
 	FinalNotice = "THE POLICE ARE HERE. GET OUT THE FRONT DOOR!",
-	Final = "Red and blue through the windows. He knows it's over. He's coming for us. RUN for the front door.",
+	Final = "The police. The front door. RUN.",
 	FinalOut = "Outside. Flashlights, someone shouting my name. I made it.",
 	FinalStorm = "The police are coming in.",
 }

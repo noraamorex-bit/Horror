@@ -267,6 +267,17 @@ function Objectives.pending(): { string }
 	return out
 end
 
+-- (v188) has any step of it been done already?
+function Objectives.begun(id: string): boolean
+	local o = find(id)
+	for _, s in o and o.Steps or {} do
+		if s.Done then
+			return true
+		end
+	end
+	return false
+end
+
 -- the current step's text for an objective (for thoughts)
 function Objectives.currentText(id: string): string?
 	local o = find(id)

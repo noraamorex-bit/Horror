@@ -106,7 +106,7 @@ local ok, err = pcall(function()
 end)
 print(ok and "LEAP OK" or ("LEAP FAIL: " .. tostring(err)))
 
--- surprises: the closet ambush and the one behind you
+-- surprises: the closet ambush
 local ok3, err3 = pcall(function()
 	local G = 1
 	local p, place = nil, nil
@@ -176,42 +176,9 @@ local ok3, err3 = pcall(function()
 	print("walked up to it:", S.State, "warned", S.Data.Warned)
 	assert(S.State == "Chase", "he bursts out")
 	assert((S.Root.Position - exit).Magnitude < 4, "out of that closet")
-	-- behind you: alone, out in the open, facing away
+	-- (v188: the one who appeared behind you with a screech is gone)
 	p:SetAttribute("Captured", nil)
-	S.State = "Patrol"
-	S.Root.Anchored = false
-	local here = V(-21, G + 3, 20.5)
-	place(here) -- (facing -z)
-	assert(I._surprise("behind"), "he's behind them")
-	print("behind:", S.State, S.Root.Position)
-	assert(S.State == "Stalk", "standing there")
-	assert(S.Root.Position.Z > here.Z + 3, "behind them, not in front")
-	tick(1)
-	assert(S.State == "Stalk", "they haven't turned yet")
-	place(here, S.Root.Position + V(0.4, 0, 0)) -- (they turn round)
-	tick(0.3)
-	print("turned round:", S.State)
-	assert(S.State == "Chase", "he screams and comes for them")
-	-- and if they never turn: gone after a few seconds
-	S.State = "Patrol"
-	S.Root.Anchored = false
-	place(here)
-	assert(I._surprise("behind"), "behind them again")
-	local surprised0 = 0
-	local jc = ctx.Journey and ctx.Journey.count
-	local counted = 0
-	if ctx.Journey then
-		ctx.Journey.count = function(pl, k, ...)
-			if k == "Surprised" and pl == p then counted += 1 end
-			if jc then return jc(pl, k, ...) end
-		end
-	else
-		ctx.Journey = { count = function(pl, k) if k == "Surprised" and pl == p then counted += 1 end end }
-	end
-	tick(8)
-	assert(counted > surprised0, "(v141) never turned: a screech behind them anyway, and it counts")
-	print("never turned:", S.State)
-	assert(S.State ~= "Stalk" and S.State ~= "Chase", "he's gone again")
+	local here = V(stand.X, spot.Exit.Position.Y + 2, stand.Z) -- (20 studs from a free closet, as above)
 	-- (v139) through the brain itself: a surprise that's due goes before his constant pursuit (since v127 the
 	-- pursuit took every idle moment: 0.00 surprises per player in the logs)
 	S.Mode = "Hunt"
@@ -226,7 +193,7 @@ local ok3, err3 = pcall(function()
 	S.HoldUntil = 0
 	tick(0.3)
 	print("brain with a surprise due:", S.State)
-	assert(S.State == "Stalk" or S.State == "Closet", "the surprise, not the pursuit: " .. tostring(S.State))
+	assert(S.State == "Closet", "the surprise, not the pursuit: " .. tostring(S.State))
 end)
 print(ok3 and "SURPRISE OK" or ("SURPRISE FAIL: " .. tostring(err3)))
 

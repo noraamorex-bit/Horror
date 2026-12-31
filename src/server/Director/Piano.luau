@@ -1,7 +1,8 @@
 --[[
 	Piano (v179): some time into the hunt, while nobody's in the living room, somebody starts to play the piano. Slow, a little flat, on
 	and on. Go and look and he's sitting at it with his back to you, in his candlelight, his hands on the keys. Then the music stops,
-	and his head comes round. (Not the real one, who is somewhere else entirely: the room scare's kind, seen, sudden, loud, gone.)
+	and his head comes round, slowly, to look at you; your light fails for a breath, and the stool is empty. (Not the real one, who is
+	somewhere else entirely. v188: no lunge, no hit: the owner, "the jumpscares that happen across the run are really bad".)
 
 	Once a night, after the blackout only (acts I-II stay quiet). Nobody has to go in: left alone it breaks off after
 	Config.Director.Piano.For seconds. It never plays with the real one near it: there's only one of him.
@@ -110,7 +111,7 @@ function Piano.play(mine: number, scared: () -> ())
 		tell("Gone")
 		return
 	end
-	ctx.Audio.playAt("PianoSlam", KEYS, {})
+	-- (it breaks off in the middle of a bar)
 	if #seen == 0 then
 		tell("Gone")
 		return

@@ -279,7 +279,6 @@ L.WhisperWind2 = { Id = "rbxassetid://9125440141", Volume = 0.6, Gain = 8, Range
 L.OverheadCreak = { Id = "rbxassetid://9120829698", Volume = 0.8, Range = 50, Length = 2.5 }
 -- the piano (Director.Piano): Satie's first Gymnopédie, slow and flat, and a hand coming down on the keys
 L.PianoGhost = { Id = "rbxassetid://9045766377", Volume = 0.6, Pitch = 0.84, Range = 95, Caption = "[Someone is playing the piano]" }
-L.PianoSlam = { Id = "rbxassetid://9120219400", Volume = 1, Gain = 3.5, Pitch = 0.42, Range = 120, Length = 2.6, Caption = "[The piano stops]" }
 
 function Sounds.get(name: string)
 	return Sounds.Library[name]

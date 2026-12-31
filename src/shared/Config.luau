@@ -439,6 +439,7 @@ Config.Attic = {
 	DropLeaveAlone = 14, -- (v177) and this much longer his runs go elsewhere, but he sees them if they walk into him
 	DropGraceHard = 8,
 	RookieDrop = 8, -- (v182) both this much longer on a first night (Normal)
+	DrawAway = true, -- (v188) Normal: a crash across the house as the call drops, and he goes to look
 	OkaforWait = 60,
 	OkaforAfterPlug = 50, -- (v180) and this long after the booster's plugged in: he comes up, you hide, he goes, you call
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)
@@ -518,23 +519,19 @@ Config.Director = {
 	SmallThingsQuiet = 40, -- act II ends (after Min) once tension falls below this
 	BeatSpacing = 30, -- (v139: 25) a scripted scare waits this long after the last one (one thing at a time) (v126: 35)
 	AfterNews = 22, -- (v117: 28) -- act II ends this long after the news was watched at the soonest...
-	BedtimeAfterNews = 4, -- (then "Get ready for bed" comes; brushed, the lights go AfterBedtime later)
 	AfterBedtime = 5, -- (v94: 12; the owner wanted less waiting before the blackout)
 	BedtimeMinAct = 150, -- (v148: 260 held a median 139 s of nothing after brushing your teeth; v126: 120) -- (but act II still runs at least this long: its scares need room)
 	AfterScare = 22, -- (v117: 30) -- ...and this long after the last scare
-	-- (v132, the owner: "When a person enters the upstairs room to close the window make the light flicker and let
-	-- him show for a sec and then disappear suddenly with a loud sound effect too. These are the types of scares I want
-	-- you to add through the game.") Walking into a room: its lights stutter, he's standing there for a second, then
-	-- they snap off with a loud hit and he's gone. The first act's open-window rooms always (the first time in);
-	-- other rooms by chance, once a night each; in the hunt (power out: your flashlight stutters) less often, and only
-	-- when he's really far away.
-	-- (v141) FirstAt: the night's first sighting, this many seconds into act I, wherever you are (Director.firstScare);
-	-- (v142's SecondAt, a second one in act I, went in v144: one scare in act I, one in act II, nothing else before the blackout)
 	-- (v144) the acts before the blackout are quiet: the scheduler only picks these ambient events in them (no knocks, slams,
-	-- flickers, figures); their scares are the act I room scare (Apparition.FirstAt) and act II's HallStare (Director BEATS)
+	-- flickers, figures); (v188) in each he looks round a corner once (Peek)
 	QuietActs = { Evening = true, SmallThings = true },
 	Ambient = { Thunderclap = true, DogBark = true },
-	Apparition = { Chance = 0.45, Cooldown = 55, Spacing = 10, NotBefore = 25, HuntChance = 0.25, HuntCooldown = 100, HuntFar = 45, FirstAt = 55 }, -- (v148 FirstAt 90 -> 55: act I quits peak 1-3 min in)
+	-- (v188, the owner: "The jumpscares that happen across the run are really bad... we see him rarely peeking at us from a
+	-- turn and when we look at him he slowly goes away. And we can't see him after that") At: seconds into an act before he may look round
+	-- a corner at someone, once an act (Director/Peeks); For: how long their device waits for a fitting corner in front of them; Retry: if
+	-- there was none, or they never noticed; Calm: this long after anything else; HuntFar: the real one at least this far from them.
+	-- (The room scare it replaces came at 55 s, and act I quits bunched right there: 58 of 159 at 45-90 s, v184's logs)
+	Peek = { At = { Evening = 80, SmallThings = 50, SomeoneElse = 50 }, For = 45, Retry = 18, Calm = 15, HuntFar = 45 },
 	-- (v179) the piano plays in the dark (Director/Piano): from this many s into the hunt, for so long, and the moment you get to look
 	Piano = { From = 30, For = 44, Look = 0.7, Calm = 10 },
 	CeilingSteps = 20, -- (v113) seconds into the Evening: footsteps cross the ceiling over someone
@@ -561,6 +558,7 @@ Config.Thoughts = {
 	BanterPerAct = 1, -- the friends' conversations (Story.Banter): one per act
 	BanterReacts = 2, -- their reactions after a scare: this many a night
 	FirstHint = 3, -- seconds into the night before the first task nudge (it queues behind the opening line)
+	TextTime = 6, -- (v188) a text message counts as something being said for this long
 	QuietGap = 4, -- seconds of quiet after a thought or conversation before a text or banter comes in
 }
 

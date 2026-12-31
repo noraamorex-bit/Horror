@@ -121,11 +121,10 @@ local ok, err = pcall(function()
 	local Events = H.load("Server/Director/Events")
 	local found = {}
 	for _, e in Events.List do found[e.Id] = e end
-	for _, id in { "YardFigure", "HallStare" } do
-		assert(found[id] and found[id].Once, id .. " is scheduled, once")
-		assert(Story.Thoughts.Events[id] and Story.Truths[id], id .. " has its thought and its truth")
+	-- (v188: the pop-ups are gone for good: he only looks round corners, corner_test)
+	for _, id in { "YardFigure", "HallStare", "FigureWindow", "Apparition" } do
+		assert(not found[id] and not Story.Truths[id] and not Story.Thoughts.Events[id], id .. " is gone")
 	end
-	assert(found.YardFigure.Acts.Evening, "the yard figure comes in the first act")
 	local fired = {}
 	local ctx: any = {
 		Remotes = setmetatable({}, { __index = function(t, k)
@@ -137,29 +136,6 @@ local ok, err = pcall(function()
 		Story = Story,
 	}
 	local D = { lightning = function() end, think = function() end, logTruth = function() end, react = function() end }
-	local who = H.wrap(R.Instance.new("Player"))
-	found.YardFigure.Run(ctx, D, { Player = who, Watch = { Stand = V(-50, 4, -22), Face = V(-40, 4, -22) } })
-	local fig = nil
-	for _, f in fired do if f[1] == "Figure" then fig = f end end
-	assert(fig and fig[5] == "Stare" and fig[3].Position.X < -60, "the yard figure stands well out in the yard, staring")
-	fired = {}
-	-- (v144: act II's one scare, in two beats: at the far end, then halfway to you with a hit; its timed beats run at once here)
-	local realDelay = H.task.delay
-	H.task.delay = function(_, f, ...) f(...) end
-	found.HallStare.Run(ctx, D, { Player = who, Feet = V(2, 15, -25), From = V(2, 16, 10) })
-	H.task.delay = realDelay
-	local sound, hit = false, false
-	local figs = {}
-	for _, f in fired do
-		if f[1] == "Figure" then table.insert(figs, f) end
-		if f[1] == "PlaySound" and f[3] == "CreatureWhisper" then sound = true end
-		if f[1] == "PlaySound" and f[3] == "HorrorHit" then hit = true end
-	end
-	fig = figs[1]
-	assert(fig and fig[5] == "Stare" and math.abs(fig[3].Position.Y - 17.6) < 0.01 and sound, "the hall figure, at the far end, and a whisper")
-	assert(figs[2] and figs[2][3].Position.Z > fig[3].Position.Z + 10 and hit, "then halfway to you, with a hit")
-	print("scares ok")
-
 	-- v106: the mimic: a friend's voice (or Mom's) calling you from the other floor
 	assert(found.Mimic and found.Mimic.Once and Story.Truths.Mimic, "the mimic is scheduled, once, with its truth")
 	local me = H.wrap(R.Instance.new("Player"))

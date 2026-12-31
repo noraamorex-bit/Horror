@@ -259,6 +259,7 @@ local function bodyCopy(): (Model?, Vector3?)
 	end
 	return model, eyes
 end
+Prank.bodyCopy = bodyCopy -- (client Peeker, Effects.figure)
 Prank._bodyCopy = bodyCopy -- (tests)
 
 -- where your eyes are and which way you look: your head in the house; in the lobby's third person, from your head along the

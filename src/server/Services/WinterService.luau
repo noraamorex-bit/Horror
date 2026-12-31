@@ -411,7 +411,7 @@ function Winter.openBox(player: Player)
 				ctx.Journey.event(p, "GiftBox", p == player and "Opened" or "Saw")
 			end
 		end
-		task.wait(2.65)
+		task.wait(5) -- (v188: he rises, bows, and your light fails: client Effects.unbox)
 	end
 	if tree and tree.Parent and workspace:GetAttribute("Power") == false then
 		Frost.light(tree, false)

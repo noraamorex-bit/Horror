@@ -93,6 +93,12 @@ local ok, err = pcall(function()
 	local caps = {}
 	local realCaption = ctx.Audio.caption
 	ctx.Audio.caption = function(text, ...) table.insert(caps, text); return realCaption(text, ...) end
+	-- (v188) as it drops, a crash at the far end of the house and he goes to look: the way to the hatch is clear
+	local lured, crash = nil, nil
+	local realLure, realPlay, realHaunt = ctx.Intruder.lure, ctx.Audio.playAt, ctx.Haunt
+	ctx.Haunt = { spot = function() return R.Vector3.new(-30, 2, 20) end }
+	ctx.Intruder.lure = function(at) lured = at; return true end
+	ctx.Audio.playAt = function(name, at, ...) if name == "PlateCrash" then crash = at end; return realPlay(name, at, ...) end
 	rawget(window, "__signals").Triggered:Fire(p)
 	local droppedAt = nil
 	for i = 1, ctx.Config.Help.CellCallDurationNormal + 2 do
@@ -126,7 +132,9 @@ local ok, err = pcall(function()
 	assert(booster and not booster.Optional, "the attic is the goal now")
 	assert(not has(sent, "Call911"), "the window's call is gone from the list")
 	local said = false
-	local dead = ctx.Story.Thoughts.BoosterDead:match("^(.-)|")
+	ctx.Intruder.lure, ctx.Audio.playAt, ctx.Haunt = realLure, realPlay, realHaunt
+	assert(lured and crash and (crash - lured).Magnitude < 3, "he's drawn to the crash")
+	local dead = ctx.Story.Thoughts.BoosterDeadGo
 	for _, t in thoughts do if t == dead then said = true end end
 	assert(said, "told why: the booster in the attic")
 	-- up the hatch

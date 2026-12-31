@@ -547,7 +547,7 @@ function Delivery.run(ctx, D, onDone)
 		end
 		watch = answeredBy
 		task.wait(0.8)
-		ctx.Audio.playAt("Sting", PORCH + V(0, 5, 0), { Caption = false })
+		-- (v188: no sting as the door opens: he's only a tired man with a pizza)
 		local audience = ctx.Util.sessionPlayers()
 		ctx.Dialogue.run({
 			Script = ctx.Story.Dialogue.Pizza,
@@ -572,11 +572,11 @@ function Delivery.run(ctx, D, onDone)
 		if door and door.IsOpen then
 			ctx.Doors.close(door)
 		end
-		D.think(answeredBy, "Okay. That was... weird. Lock the door.")
+		D.pizzaTalked() -- (v188: what you make of it is act II's first line: Story.Thoughts.Objectives.LockUp)
 	else
 		-- nobody came: he leaves the pizza on the porch
 		pizzaBoxes(world, CF(4.2, 1, -33.2))
-		D.think(nil, "The pizza guy gave up. He left the boxes on the porch.")
+		D.think(nil, "He's gone. He left the pizza on the porch.")
 	end
 	D.logTruth("PizzaGuy")
 	-- act II starts now, while he walks back to his car (v88-90 logs: the walk back and the drive

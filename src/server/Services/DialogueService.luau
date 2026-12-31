@@ -109,18 +109,24 @@ function Dialogue.run(opts)
 			task.wait(0.1)
 		end
 	end
+	-- (v188) a night alone has its own wording where "you kids" or "us" would be wrong (Story.Dialogue: Solo)
+	local solo = #ctx.Util.sessionPlayers() == 1
+	local function said(c): string
+		return solo and c.Solo or c.Say
+	end
 	local node = script.Nodes[script.Start]
 	current = { Chooser = chooser, Audience = audience, Options = nil, Picked = nil, By = nil }
 	while node do
 		local nextNode = nil
-		for i, text in node.Lines do
+		for i, line in node.Lines do
+			local text = solo and node.Solo and node.Solo[i] or line
 			local narration = node.Speaker == "" or (node.Narrate and node.Narrate[i]) or false
 			local last = i == #node.Lines
 			local options = nil
 			if last and node.Choices then
 				options = {}
 				for _, c in node.Choices do
-					table.insert(options, c.Say)
+					table.insert(options, said(c))
 				end
 			end
 			send(audience, {
@@ -160,10 +166,10 @@ function Dialogue.run(opts)
 				send(audience, {
 					Speaker = by.DisplayName,
 					IsPlayer = true,
-					Text = choice.Say,
+					Text = said(choice),
 					ChooserId = by.UserId,
 				})
-				hold(lineTime(choice.Say) * 0.8)
+				hold(lineTime(said(choice)) * 0.8)
 				nextNode = script.Nodes[choice.Next]
 			else
 				hold(lineTime(text))

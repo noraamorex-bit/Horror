@@ -222,9 +222,10 @@ function PlayerState.assignRoles(players: { Player })
 		end
 		-- who you are and what you start with (it used to be a name and nothing else)
 		if role.Start then
-			task.delay(3, function()
+			-- (v188: short, and once the first thought has been read: it came 3 s in, two sentences and a manual)
+			task.delay(12, function()
 				if p.Parent and p:GetAttribute("Role") == role.Id and p:GetAttribute("InGame") then
-					ctx.Remotes.Notify:FireClient(p, "You're " .. role.Name .. ". You start with " .. role.Start .. ". (Your items: pick one, then click or tap to use it.)", "info")
+					ctx.Remotes.Notify:FireClient(p, "You're " .. string.split(role.Name, " ")[1] .. ". You've got " .. role.Start .. ".", "info")
 				end
 			end)
 		end

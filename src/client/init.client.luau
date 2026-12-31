@@ -22,6 +22,7 @@ ctx.WeaponFit = require(Shared.WeaponFit)
 ctx.CreaturePose = require(Shared.CreaturePose)
 ctx.SkinPose = require(Shared.SkinPose)
 ctx.ActPose = require(Shared.ActPose)
+ctx.Corners = require(Shared.Corners)
 
 -- the server tells us whether this is the lobby or a night in the house
 local mode = workspace:GetAttribute("Mode")
@@ -35,7 +36,7 @@ local ORDER = if mode == "Lobby"
 	then { "UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Effects", "Settings", "Atmosphere", "NewYear", "Dock", "Shop", "Starter", "Store", "Locker", "Rewards", "Codes", "Prank", "WeaponRoll", "Troll", "Winter", "LobbyHub", "Admin", "Diagnostics", "ChatTags", "Creature", "Friends" }
 	else {
 		"UI", "ChatDodge", "Input", "Notice", "Social", "Community", "Thoughts", "Effects", "Foley", "Settings", "Moonlight", "Lens", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Acoustics", "Movement", "Prompts", "HUD", "Monster", "Offers", "WeaponRoll", "Prank", "Troll", "Starter", "Gear", "NightVision",
-		"Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Diagnostics", "ChatTags",
+		"Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Ambience", "Dialogue", "Spectate", "Creature", "Peeker", "Actions", "Intro", "Vote", "Friends", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale", "Diagnostics", "ChatTags",
 	}
 
 local modules = {}

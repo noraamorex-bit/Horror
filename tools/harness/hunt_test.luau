@@ -399,8 +399,8 @@ local ok, err = pcall(function()
 		st.LastSpoke, st.SpokeAt = -1e9, {}
 		assert(ctx.Intruder._speak("Murmur"), "a murmur")
 		assert(not ctx.Intruder._speak("Lost"), "not right after another line (Gap)")
-		assert(ctx.Intruder._speak("Behind", true), "a moment that can't wait")
-		assert(not ctx.Intruder._speak("Behind", true) or ctx.Story.HisLines.Every.Behind == 0, "per kind")
+		assert(ctx.Intruder._speak("Closet", true), "a moment that can't wait")
+		assert(not ctx.Intruder._speak("Closet", true) or ctx.Story.HisLines.Every.Closet == 0, "per kind")
 		print("   speak gating ok")
 	end
 	assert(e2 ~= hatch and d2 >= 45, "not down the hatch on top of them")

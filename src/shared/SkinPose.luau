@@ -696,20 +696,23 @@ function SkinPose.sample(gait: string, phase: number, t: number, seed: number?, 
 		P.Swing = 0.06
 		life(P, t, sd, 0.3)
 	elseif gait == "Peek" then
-		-- leaning out from behind a door frame: the hat, then half the porcelain face, laid right over; long fingers round the edge
-		stance(P, 0.6)
-		set(P, "Hips", 0, 0, 0.16)
-		set(P, "Spine", 0, 0, 0.16)
-		set(P, "Chest", 0, 0.05, 0.14)
-		set(P, "Neck", 0.05, 0, 0.18)
-		set(P, "Head", 0.02, 0.08 * drift(t, sd), 0.38 + 0.06 * drift(t * 0.7, sd + 2))
-		set(P, "LArm", 2.1, 0, -0.35)
-		set(P, "LFore", 0.95)
-		set(P, "LHand", 0.3)
-		P.CurlL = 0.9
-		lantern(P, 0)
-		P.Root[1] -= 0.55
-		life(P, t, sd, 0.6)
+		-- leaning out from behind a door frame: the brim of the hat, then half the porcelain face, laid over, quite still; the left hand
+		-- stays behind his back, the lantern down at his side (v188: a hand held out to the edge looked like a wave, and the lantern
+		-- held before him came through the wall). o.Lean: how far, and to which side: 1 to his left, -1 to his right, 0 upright
+		local n = o.Lean or 1
+		stance(P, 0.4)
+		folded(P, 1)
+		set(P, "RArm", -0.12, 0, 0.02)
+		set(P, "RFore", 0.18)
+		P.CurlR = 1.15
+		set(P, "Hips", 0, 0, 0.1 * n)
+		set(P, "Spine", 0, 0, 0.1 * n)
+		set(P, "Chest", 0, 0, 0.1 * n)
+		set(P, "Neck", 0.03, 0, 0.12 * n)
+		set(P, "Head", 0.02, 0.05 * drift(t, sd), 0.2 * n + 0.03 * drift(t * 0.7, sd + 2))
+		P.Root[1] -= 0.4 * n
+		P.Swing = 0.04
+		life(P, t, sd, 0.25)
 	elseif gait == "Sit" or gait == "Piano" then
 		-- (v115, for the reels: sitting at the head of the family's table) on a chair, his back straight, one hand on the table, the
 		-- lantern set beside the plate; seat height ~2.2 studs

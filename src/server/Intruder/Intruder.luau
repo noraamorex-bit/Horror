@@ -1054,7 +1054,12 @@ local function startHunt()
 			ctx.Cutscene.heComesDown(justEntered)
 		end
 		-- (one clear warning, not a thought and a note saying the same thing at once)
-		ctx.Remotes.Notify:FireAllClients(H.FirstNotice, "danger")
+		-- (v188: and not to whoever just read the tips card, which says it too)
+		for _, p in ctx.Util.sessionPlayers() do
+			if not p:GetAttribute("SawSurvivalTips") then
+				ctx.Remotes.Notify:FireClient(p, H.FirstNotice, "danger")
+			end
+		end
 		-- Figure brain: the first time, he heard the whole house. He goes for the nearest of you
 		if figure() then
 			local best, bestD = nil, math.huge
@@ -2317,16 +2322,15 @@ end
 	• Closet: he slips unseen into an empty closet / wardrobe / shower near someone out in the
 	  open and waits. Come within 15 studs and its door creaks (the warning); walk up to it and he
 	  bursts out at you. Nobody comes in 40 s: he slips out again. Climb into it and he has you.
-	• Behind you: someone alone, out in the open, not looking: he's suddenly standing a few steps
-	  behind them, breathing. Turn round and he screams and comes for you; don't, and after a few
-	  seconds he's gone again (a whisper, the breathing stops).
+	(v188: the other one, him suddenly standing behind you and a screech, is gone: the owner, "the jumpscares that happen across the
+	run are really bad". He looks at you round a corner instead: Director/Peeks.)
 ]]
 -- (v105: the v104 logs had 0.07 surprises per player: the hunt runs ~3 minutes, so a first one at a
 -- minute and then every 75-120 s rarely came round. Sooner, and a little more often.)
 -- (v142: the v141 logs still had 5 players in 456 surprised: since v134 the hunt is 2-3 minutes, so a first one at 35 s and
 -- then every 55-90 s gave a night one try at most, and the brain only tried from Patrol / Search, which the constant
 -- pursuit (v127) hardly leaves him in. Now from any state the pursuit can take him from, sooner and more often.)
-local SURPRISE = { Gap = { 40, 65 }, Retry = 6, ClosetWait = 40, Warn = 15, Burst = 7.5, StalkWait = 7 }
+local SURPRISE = { Gap = { 40, 65 }, Retry = 6, ClosetWait = 40, Warn = 15, Burst = 7.5 }
 
 local function nextSurprise()
 	S.NextSurprise = now() + SURPRISE.Gap[1] + math.random() * (SURPRISE.Gap[2] - SURPRISE.Gap[1])
@@ -2453,129 +2457,12 @@ STATES.Closet = function()
 	end
 end
 
-local function standBehind(): boolean
-	for _, p in ctx.Util.activePlayers() do
-		local r = outInTheOpen(p)
-		if r then
-			-- (alone: nobody else within 25 studs to see him first)
-			local alone = true
-			for _, q in ctx.Util.activePlayers() do
-				local rq = q ~= p and rootOf(q)
-				if rq and (rq.Position - r.Position).Magnitude < 25 then
-					alone = false
-				end
-			end
-			local look = r.CFrame.LookVector
-			local back = V(-look.X, 0, -look.Z)
-			if alone and back.Magnitude > 0.1 then
-				back = back.Unit
-				local params = RaycastParams.new()
-				params.FilterType = Enum.RaycastFilterType.Exclude
-				params.FilterDescendantsInstances = { S.Model, p.Character :: Instance }
-				local room = ctx.Rooms.find(r.Position)
-				for _, dist in { 6.5, 5.5, 8 } do
-					local at = r.Position + back * dist
-					local down = workspace:Raycast(at + V(0, 2, 0), V(0, -9, 0), params)
-					local floor = down and V(at.X, down.Position.Y, at.Z)
-					-- room to stand, in the same room, nothing between him and them
-					if floor and math.abs(floor.Y - (r.Position.Y - 3)) < 2.5 and ctx.Rooms.find(floor + V(0, 3, 0)) == room
-						and (not NavGrid.ready() or NavGrid.roomAt(floor, nil, { S.Model }))
-						and not workspace:Raycast(floor + V(0, 5, 0), (r.Position + V(0, 1.5, 0)) - (floor + V(0, 5, 0)), params) then
-						S.Nav:stop()
-						placeAt(floor + V(0, 1, 0), r.Position)
-						S.Root.Anchored = true
-						if ctx.Journey and ctx.Journey.event then
-							ctx.Journey.event(p, "Surp", "Behind")
-						end
-						setState("Stalk", { Target = p, Start = now(), Until = now() + SURPRISE.StalkWait })
-						-- (a couple of seconds in: "Turn around.")
-						local mine = S.Data
-						task.delay(2.2, function()
-							if S.State == "Stalk" and S.Data == mine then
-								speak("Behind", true)
-							end
-						end)
-						-- (his breathing, right there; a joint cracks)
-						ctx.Audio.playAt(breathKey(), S.Head.Position, { CaptionRange = 14 })
-						if ctx.Director.logTruthRaw and not S.LoggedStalk then
-							S.LoggedStalk = true
-							ctx.Director.logTruthRaw("Sometimes, when you were alone, he was right behind you. Most of the time you never turned round.")
-						end
-						return true
-					end
-				end
-			end
-		end
-	end
-	return false
-end
-
-STATES.Stalk = function(_, visible)
-	local d = S.Data
-	local p = d.Target
-	local r = valid(p) and not p:GetAttribute("Hiding") and rootOf(p)
-	local turned = nil
-	if r then
-		faceToward(r.Position)
-		local to = V(pos().X - r.Position.X, 0, pos().Z - r.Position.Z)
-		local look = r.CFrame.LookVector
-		if to.Magnitude > 0.1 and V(look.X, 0, look.Z).Unit:Dot(to.Unit) > 0.55 and now() - d.Start > 0.5 then
-			turned = p
-		end
-	end
-	-- (or someone else walks in on him)
-	for _, q in visible do
-		if not turned and q ~= p then
-			turned = q
-		end
-	end
-	if turned then
-		-- they turned round: he SCREAMS
-		S.Root.Anchored = false
-		serverOwn()
-		nextSurprise()
-		S.StungAt[turned] = now()
-		ctx.Audio.playAt("Roar", S.Head.Position, { CaptionText = "[A SCREECH, right behind you]", CaptionRange = 30 })
-		ctx.Audio.playFor(turned, "Stinger")
-		ctx.Audio.playFor(turned, "GaspDeep")
-		ctx.Remotes.Shake:FireClient(turned, 1, 0.8)
-		if ctx.Journey then
-			ctx.Journey.count(turned, "Surprised")
-		end
-		startChase(turned)
-		S.Data.HoldUntil = now() + 0.7 -- (the scream: a beat to turn and run)
-		return
-	end
-	if not r or now() >= d.Until then
-		-- they never turned round: (v141: the logs had 0.01 surprises landing per player, nearly everyone just walked on and
-		-- never knew) a SCREECH right behind them; they whip round and he's already gone
-		if r then
-			ctx.Audio.playAt("Screech", S.Head.Position, { Caption = false, Volume = 0.9 })
-			ctx.Audio.playFor(p, "Stinger")
-			ctx.Remotes.Shake:FireClient(p, 0.8, 0.5)
-			if ctx.Journey then
-				ctx.Journey.count(p, "Surprised")
-			end
-		end
-		ctx.Audio.playAt("CreatureWhisper", S.Head.Position, { Caption = false })
-		S.Root.Anchored = false
-		serverOwn()
-		nextSurprise()
-		if not relocate() then
-			withdraw()
-		else
-			patrol()
-		end
-	end
-end
-
 trySurprise = function(): boolean
 	if now() < (S.NextSurprise or math.huge) or S.Frenzy or inCaptiveGrace() then
 		return false
 	end
 	-- (nobody's in a chase or being taken, and the call hasn't just been made)
-	S.SurpriseFlip = not S.SurpriseFlip
-	local ok = if S.SurpriseFlip then (standBehind() or hideInCloset()) else (hideInCloset() or standBehind())
+	local ok = hideInCloset()
 	if not ok then
 		S.NextSurprise = now() + SURPRISE.Retry
 	end
@@ -2585,8 +2472,6 @@ Intruder._surprise = function(kind: string?) -- (tests)
 	S.NextSurprise = 0
 	if kind == "closet" then
 		return hideInCloset()
-	elseif kind == "behind" then
-		return standBehind()
 	end
 	return trySurprise()
 end

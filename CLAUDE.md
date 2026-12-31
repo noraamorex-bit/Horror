@@ -50,7 +50,7 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   match into it. Lobby: no panel for buyers.
   **Trolls (v149**, the owner: "Make admin panel have 'troll' abilities"): a TROLL tab (pick a player or EVERYONE): jumpscare, blind,
   whisper, footsteps behind them, shake, fling, launch, spin, freeze, trip, tiny / giant (15 s), bring to me / go to them, and in a night
-  sic him on them, him right behind them, the room scare, flicker their lights (server `AdminService` COMMANDS.troll, client `Troll`;
+  sic him on them, him right behind them, him looking round a corner at them (v188), flicker their lights (server `AdminService` COMMANDS.troll, client `Troll`;
   the victim sees "😈 trolled by <name>"). The owner anywhere (the lobby too, without the ones that need him); pass holders only in a
   night with friends (it counts as NIGHT_WIDE: that night pays nothing) and never on the owner. One troll per target per 1.5 s.
 - **Paid random items (the Weapon Roll, v161) stay honest**: the real odds shown before buying, the spin lands on the server's roll
@@ -175,6 +175,16 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   cracking]") off unless turned on in Settings** (saved `Captions`). Don't add lines that only narrate what the player just saw.
 
 **Pacing / story**
+- **v188 — HE LOOKS ROUND CORNERS (the owner: "The jumpscares that happen across the run are really bad... Make it so like we see him rarely peeking at
+  us from a turn and when we look at him he slowly goes away. And we can't see him after that")**: once an act his hat and half his face lean out from a
+  door frame; look at him and he slowly draws back, and there's nobody there. No sound but a floorboard. The room scare, HallStare, the yard and window
+  figures, the one behind you with a screech, the piano's and the present's lunges are **gone: don't bring pop-ups back** (this overrides v132 / v141 / v144 and
+  "new scares should be this kind: seen, sudden, loud, gone"). Kept: being caught, the closet ambush, the yanked door, Jumpscare Everyone. Shared `Corners`, client `Peeker`, server
+  `Director/Peeks`, `Config.Director.Peek`, test `corner_test`. GDD "Round the corner".
+- **v188 — THE NIGHT'S WORDS (the owner: "the dialogue and its flow is really messy... the line the character says makes no sense")**: act II is one thread, each
+  thing the reason for the next (the pizza man saw somebody upstairs -> lock up -> the news -> Mrs. Okafor's "dad's friend" -> footsteps -> the hatch -> Mom's
+  goodnight -> teeth -> dark). One line at a time, true for one player or four, never the objective box read out loud. **After any change to dialogue run
+  `lune run flow_test.luau 1` and `3` and read the output.** His lines are a polite old gentleman's. GDD "The night's words, in order".
 - **v144 — TWO SCARES BEFORE THE BLACKOUT, NO MORE (the owner: "Way too many scares there is like one every single room. Also
   they aren't even scary. Check doors that is your only reference. Make it 1-2 scares the whole run before blackout.")**: acts I-II
   are quiet, Doors-style (`Config.Director.QuietActs`): the scheduler only picks the house's own sounds there (`Director.Ambient`:
@@ -335,7 +345,7 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   your sprint, but chasing you round something low (a table, a bed, the kitchen island; never a wall,
   never another floor) he pounces over it (`leapOver`/`leap`, 3 s apart); run dry and you're
   **winded** (no sprint until 35%: `Movement.WindedRecover`, red bar).
-- **Surprises in the hunt (v104**, a player: "no surprise factor"): from a minute in, every 75-120 s
+- *(v188: only the closet ambush is left of these; "behind someone alone" is gone.)* **Surprises in the hunt (v104**, a player: "no surprise factor"): from a minute in, every 75-120 s
   he either waits in an empty hiding spot near someone (a creak at 15 studs, bursts out at 7.5) or
   appears behind someone alone (turn round: he screams and chases; don't: gone in 7 s). 0.7 s
   scream before he runs, so it's a scare, not a free catch.
@@ -495,18 +505,7 @@ Design detail lives in `docs/GDD.md` (keep it current). Test notes in `tools/har
   fridge drawing (him in the attic window) and Lily's (her "frend"), scratches round the hatch, a chair facing the basement wall. Nine
   new scares in Director/Events: Follower, StairBall, ToysTurn, UnderBed (his hand), Scrawl (red writing, sometimes your name),
   KitchenChairs, ClosetKnock, HousePhone, Rocker. GDD "The house haunts you (v131)"; test `haunt_test`.
-- **The room scare (v132**, the owner: "When a person enters the upstairs room to close the window make the light flicker and let
-  him show for a sec and then disappear suddenly with a loud sound effect too. **These are the types of scares I want you to add through
-  the game**"): walking into a room, its lights stutter, he's standing there, the lights come up on him, then snap off with a loud hit
-  and he's gone (client `Effects.apparition`, Director `roomEntered`/`apparitionSpot`, `Config.Director.Apparition`). Always in the
-  first act's open-window rooms (by the window); other rooms by chance once a night; in the hunt your flashlight stutters instead.
-  New scares should be this kind: seen, sudden, loud, gone. GDD "The room scare (v132)"; test `apparition_test`.
-  (**v144**: before the blackout only the scripted act I one; walking into rooms brings it only after the blackout.)
-  **v141: the first sighting**: `Apparition.FirstAt` 50 s into every night's act I, the room scare comes to whoever is in a room
-  he fits in (`Director.firstScare`; act I was where most first-nighters quit, a median 3 min in, before ever seeing him).
-  ~~v142: a second one at SecondAt 150 s~~ (removed in v144); every room scare is in the night log (`Appar`).
-  **v133**: the server drives the room's lights (`Power.flickerRoom`; act I's rooms start dark, so nothing flickered before) and
-  leaves them on; dark only 0.25 s + 0.35 s (the owner: "the lights out time is way too long people would leave").
+- ~~The room scare (v132-187), HallStare, the yard and window figures~~: removed in v188 at the owner's word (see Pacing, v188).
 
 **Retention (the 250 highly-engaged goal)**
 - **Invites pay (v121)**: a brand-new friend you bring = +200 coins for you (kept until you're back), +100 for them;
@@ -1190,6 +1189,14 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
   audio to the game's name).
 
 ## Where we left off (update this at the end of every session)
+
+- **31 Dec (v188 = place version 188)**, published; the owner: "Check game statistics and improve. Also the dialogue and its flow is really messy... The
+  jumpscares that happen across the run are really bad..." Done: he looks round corners, the night's words (see Pacing, v188), out of the bathroom. v184-187's logs (396 nights, 633
+  first-nighters): first task in 17 s (was 41), act I quits 132 (was 232 of 629), but first-nighters still quit mid-night 56%, **58 of 159 act I quits at 45-90 s, right on
+  the old room scare**; **42% of all captures were in the upstairs bathroom** after the 911 call; deaths 0.31 / player; surprises landed 0.03; 7/7 surfaces loaded, his body ok 772 of 772,
+  wedged 0.4 a night. 112,977 R$ since 15 Oct, no price changed (WeaponRoll 816 / 2,238, JumpscareAll 3,838 / 44,278, BecomeHim 1,512 / 18,168). Can't see or hear the real client: check on a
+  phone that you notice him (not too rare, not too far), that he draws back slowly and isn't seen through the wall, and that the lines read in order. Next: `--since=188`: `looked round
+  a corner` seen / player (want 1-2), act I quits at 45-90 s, HallBath's share of captures (want well under 42%), `DrawnAway`. Next reel: #18.
 
 - **31 Dec (v187 = place version 187)**, published; the owner's second screenshot: the sky still black (the ADMIN pill was right). v186 blamed the Atmosphere's haze; that
   wasn't the main cause. Boosted 18x the screenshot had our clouds in it: Roblox fades the skybox to almost nothing at night (several devforum threads say the same). Done:
@@ -2144,7 +2151,7 @@ alcoves to hide in, cellar hatch out. Endings Not Your Family / Forever Family.
 Paths: repo `/home/user/Horror`. `/tmp` scratch space does **not** survive sessions — anything worth
 keeping goes in the repo.
 
-- **Typecheck** (baseline = same error count as HEAD, currently 101 lines matching `Error|Warn` (52 unique: type-inference noise in
+- **Typecheck** (baseline = same error count as HEAD, currently 97 lines matching `Error|Warn` (52 unique: type-inference noise in
   non-strict code) with luau-lsp 1.53; never add new ones. **v160: the definitions must be the 1.53.0 tag's** (`.../luau-lsp/1.53.0/scripts/
   globalTypes.d.luau`): main's newer file is all syntax errors to 1.53, which hit the error limit before our code was ever checked):
   `rojo sourcemap -o sm.json && luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sm.json src`
@@ -2160,7 +2167,7 @@ keeping goes in the repo.
 - **Build + publish:**
   `rojo build -o HomeAlone.rbxl && python3 tools/place_flags.py HomeAlone.rbxl` (needs `pip install lz4`) then
   `curl -X POST "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published" -H "x-api-key: $ROBLOX_API_KEY" -H "Content-Type: application/octet-stream" --data-binary @HomeAlone.rbxl`
-  (last published: version 187, 31 Dec; "v187" = place version 187, "v186" = place version 186, "v185" = place version 185, "v184" = place version 184, "v183" = place version 183, "v182" = place version 182, "v181" = place version 181, "v180" = place version 180, "v179" = place version 179, "v178" = place version 178, "v177" = place version 177, "v176" = place version 176, "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
+  (last published: version 188, 31 Dec; "v188" = place version 188, "v187" = place version 187, "v186" = place version 186, "v185" = place version 185, "v184" = place version 184, "v183" = place version 183, "v182" = place version 182, "v181" = place version 181, "v180" = place version 180, "v179" = place version 179, "v178" = place version 178, "v177" = place version 177, "v176" = place version 176, "v175" = place version 175, the notes' "v174" = place version 174, "v173" = place version 173, "v172" = place version 172, "v171" = place version 171, "v170" = place version 170, "v169" = place version 169, "v168" = place version 168, "v167" = place version 167, "v166" = place version 166, "v165" = place version 165, "v164" = place version 164, "v163" = place version 163, "v162" = place version 162, "v161" = place version 161, "v160" = place version 160, "v159" = place version 159, "v158" = place version 158, "v157" = place version 157, "v156" = place version 156, "v155" = place version 155, "v154" = place version 154, "v153" = place version 153, "v152" = place version 152, "v151" = place version 151, "v150" = place version 150, "v149" = place version 149, "v148" = place version 148, "v147" = place version 147, "v146" = place version 146, "v145" = place version 145, "v144" = place version 144, "v143" = place version 143, "v142" = place version 142, "v141" = place version 141, "v140" = place version 140, "v139" = place versions 138-139, "v138" = place version 137, "v137" = place version 136, "v136" = place version 135, "v135" = place version 134, "v134" = place version 133, "v133" = place version 132, "v132" = place version 131, "v131" = place version 130, "v130" = place version 129, "v129" = place version 128, "v128" = place version 127, "v127" = place version 126, "v126" = place version 125, "v125" = place version 124, "v124" = place version 123, "v123" = place version 122, "v122" = place version 121, "v121" = place version 120, "v120" = place version 119, "v119" = place version 118, "v118" = place version 117, "v117" = place version 116, "v116" = place version 115, "v115" = place version 114, "v114" = place version 113, "v113" = place version 112, "v112" = place version 111, "v111" = place version 110, "v110" = 109, "v109" = 108, "v108" = 107, "v107" = 106).
 - **Player feedback**: Roblox's own window only (no API); read any CSV the owner exports into `marketing/feedback/`.
 - **Player data** (read-only key scopes added by the owner): `python3 tools/pull_stats.py <scratch>/dump.json`
   dumps PlayerStats_v1 + Economy_v1 and prints nights played, endings, returners. Snapshot 10 Oct (680

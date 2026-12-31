@@ -16,6 +16,7 @@ local Delivery = require(script.Parent.Delivery)
 local NightPlan = require(script.Parent.NightPlan)
 local AtticRun = require(script.Parent.AtticRun)
 local Piano = require(script.Parent.Piano)
+local Peeks = require(script.Parent.Peeks)
 local lastChores: { string }? = nil -- this server's last night's chores (the next night draws others)
 local Perception = require(script.Parent.Parent.Intruder.Perception)
 
@@ -32,12 +33,13 @@ local ACT_ORDER = { "Evening", "SmallThings", "SomeoneElse", "Guest" }
 -- not left to chance: him in the yard in act I; at the window and staring down the hall in act II)
 -- (v144, the owner: "Way too many scares there is like one every single room. Also they aren't even scary. Check doors
 -- that is your only reference. Make it 1-2 scares the whole run before blackout.") Before the blackout the acts are quiet,
--- Doors-style: the house's own sounds and the story, and exactly two scares: the room scare in act I
--- (Config.Director.Apparition.FirstAt, Director.firstScare) and HallStare late in act II. Act I has no scheduled beat;
--- act II's are the footsteps upstairs (they start "Check upstairs"), the TV's alert (the news) and HallStare.
+-- Doors-style: the house's own sounds and the story.
+-- (v188, the owner: "The jumpscares that happen across the run are really bad... we see him rarely peeking at us from a turn and
+-- when we look at him he slowly goes away") no more pop-ups: once in each act he looks round a corner (Director/Peeks).
+-- Act II's beats are the footsteps upstairs (they start "Check upstairs") and the TV's alert (the news).
 local BEATS = {
 	Evening = {},
-	SmallThings = { { "FootstepsUpstairs", 0.25 }, { "TVAlert", 0.5 }, { "HallStare", 0.8 } },
+	SmallThings = { { "FootstepsUpstairs", 0 } }, -- (v188: after the news and the neighbour's text: footstepsWait. The TV's own alert went)
 }
 
 local state: any = {}
@@ -52,8 +54,6 @@ local function fresh()
 		Logged = {},
 		Fired = {},
 		LastFired = {},
-		InRoom = {}, -- (v132) player -> the room they're in (false: none), for the room scare
-		ApparitionRooms = {}, -- room name -> true once it's had its scare tonight
 		NextEventAt = 0,
 		NextLightning = os.clock() + 15,
 		Ready = {},
@@ -73,6 +73,8 @@ function Director.init(c)
 	state = fresh()
 	AtticRun.init(c)
 	Piano.init(c)
+	Peeks.init(c)
+	Director.Peeks = Peeks
 end
 
 function Director.reset()
@@ -208,6 +210,11 @@ function Director.logTruthRaw(text: string)
 	table.insert(state.Truth, { Time = Director.clockString(), Text = text })
 end
 
+-- (v188: Delivery) somebody opened the door and talked to the pizza man: act II's first line answers him
+function Director.pizzaTalked()
+	state.PizzaTalked = true
+end
+
 ---------------------------------------------------------------------------
 -- Inner monologue
 ---------------------------------------------------------------------------
@@ -220,6 +227,13 @@ function Director.ceilingSteps(): boolean
 		local root = ctx.Util.getRoot(p)
 		local floor = root and ctx.Rooms.floorOf(root.Position)
 		local above = (floor == "Ground" and Y.Upstairs) or (floor == "Upstairs" and Y.Attic) or nil
+		-- (v188: "there's nobody up there" has to be true)
+		for _, q in ctx.Util.activePlayers() do
+			local r = q ~= p and ctx.Util.getRoot(q)
+			if above and r and r.Position.Y > above then
+				above = nil
+			end
+		end
 		if root and above then
 			local look = root.CFrame.LookVector
 			local dir = Vector3.new(look.X, 0, look.Z)
@@ -278,6 +292,10 @@ end
 function Director.isQuiet(): boolean
 	local gap = ctx.Config.Thoughts.QuietGap or 2.5
 	if os.clock() < (state.ThinkBusyUntil or 0) + gap then
+		return false
+	end
+	-- (v188: a text on the screen is something being said too)
+	if ctx.Phone and ctx.Phone.lastTextAt and os.clock() - ctx.Phone.lastTextAt() < (ctx.Config.Thoughts.TextTime or 6) * math.min(ctx.Config.TimeScale, 1) then
 		return false
 	end
 	return not ctx.Dialogue or ctx.Dialogue.quietFor() >= gap
@@ -365,7 +383,10 @@ local function checkHeldItems()
 end
 
 function Director.onItem(player: Player, item: string)
-	Director.thinkOnce(player, "Item_" .. item, ctx.Story.Thoughts.Items[item])
+	-- (v188: not for what they start the night with: "This could save my life tonight." came before the first word about the pizza)
+	if state.Act ~= "Lobby" and not (state.Act == "Evening" and os.clock() - state.ActStart < 4) then
+		Director.thinkOnce(player, "Item_" .. item, ctx.Story.Thoughts.Items[item])
+	end
 	local st = ITEM_STEPS[item]
 	if st then
 		ctx.Objectives.step(st[1], st[2])
@@ -408,6 +429,9 @@ local function hintTick()
 		state.NextHintAt = (state.ThinkBusyUntil or 0) + (T.HintQuiet or 0)
 		return
 	end
+	if not Director.isQuiet() then
+		return -- (v188: nor over a conversation or a text)
+	end
 	state.HintCount = state.HintCount or {}
 	local hunting = ctx.Intruder and ctx.Intruder.isHunting and ctx.Intruder.isHunting()
 	local function nextGap(key: string): number
@@ -425,13 +449,15 @@ local function hintTick()
 		local step = ctx.Objectives.currentText(id)
 		if line or step then
 			state.NextHintAt = os.clock() + nextGap(id .. ":" .. tostring(step))
-			-- the first reminder is in their own words, later ones name the exact next step
+			-- the first reminder is in their own words; after that the objective box, which already says the step, just lights up
+			-- again (v188: "What next... turn on the living room TV." read the box out loud)
 			state.Hinted = state.Hinted or {}
-			if line and not state.Hinted[id] then
+			-- (the line is about the task's first step: "There's popcorn in the cupboard" with the bag already in your hand...)
+			if line and not state.Hinted[id] and not ctx.Objectives.begun(id) then
 				state.Hinted[id] = true
 				Director.think(nil, line)
-			elseif step then
-				Director.think(nil, "What next... " .. step:sub(1, 1):lower() .. step:sub(2) .. ".")
+			else
+				workspace:SetAttribute("Nudge", (tonumber(workspace:GetAttribute("Nudge")) or 0) + 1)
 			end
 			return
 		end
@@ -826,6 +852,7 @@ function Director.startAct(name: string, cause: Player?)
 	end, function()
 		state.LastScareAt = os.clock()
 	end)
+	Peeks.onAct(name)
 	if ctx.Telemetry then
 		ctx.Telemetry.act(name)
 	end
@@ -940,25 +967,38 @@ function Director.startAct(name: string, cause: Player?)
 					end
 				end
 			end)
-			task.delay(24, function()
-				while ctx.Match and ctx.Match.isOpen() and state == myState and #ctx.Util.sessionPlayers() == 1 do
+			task.delay(36, function()
+				-- (v188: and never on top of the footsteps over their head, or the pizza man)
+				while state == myState and #ctx.Util.sessionPlayers() == 1 and state.Act == "Evening"
+					and ((ctx.Match and ctx.Match.isOpen()) or not Director.isQuiet() or (state.Delivery and not state.DeliveryDone)) do
 					task.wait(3)
 				end
-				if state ~= myState or (state.Act ~= "Evening" and state.Act ~= "SmallThings") or #ctx.Util.sessionPlayers() ~= 1 then
+				if state ~= myState or state.Act ~= "Evening" or #ctx.Util.sessionPlayers() ~= 1 then
 					return
 				end
-				for _, t in ctx.Story.SoloTexts do
-					for _, p in ctx.Util.sessionPlayers() do
-						ctx.Phone.deliver(p, t.From, t.Body)
-					end
-					task.wait(6)
+				for _, p in ctx.Util.sessionPlayers() do
+					ctx.Phone.deliver(p, ctx.Story.SoloText.From, ctx.Story.SoloText.Body)
 				end
-				task.wait(4)
-				Director.think(nil, ctx.Story.Thoughts.SoloFriendsStuck)
+				task.wait(6)
+				if state == myState and state.Act == "Evening" then
+					Director.think(nil, ctx.Story.Thoughts.SoloFriendsStuck)
+				end
 			end)
 		end
 	elseif name == "SmallThings" then
 		ctx.Objectives.set({ "LockUp" })
+		-- (v188: said at once, as the answer to what he saw; it used to come as a reminder half a minute later, out of nowhere)
+		do
+			local myState = state
+			state.Hinted = state.Hinted or {}
+			state.Hinted.LockUp = true
+			task.delay(4.5 * math.min(ctx.Config.TimeScale, 1), function()
+				if state == myState and state.Act == "SmallThings" and not ctx.Objectives.isDone("LockUp") then
+					local O = ctx.Story.Thoughts.Objectives
+					Director.think(nil, state.PizzaTalked and O.LockUp or O.LockUpPlain)
+				end
+			end)
+		end
 		-- (the fire chore left undone: Jamie gets it going. The living room keeps its light for the blackout)
 		local fire = ctx.World.refs().Fire
 		if fire and fire.relight and not fire.Lit then
@@ -1071,6 +1111,12 @@ function Director.startAct(name: string, cause: Player?)
 			end
 			task.wait(2)
 			ctx.Intruder.setMode("Lurk")
+			local tipsNight = state
+			-- (v188: once that thought has been read, not on top of it)
+			task.wait(4 * math.min(ctx.Config.TimeScale, 1))
+			if state ~= tipsNight then
+				return
+			end
 			-- how to survive him: once (and once more whenever the tips change)
 			local version = ctx.Story.SurvivalTipsVersion or 1
 			for _, p in ctx.Util.sessionPlayers() do
@@ -1086,7 +1132,7 @@ function Director.startAct(name: string, cause: Player?)
 			-- (v139: no "Someone flipped the main breaker" banner: the line above already says it)
 			-- a glimpse or two of him in the dark, then the hunt begins
 			local myState = state
-			task.wait(ctx.Config.Director.HuntDelay or 35)
+			task.wait(math.max((ctx.Config.Director.HuntDelay or 35) - 4 * math.min(ctx.Config.TimeScale, 1), 0))
 			if state == myState and state.Act == "SomeoneElse" then
 				ctx.Intruder.setMode("Hunt")
 				Director.addTension(30)
@@ -1116,7 +1162,9 @@ function Director.startAct(name: string, cause: Player?)
 		ctx.Intruder.setMode("Hunt", cause)
 		Director.addTension(30)
 		-- (v139: one line, not four: "too much information constantly coming")
-		Director.think(nil, ctx.Story.Thoughts.GuestStart)
+		Director.think(nil, state.Discovered and ctx.Story.Thoughts.GuestStart or ctx.Story.Thoughts.GuestStartLate)
+		state.Hinted = state.Hinted or {}
+		state.Hinted.Call911 = true
 	end
 end
 
@@ -1309,7 +1357,7 @@ function Director.startMomNews()
 				ctx.Phone.deliver(p, "Mom", line)
 			end
 			myState.LastTextAt = os.clock()
-			task.wait(5.5)
+			task.wait(6)
 		end
 		afterScare()
 		if state ~= myState or state.Act ~= "SmallThings" then
@@ -1328,12 +1376,6 @@ function Director.startMomNews()
 				if state == myState and state.Act == "SmallThings" then
 					ctx.Phone.deliver(p, "Mom", M.Answers[i] or M.Answers[1])
 					myState.LastTextAt = os.clock()
-					task.wait(3)
-					afterScare()
-					if state == myState and state.Act == "SmallThings" then
-						ctx.Phone.deliver(p, "Mom", M.After)
-						myState.LastTextAt = os.clock()
-					end
 				end
 			end)
 		end
@@ -1346,25 +1388,8 @@ end
 
 -- the report has been on long enough for the people in front of the TV to take it in
 function Director.onNewsWatched(watchers: { Player })
-	local M = ctx.Story.MomNews
-	local myState = state
-	for _, line in M.Thoughts do
-		Director.think(watchers, line)
-	end
+	Director.think(watchers, ctx.Story.MomNews.Thought)
 	Director.logTruthRaw("You watched the 7 News report about a man living inside Hollis Creek homes.")
-	task.delay(14, function()
-		if state ~= myState then
-			return
-		end
-		for _, p in ctx.Util.sessionPlayers() do
-			ctx.Phone.ask(p, "Mom", M.AskAfter, function(i)
-				task.wait(2.5)
-				if state == myState then
-					ctx.Phone.deliver(p, "Mom", M.AnswersAfter[i] or M.AnswersAfter[1])
-				end
-			end)
-		end
-	end)
 end
 
 function Director.onDoorLockChanged(door, player: Player)
@@ -1526,36 +1551,6 @@ local function fire(e, data)
 			warn("[Director] event " .. e.Id .. " failed: " .. tostring(err))
 		end
 	end)
-	-- friends standing together react out loud a moment later (Story.Banter.React)
-	if Director.reactBanter then
-		task.delay(7, function()
-			if Director.isQuiet() then
-				Director.reactBanter(e.Id)
-			end
-		end)
-	end
-end
-
--- (v99) someone just closed one of the first act's open windows upstairs, and is still looking
--- out of it: a moment later, lightning, and him standing out in the yard below (YardFigure, once a
--- night). glassPos: the window; out: straight out of the house through it.
-function Director.windowGlance(player: Player, glassPos: Vector3, out: Vector3)
-	-- (v144: off in the quiet acts before the blackout, where it lived: two scares before the blackout, no more)
-	if state.Act ~= "Evening" or (ctx.Config.Director.QuietActs or {})[state.Act] then
-		return
-	end
-	local e = eventById("YardFigure")
-	if not e or state.Fired[e.Id] or os.clock() - (state.LastScareAt or -1e9) < 8 then
-		return
-	end
-	local myNight = state
-	task.delay(1.0, function()
-		if state ~= myNight or state.Act ~= "Evening" or state.Fired[e.Id] or not player.Parent then
-			return
-		end
-		local face = Vector3.new(glassPos.X, 4, glassPos.Z)
-		fire(e, { Player = player, Watch = { Stand = face + out * 10, Face = face } })
-	end)
 end
 
 local function tryEvent(e, force: boolean?): boolean
@@ -1578,238 +1573,23 @@ local function tryEvent(e, force: boolean?): boolean
 	return false
 end
 
----------------------------------------------------------------------------
--- (v132) the room scare (Events "Apparition"): walking into a room, its lights stutter and he's standing
--- there for a second, then a snap of darkness, a loud hit, and he's gone (client Effects.apparition)
----------------------------------------------------------------------------
-local APPARITION_ROOMS = {
-	Living = true, Kitchen = true, Office = true, Bathroom = true, Den = true, Mudroom = true, Master = true,
-	MasterBath = true, Jamie = true, Guest = true, HallBath = true, Lily = true, Basement = true, Boiler = true,
-}
-Director.ApparitionRooms = APPARITION_ROOMS
-
--- an open window of the first act in this room: where he stands, just inside it
-local function openWindowIn(room): Vector3?
-	local refs = ctx.World.refs()
-	for _, w in (refs and refs.OpenWindows) or {} do
-		local g = w.Glass
-		if not w.Closed and g and g.Parent then
-			local r = ctx.Rooms.find(g.Position - Vector3.new(0, 2, 0) + Vector3.new(0, 0, -math.sign(g.Position.Z) * 1.5))
-			if r and r.Name == room.Name then
-				local inward = Vector3.new(0, 0, -math.sign(g.Position.Z))
-				return Vector3.new(g.Position.X, room.Min.Y + 0.5, g.Position.Z) + inward * 2.6
-			end
-		end
-	end
-	return nil
-end
-
-local apparitionParams = RaycastParams.new()
-apparitionParams.FilterType = Enum.RaycastFilterType.Exclude
-local apparitionOverlap = OverlapParams.new()
-apparitionOverlap.FilterType = Enum.RaycastFilterType.Exclude
-apparitionOverlap.RespectCanCollide = true
-
--- where he stands: in the room, in front of you, 5.5-13 studs off, in plain sight, not inside the
--- furniture; facing you. (A yaw, not CFrame.lookAt: the harness flips a view toward +Z.)
-function Director.apparitionSpot(player: Player, room, prefer: Vector3?): CFrame?
-	local root = ctx.Util.getRoot(player)
-	if not root then
-		return nil
-	end
-	local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
-	local eye = head and head.Position or root.Position + Vector3.new(0, 1.5, 0)
-	local chars = {}
-	for _, p in ctx.Util.activePlayers() do
-		if p.Character then
-			table.insert(chars, p.Character)
-		end
-	end
-	apparitionParams.FilterDescendantsInstances = chars
-	apparitionOverlap.FilterDescendantsInstances = chars
-	local floorY = room.Min.Y + 0.5
-	local function ok(feet: Vector3): boolean
-		local r = ctx.Rooms.find(feet + Vector3.new(0, 3, 0))
-		if not r or r.Name ~= room.Name then
-			return false
-		end
-		if ((feet - root.Position) * Vector3.new(1, 0, 1)).Magnitude < 5 then
-			return false
-		end
-		for _, h in { 2.5, 6.5 } do
-			if workspace:Raycast(eye, feet + Vector3.new(0, h, 0) - eye, apparitionParams) then
-				return false
-			end
-		end
-		local okBox, parts = pcall(function()
-			return workspace:GetPartBoundsInBox(CFrame.new(feet + Vector3.new(0, 4.6, 0)), Vector3.new(2, 7, 2), apparitionOverlap)
-		end)
-		return not okBox or #parts == 0
-	end
-	local function face(feet: Vector3): CFrame
-		local to = root.Position - feet
-		return CFrame.new(feet + Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, math.atan2(-to.X, -to.Z), 0)
-	end
-	if prefer and ok(prefer) then
-		return face(prefer)
-	end
-	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if look.Magnitude < 0.1 then
-		return nil
-	end
-	look = look.Unit
-	for _, a in { 0, -20, 20, -35, 35 } do
-		local dir = CFrame.Angles(0, math.rad(a), 0):VectorToWorldSpace(look)
-		for dist = 13, 5.5, -1.5 do
-			local feet = Vector3.new(root.Position.X, floorY, root.Position.Z) + dir * dist
-			if ok(feet) then
-				return face(feet)
-			end
-		end
-	end
-	return nil
-end
-
-function Director.roomEntered(player: Player, room)
-	local cfg = ctx.Config.Director.Apparition
-	local e = eventById("Apparition")
-	if not cfg or not e or state.ApparitionRooms[room.Name] then
-		return
-	end
-	if player:GetAttribute("Hiding") or player:GetAttribute("Captured") then
-		return
-	end
-	-- (v144: not room after room before the blackout: the first act's one room scare is Director.firstScare's)
-	if (ctx.Config.Director.QuietActs or {})[state.Act] then
-		return
-	end
-	local ts = math.max(ctx.Config.TimeScale, 0.25)
-	local now = os.clock()
-	if now - (state.LastScareAt or -1e9) < cfg.Spacing * ts or not state.GameStart or now - state.GameStart < cfg.NotBefore * ts then
-		return
-	end
-	-- the first act's open window, the first time anyone walks in to close it: always
-	local window = state.Act == "Evening" and openWindowIn(room) or nil
-	local hunting = ctx.Intruder.isHunting()
-	if not window then
-		if now - (state.LastApparition or -1e9) < (hunting and cfg.HuntCooldown or cfg.Cooldown) * ts then
-			return
-		end
-		if math.random() > (hunting and cfg.HuntChance or cfg.Chance) then
-			return
-		end
-		if hunting then
-			local ip = ctx.Intruder.position()
-			local root = ctx.Util.getRoot(player)
-			if not ip or not root or (ip - root.Position).Magnitude < cfg.HuntFar then
-				return
-			end
-		end
-	end
-	local spot = Director.apparitionSpot(player, room, window)
-	if not spot then
-		return
-	end
-	state.ApparitionRooms[room.Name] = true
-	state.LastApparition = now
-	fire(e, { Player = player, Room = room.Name, Spot = spot, Window = window ~= nil })
-end
-
--- who's in which room: walking into one may bring it on
-function Director.apparitionTick()
-	if state.Act == "Lobby" or state.Act == "Below" then
-		return
-	end
-	for _, p in ctx.Util.activePlayers() do
-		local root = ctx.Util.getRoot(p)
-		local room = root and ctx.Rooms.find(root.Position)
-		local name = room and room.Name
-		local was = state.InRoom[p]
-		state.InRoom[p] = name or false
-		if room and name ~= was and was ~= nil and APPARITION_ROOMS[name] then
-			Director.roomEntered(p, room)
-		end
-	end
-	Director.firstScare()
-end
-
---[[
-	(v141) The first sighting. The v137-140 logs: first-nighters who quit left in act I (286 of 501), a median 3.1 min in,
-	with him offstage: the first minutes were pizza and popcorn, the first real scare came whenever someone first walked
-	into a new room, often minutes later. Now, Config.Director.Apparition.FirstAt s into every night's first act (while
-	nobody's talking), whoever is in a room he can stand in gets the room scare right there: the lights stutter, he's
-	standing in front of you, then the snap. Once a night; it counts as that room's scare.
-]]
-function Director.firstScare()
-	local cfg = ctx.Config.Director.Apparition
-	if not cfg or not cfg.FirstAt or state.Act ~= "Evening" or not state.ActStart then
-		return
-	end
-	-- (v142) and a second one later in the act: the v141 logs had first-nighters who quit in act I leaving at 2.5-4 min
-	-- having seen nothing of him since (a median 3.7 min in; the act runs ~4)
-	local marks = { cfg.FirstAt, cfg.SecondAt }
-	local n = state.FirstScares or 0
-	local at = marks[n + 1]
-	if not at then
-		return
-	end
-	local ts = math.max(ctx.Config.TimeScale, 0.25)
-	local now = os.clock()
-	local since = now - state.ActStart
-	if since < at * ts then
-		return
-	end
-	-- (quiet if it can be: after 20 s of waiting, a line being thought won't hold it back)
-	if not Director.isQuiet() and since < (at + 20) * ts then
-		return
-	end
-	if now - (state.LastScareAt or -1e9) < cfg.Spacing * ts then
-		return
-	end
-	if (ctx.Cutscene and ctx.Cutscene.isPlaying and ctx.Cutscene.isPlaying()) or (ctx.Dialogue and ctx.Dialogue.isActive and ctx.Dialogue.isActive()) then
-		return
-	end
-	local e = eventById("Apparition")
-	if not e then
-		return
-	end
-	-- (a room that hasn't had its scare yet if there is one; after 30 s of waiting, any)
-	local anyRoom = since > (at + 30) * ts
-	for _, p in ctx.Util.activePlayers() do
-		local root = ctx.Util.getRoot(p)
-		local room = root and ctx.Rooms.find(root.Position)
-		if room and APPARITION_ROOMS[room.Name] and not p:GetAttribute("Hiding") and (anyRoom or not state.ApparitionRooms[room.Name]) then
-			local spot = Director.apparitionSpot(p, room)
-			if spot then
-				state.FirstScares = n + 1
-				state.FirstScareDone = true
-				state.ApparitionRooms[room.Name] = true
-				state.LastApparition = now
-				fire(e, { Player = p, Room = room.Name, Spot = spot, Window = false, First = true })
-				return
-			end
-		end
-	end
-	-- (nowhere he fits in view yet: try again next tick, until the act is a minute past the mark)
-	if since > (at + 60) * ts then
-		state.FirstScares = n + 1
-		state.FirstScareDone = true
-	end
-end
-
--- (v149, the admin panel's trolls) the room scare, now, for this player wherever they stand (a room he fits in)
-function Director.adminApparition(player: Player): boolean
-	local e = eventById("Apparition")
-	local root = ctx.Util.getRoot(player)
-	local room = root and ctx.Rooms.find(root.Position)
-	if not e or not room or state.Act == "Lobby" or player:GetAttribute("Hiding") or player:GetAttribute("Captured") then
+-- (v188) is it a moment for him to look round a corner: nobody talking, no text just in, nothing just happened
+local function peekCalm(): boolean
+	if not Director.isQuiet() or state.MomTexting or state.ActEnding then
 		return false
 	end
-	local spot = Director.apparitionSpot(player, room)
-	if not spot then
+	if os.clock() - (state.LastScareAt or -1e9) < ctx.Config.Director.Peek.Calm * math.max(ctx.Config.TimeScale, 0.25) then
 		return false
 	end
-	fire(e, { Player = player, Room = room.Name, Spot = spot, Window = false })
+	return not (ctx.Cutscene and ctx.Cutscene.isPlaying and ctx.Cutscene.isPlaying())
+end
+
+-- (v149, the admin panel's trolls) he looks at this player round a corner, as soon as there's one in front of them
+function Director.adminPeek(player: Player): boolean
+	if state.Act == "Lobby" or player:GetAttribute("Hiding") or player:GetAttribute("Captured") then
+		return false
+	end
+	Peeks.ask(player, 45)
 	return true
 end
 
@@ -1851,6 +1631,15 @@ local function beatsDone(): boolean
 	return true
 end
 
+-- (v188) the footsteps upstairs come after the report and the neighbour's text ("he has no friend staying": then somebody walks), or
+-- late in the act if nobody ever turned the news on
+function Director.footstepsWait(actTime: number, maxT: number): boolean
+	if state.ThreadAt then
+		return not state.OkaforSaid or os.clock() - state.OkaforSaid < 6 * math.min(ctx.Config.TimeScale, 1)
+	end
+	return actTime < maxT * 0.75
+end
+
 local function schedule(actTime: number)
 	local lim = actLimits(state.Act)
 	local maxT = scaled(lim and lim.Max or 15)
@@ -1863,7 +1652,7 @@ local function schedule(actTime: number)
 	local texted = os.clock() - lastText < 6
 	for _, b in BEATS[state.Act] or {} do
 		local e = eventById(b[1])
-		local busy = state.MomTexting or texted or (e and e.Id == "TVAlert" and ctx.Objectives.has("News") and not ctx.Objectives.isDone("News"))
+		local busy = state.MomTexting or texted or (e and e.Id == "FootstepsUpstairs" and Director.footstepsWait(actTime, maxT))
 		if e and not state.Fired[e.Id] and actTime >= b[2] * maxT and canFire(e) then
 			if spaced and not busy and tryEvent(e, true) then
 				setGap()
@@ -1921,7 +1710,21 @@ local function investigateTick()
 		local root = ctx.Util.getRoot(p)
 		if root and (root.Position - spot).Magnitude < 10 then
 			ctx.Objectives.complete("Investigate")
-			Director.think(p, ctx.Story.Thoughts.Events.InvestigateDone)
+			state.LookedAt = os.clock()
+			local night = state
+			task.spawn(function()
+				-- (v188: once the friends downstairs have finished talking about it)
+				for _ = 1, 16 do
+					if ctx.Dialogue.quietFor() >= 1.5 then
+						break
+					end
+					task.wait(0.5)
+				end
+				if state == night and state.Act == "SmallThings" then
+					state.LookedAt = os.clock()
+					Director.think(p, ctx.Story.Thoughts.Events.InvestigateDone)
+				end
+			end)
 			task.delay(2.5, function()
 				ctx.Audio.playAt("HatchCreak", spot + Vector3.new(0, 11, 0), { Volume = 1 })
 			end)
@@ -2013,22 +1816,56 @@ local function castBanter(scene)
 end
 
 -- a spoken reaction to an event, if people are together to say it (once per event per night)
-function Director.reactBanter(id: string)
+-- (v188) true if somebody said it
+function Director.reactBanter(id: string): boolean
 	local react = ctx.Story.Banter and ctx.Story.Banter.React
 	local scene = react and react[id]
 	if not scene or state.BanterDone["React" .. id] or (ctx.Dialogue and ctx.Dialogue.isActive()) then
-		return
+		return false
 	end
 	-- (v139: a couple a night, not one after every scare)
 	if (state.BanterReacts or 0) >= (ctx.Config.Thoughts.BanterReacts or 2) then
-		return
+		return false
 	end
 	local lines, audience = castBanter(scene)
 	if lines then
 		state.BanterDone["React" .. id] = true
 		state.BanterReacts = (state.BanterReacts or 0) + 1
 		task.spawn(ctx.Dialogue.say, lines, audience)
+		return true
 	end
+	return false
+end
+
+-- (v188) does this conversation make sense right now? (Story.Banter's Need: they praised a fire nobody had lit, and asked who was
+-- walking around upstairs before anybody was)
+function Director.banterFits(scene): boolean
+	local O = ctx.Objectives
+	local need = scene.Need
+	if state.Act == "Evening" and state.Delivery then
+		return false -- (the doorbell's next)
+	end
+	if need == "Fire" then
+		return O.isDone("Fire")
+	elseif need == "Movie" then
+		return O.has("Popcorn") or (O.has("Movie") and not O.isDone("Movie"))
+	elseif need == "Ordered" then
+		return O.isDone("OrderPizza")
+	elseif need == "Unlocked" then
+		return O.has("LockUp") and O.stepsLeft() == 2 and not state.MomNews
+	elseif need == "Alone" or need == "NoHelp" then
+		if need == "NoHelp" and (ctx.Escape.helpCalled() or not O.has("Car") or O.isDone("Car")) then
+			return false
+		end
+		local ip = ctx.Intruder.position()
+		for _, p in ctx.Util.activePlayers() do
+			local r = ctx.Util.getRoot(p)
+			if ip and r and (r.Position - ip).Magnitude < 45 then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 function Director.banterTick(actTime: number)
@@ -2043,7 +1880,7 @@ function Director.banterTick(actTime: number)
 	end
 	for i, scene in scenes do
 		local key = state.Act .. i
-		if state.BanterDone[key] or actTime < scene.At * ctx.Config.TimeScale then
+		if state.BanterDone[key] or actTime < scene.At * ctx.Config.TimeScale or not Director.banterFits(scene) then
 			continue
 		end
 		local lines, audience = castBanter(scene)
@@ -2067,6 +1904,74 @@ function Director.pizzaDue(actTime: number, maxT: number): boolean
 	local O = ctx.Objectives
 	local ordered = not O.has("OrderPizza") or O.isDone("OrderPizza")
 	return actTime >= 10 and ordered and (O.allRequiredDone() or O.stepsLeft() == 1)
+end
+
+--[[
+	(v188) Act II after the report, one thing leading to the next (Story.MomNews, Story.Okafor): Mrs. Okafor's text to Jamie, Jamie
+	says it to whoever's there (or thinks it), somebody walks upstairs (schedule: FootstepsUpstairs), the look at the hatch, Mom's
+	goodnight, teeth. Each step waits until the one before has been read; if one can't happen, the next comes anyway.
+]]
+local function thread(scale: number, investigating: boolean)
+	if not state.NewsWatchedAt then
+		return
+	end
+	local t = os.clock()
+	local quick = math.min(scale, 1)
+	state.ThreadAt = state.ThreadAt or t
+	if state.BedtimeGiven or not Director.isQuiet() then
+		return
+	end
+	local K = ctx.Story.Okafor
+	if not state.OkaforAt then
+		if t - state.NewsWatchedAt < 5 * quick then
+			return
+		end
+		state.OkaforAt = t
+		local host = nil
+		for _, p in ctx.Util.activePlayers() do
+			if p:GetAttribute("Role") == "Host" then
+				host = p
+			end
+		end
+		state.OkaforHost = host
+		if host and ctx.Power.isOn() then
+			ctx.Phone.deliver(host, K.From, K.Body)
+			Director.logTruth("Okafor")
+		end
+		return
+	end
+	if not state.OkaforSaid then
+		state.OkaforSaid = t
+		local host = state.OkaforHost
+		if host and host.Parent then
+			local lines, audience = castBanter(K)
+			if lines and lines[1].Speaker == host then
+				task.spawn(ctx.Dialogue.say, lines, audience)
+			else
+				Director.think(host, K.Alone)
+			end
+		end
+		return
+	end
+	-- the footsteps, and somebody up there to look (a minute and a bit at most: they may all be upstairs already)
+	-- (they're heard for a few seconds before "Check upstairs" goes up: Events.FootstepsUpstairs)
+	local walked = state.LastFired.FootstepsUpstairs
+	if (not walked and t - state.OkaforSaid < 45 * quick) or (walked and t - walked < 14 * quick) or investigating then
+		return
+	end
+	if not state.GoodnightAt then
+		if state.LookedAt and t - state.LookedAt < 8 * quick then
+			return
+		end
+		state.GoodnightAt = t
+		for _, p in ctx.Util.sessionPlayers() do
+			ctx.Phone.deliver(p, "Mom", ctx.Story.MomNews.Goodnight)
+		end
+		return
+	end
+	state.BedtimeGiven = true
+	ctx.Objectives.add("Bedtime")
+	Director.think(nil, ctx.Story.Thoughts.Objectives.Bedtime)
 end
 
 local function actTick()
@@ -2202,12 +2107,8 @@ local function actTick()
 		if ctx.Objectives.isDone("News") and not state.NewsWatchedAt then
 			state.NewsWatchedAt = os.clock()
 		end
-		if state.NewsWatchedAt and not state.BedtimeGiven and not investigating and Director.isQuiet()
-			and os.clock() - state.NewsWatchedAt >= (ctx.Config.Director.BedtimeAfterNews or 8) * scale then
-			state.BedtimeGiven = true
-			ctx.Objectives.add("Bedtime")
-			Director.think(nil, ctx.Story.Thoughts.Objectives.Bedtime)
-		end
+		-- (v188) the thread: the neighbour's text, footsteps upstairs (schedule), somebody goes to look, Mom says goodnight, bed
+		thread(scale, investigating)
 		if state.BedtimeGiven and ctx.Objectives.isDone("Bedtime") and not state.BedtimeDoneAt then
 			state.BedtimeDoneAt = os.clock()
 		end
@@ -2340,14 +2241,19 @@ function Director.start()
 		end)
 	end)
 
-	-- (v132) the room scare watches who walks into which room, four times a second
+	-- (v188) he looks at someone round a corner now and then
+	ctx.Remotes.Peeker.OnServerEvent:Connect(function(p, what)
+		Peeks.answer(p, what, function()
+			state.LastScareAt = os.clock()
+		end)
+	end)
 	task.spawn(function()
 		while true do
-			task.wait(0.25)
+			task.wait(1)
 			if state.Act ~= "Lobby" and not ctx.Ending.isOver() then
-				local ok, err = pcall(Director.apparitionTick)
+				local ok, err = pcall(Peeks.tick, peekCalm)
 				if not ok then
-					warn("[Director] apparition: " .. tostring(err))
+					warn("[Director] peek: " .. tostring(err))
 				end
 			end
 		end

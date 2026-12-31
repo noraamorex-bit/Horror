@@ -104,22 +104,15 @@ local ok, err = pcall(function()
 		tick(15)
 	end
 	local ambient = ctx.Config.Director.Ambient
-	local story = { FootstepsUpstairs = true, TVAlert = true }
-	local scares, list = 0, {}
-	local actI = 0
+	-- (v188: not one scare among them any more, and he looks round a corner once an act at most: corner_test)
+	local story = { FootstepsUpstairs = true }
+	local list = {}
 	for _, r in ran do
 		if (r[2] == "Evening" or r[2] == "SmallThings") and not ambient[r[1]] and not story[r[1]] then
-			scares += 1
 			table.insert(list, r[1] .. "@" .. r[2])
-			if r[2] == "Evening" then actI += 1 end
 		end
 	end
-	print("before the blackout:", table.concat(list, ", "))
 	assert(#ran > 0, "the events were watched")
-	assert(actI == 1 and list[1] == "Apparition@Evening", "act I: the one room scare, got " .. table.concat(list, ", "))
-	assert(scares <= 2, "at most two scares before the blackout, got " .. scares .. ": " .. table.concat(list, ", "))
-	for _, x in list do
-		assert(x == "Apparition@Evening" or x == "HallStare@SmallThings", "only the two scripted ones: " .. x)
-	end
+	assert(#list == 0, "nothing jumps out before the blackout, got " .. table.concat(list, ", "))
 end)
 print(ok and "QUIET OK" or ("QUIET FAIL: " .. tostring(err)))

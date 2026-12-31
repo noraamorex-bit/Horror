@@ -44,6 +44,7 @@ function Phone.deliver(player: Player, from: string, body: string)
 	inbox[player] = inbox[player] or {}
 	table.insert(inbox[player], { From = from, Body = body, Thread = from, Time = ctx.Director and ctx.Director.clockString() or "" })
 	push(player)
+	lastText = os.clock() -- (v188: every text, not only the scheduled ones: Director.isQuiet)
 	ctx.Remotes.Notify:FireClient(player, from .. ": " .. body:split("\n")[1], "text")
 	ctx.Audio.playFor(player, "PhoneVibrate")
 end

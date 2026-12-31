@@ -158,8 +158,8 @@ local ok, err = pcall(function()
 		assert(role.Gear and role.Start, role.Id .. " says what it starts with")
 	end
 	local said = false
-	H.flush(4)
-	for _, f in fired do if f[1] == "Notify" and type(f[3]) == "string" and f[3]:find("You start with") then said = true end end
+	H.flush(13)
+	for _, f in fired do if f[1] == "Notify" and type(f[3]) == "string" and f[3]:find("You've got") then said = true end end
 	assert(said, "the night tells you who you are and what you start with")
 	print("role items ok")
 	-- Morgan's energy drink: sprint without tiring for a while
@@ -258,8 +258,9 @@ local ok, err = pcall(function()
 	assert(math.abs(rando.Character:GetScale() - 2.2) < 0.01, "giant: " .. tostring(rando.Character:GetScale()) .. " " .. tostring(lastReply(owner)))
 	H.flush(15.5)
 	assert(math.abs(rando.Character:GetScale() - 1) < 0.01, "back to size")
-	-- him on them
+	-- him on them (he may have found them on his own by now)
 	H.flush(2)
+	for _, k in { "Dead", "Captured", "Escaped" } do rando:SetAttribute(k, nil) end
 	cmd(owner, "troll", "sic|" .. rando.UserId); print("sic:", lastReply(owner))
 	assert(lastReply(owner):find("sic"), "sic him: " .. tostring(lastReply(owner)))
 	-- the pass: never the owner; friends yes (and that night pays nothing)

@@ -590,8 +590,8 @@ local function trollOne(player: Player, kind: string, t: Player): (boolean, stri
 				return false, "he can't get there"
 			end
 		elseif kind == "show" then
-			if not (ctx.Director and ctx.Director.adminApparition and ctx.Director.adminApparition(t)) then
-				return false, "no room he fits in"
+			if not (ctx.Director and ctx.Director.adminPeek and ctx.Director.adminPeek(t)) then
+				return false, "hidden, tied up or outside"
 			end
 		elseif kind == "flicker" then
 			local room = root and ctx.Rooms.find(root.Position)

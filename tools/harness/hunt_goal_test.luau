@@ -281,7 +281,7 @@ local ok, err = pcall(function()
 	assert(actLen >= ctx.Config.Director.BedtimeMinAct, "no rushing: act II still runs a few minutes")
 	assert(not tvDuringNews, "the emergency alert never cuts in while they're watching the news")
 	-- scripted beats never land on top of each other
-	local beatIds = { PlateCrash = true, FootstepsUpstairs = true, TVAlert = true, FigureWindow = true }
+	local beatIds = { PlateCrash = true, FootstepsUpstairs = true, TVAlert = true }
 	local lastBeat = nil
 	for _, sc in scares do
 		if beatIds[sc.Id] then
@@ -363,9 +363,9 @@ local ok, err = pcall(function()
 		return first
 	end
 	local soloAt = soloNight(nil, nil)
-	assert(soloAt and soloAt < 30, "PLAY SOLO: the friends text at 24 s, got " .. tostring(soloAt))
+	assert(soloAt and soloAt >= 34 and soloAt < 50, "PLAY SOLO: the friend's text once the ceiling's quiet, got " .. tostring(soloAt))
 	local openAt = soloNight(60, nil)
-	assert(openAt and openAt >= 60 and openAt < 70, "open to joiners: the text waits until it closes, got " .. tostring(openAt))
+	assert(openAt and openAt >= 60 and openAt < 76, "open to joiners: the text waits until it closes, got " .. tostring(openAt))
 	local joined = soloNight(60, 40)
 	assert(joined == nil, "someone joined: no 'we had to turn around'")
 	ctx.Match = nil

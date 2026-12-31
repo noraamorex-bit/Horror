@@ -22,6 +22,7 @@ local SWAPS = {
 	{ "flood warning", "blizzard warning" },
 	{ "Creek Road is flooded", "Creek Road is snowed in" },
 	{ "Creek Road closed by flooding", "Creek Road closed by snow" },
+	{ "Creek Road's going under", "Creek Road's snowing over" },
 	{ "ROAD CLOSED\nFLOODING", "ROAD CLOSED\nSNOW" },
 	{ "Heavy rain continues", "Heavy snow continues" },
 	{ "slow when it rains", "slow when it snows" },

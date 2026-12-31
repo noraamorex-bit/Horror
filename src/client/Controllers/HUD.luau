@@ -380,8 +380,20 @@ local function fill(o)
 end
 
 -- called ten times a second: ticks the finished step off, then brings the next one in, one at a time
+local nudge = 0 -- (v188) the server's reminder (Director.hintTick): the box lights up again instead of a line reading it out
 local function stepBox()
 	local now = os.clock()
+	local n = tonumber(workspace:GetAttribute("Nudge")) or 0
+	if n ~= nudge then
+		if n > nudge and shown.Id and settleAt == 0 and now >= busyUntil and not boxHeld() then
+			dress(true, 0.25)
+			settleAt = now + 2.2
+			if ctx.Effects then
+				ctx.Effects.playSound("NotifyLow", nil, { Caption = false, Volume = 0.3 })
+			end
+		end
+		nudge = n
+	end
 	if settleAt > 0 and now >= settleAt then
 		settleAt = 0
 		dress(false, 0.45)

@@ -70,7 +70,7 @@ local ok, err = pcall(function()
 	a.At = V3(-24, 4, -8)
 	tick(1)
 	assert(table.find(sent, "A:Turn") and not table.find(sent, "B:Turn") and table.find(sent, "B:Gone"), "A gets the turn, B only the silence")
-	assert(table.find(played, "stop") and table.find(played, "PianoSlam"), "the music stops")
+	assert(table.find(played, "stop") and not table.find(played, "PianoSlam"), "the music breaks off, and no crash (v188)")
 	assert(scares == 1 and nerve.A == -12 and nerve.B == nil, "one scare, for the one who looked")
 	local n = #sent
 	tick(1.5)
