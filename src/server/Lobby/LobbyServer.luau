@@ -1119,6 +1119,8 @@ function LobbyServer.run(c)
 	build(root)
 	-- (v172) the winter event: snow, lights, the big tree and its present a day
 	require(script.Parent.Parent.Services.WinterService).lobby(ctx, root, ORIGIN)
+	-- (v185) the houses in real clapboard
+	require(script.Parent.Parent.World.Grain).watch(root)
 
 	-- now and then a light comes on in the dark upstairs window, and someone is standing in it
 	if haunt then

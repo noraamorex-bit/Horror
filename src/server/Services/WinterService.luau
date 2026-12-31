@@ -191,6 +191,8 @@ function Winter.build(root: Instance): { BasePart }
 	prints.Parent = f
 	-- (between the lawn's tree and the walk, up to the gap in the bushes under the office window; it used to go through the tree)
 	Frost.prints(prints, V(18, 0.5, -61), V(26, 0.5, -34.4))
+	-- (v185) the lawn in soft drifts, clear of the walk, his line of prints and the snowman's way to the house
+	Frost.drifts(f, 0.5, { { 28, 41, -59, -37 }, { -46, -32, -59, -36 }, { -21, -9, -59, -40 }, { 8, 38, 38, 57 }, { -40, -6, 65, 76 } }, 185) -- (not on the patio, the storm grate or the swings)
 	-- inside
 	tree = Frost.tree(f, TREE_AT, 8.7)
 	ctx.Builder.part(f, { Name = "TreeCollider", Size = V(2.6, 6, 2.6), CFrame = TREE_AT * CFrame.new(0, 3, 0.35), Transparency = 1, CastShadow = false })
@@ -557,6 +559,7 @@ function Winter.lobby(c, root: Instance, at: Vector3)
 	Frost.dress(Frost.snowman(f, CFrame.lookAt(at + V(20, 0.5, -30), at + V(4, 0.5, -10))))
 	-- (out of the dark behind the signs, to the corner of the house; clear of the tree, the circles and the hedge)
 	Frost.prints(f, at + V(-50, 0.5, -5), at + V(-27.6, 0.5, -38.4))
+	Frost.drifts(f, at.Y + 0.5, { { at.X + 46, at.X + 78, at.Z - 24, at.Z + 18 }, { at.X - 84, at.X - 54, at.Z - 30, at.Z + 18 }, { at.X - 20, at.X - 6, at.Z - 31, at.Z - 24 } }, 186)
 end
 
 function Winter.open(c, player: Player): any

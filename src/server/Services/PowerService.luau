@@ -44,6 +44,31 @@ function Power.reset()
 	listeners = kept
 end
 
+-- (v185) a cloth shade with the bulb on glows from inside, as cloth does (its own light only ever lit the room: from
+-- outside the shade looked dead)
+local SHADE_NAMES = { LampShade = true, SconceShade = true }
+local function glow(entry, on: boolean)
+	for _, s in entry.Shades do
+		s.Part.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		s.Part.Color = on and s.Lit or s.Off
+	end
+end
+
+local function shadesOf(bulb: BasePart, warm: Color3)
+	local list = {}
+	local m = bulb.Parent
+	if m and m:IsA("Model") then
+		for _, c in m:GetChildren() do
+			if c:IsA("BasePart") and SHADE_NAMES[c.Name] and c.Material ~= Enum.Material.Metal then
+				local o = c.Color
+				-- (dim: a glow you can look at, under the bloom)
+				table.insert(list, { Part = c, Off = o, Lit = Color3.new(o.R * warm.R * 0.62, o.G * warm.G * 0.56, o.B * warm.B * 0.46) })
+			end
+		end
+	end
+	return list
+end
+
 local function applyLight(entry)
 	local forced = overrides[entry.Room]
 	local on = mainOn and (if forced ~= nil then forced else switches[entry.Room] == true)
@@ -52,6 +77,7 @@ local function applyLight(entry)
 	end
 	entry.Bulb.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
 	entry.Bulb.Color = on and entry.OnColor or OFF_COLOR
+	glow(entry, on)
 end
 
 local function refreshRoom(room)
@@ -71,7 +97,7 @@ end
 -- light may be nil for a bulb that only glows (fairy lights between the ones that shine)
 function Power.registerLight(room: string, bulb: BasePart, light: Light?)
 	-- each bulb keeps its own warm colour while it's on
-	local entry = { Room = room, Bulb = bulb, Light = light, OnColor = bulb.Color }
+	local entry = { Room = room, Bulb = bulb, Light = light, OnColor = bulb.Color, Shades = shadesOf(bulb, bulb.Color) }
 	table.insert(lights, entry)
 	applyLight(entry)
 end
@@ -195,6 +221,7 @@ function Power.flicker(duration: number)
 					entry.Light.Enabled = not off
 				end
 				entry.Bulb.Material = off and Enum.Material.SmoothPlastic or Enum.Material.Neon
+				glow(entry, not off)
 			end
 		end
 		task.wait(rng:NextNumber(0.05, 0.25))

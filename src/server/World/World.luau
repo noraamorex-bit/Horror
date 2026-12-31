@@ -16,6 +16,8 @@ local Burrow = require(script.Parent.Burrow)
 local Depth = require(script.Parent.Depth)
 local Props = require(script.Parent.Props)
 local Signs = require(script.Parent.Signs)
+local Grain = require(script.Parent.Grain)
+local Contact = require(script.Parent.Contact)
 
 local World = {}
 local ctx
@@ -65,8 +67,12 @@ function World.build()
 	end
 	-- last: pull apart any surfaces that would flicker against each other
 	Depth.resolve(f)
+	-- (v185) a soft shade where the furniture meets the floor
+	Contact.build(f, ctx.Layout.Y)
 	-- nicer Creator Store models for the small props, loaded in the background
 	Props.watch(f)
+	-- (v185) real surfaces on the floors, bricks, plaster and siding, loaded in the background too
+	Grain.watch(f)
 	Props.preload("PoliceCar")
 	-- objective markers for doors
 	for _, door in ctx.Doors.all() do

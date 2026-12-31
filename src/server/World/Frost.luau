@@ -460,6 +460,25 @@ function Frost.prints(parent: Instance, from: Vector3, to: Vector3): number
 	return i
 end
 
+--[[ (v185) The lawn isn't a table: low drifts of snow, wide and soft, some leaning on others. `areas`: { x0, x1, z0, z1 } each,
+	on the ground at `y`. Nothing to bump into, and he and you walk through them. Returns how many. ]]
+function Frost.drifts(parent: Instance, y: number, areas: { { number } }, seed: number): number
+	local rng = Random.new(seed)
+	local n = 0
+	for _, a in areas do
+		local w, d = a[2] - a[1], a[4] - a[3]
+		for _ = 1, math.max(1, math.round(w * d / 190)) do
+			local sx, sz, h = rng:NextNumber(13, 24), rng:NextNumber(9, 15), rng:NextNumber(0.22, 0.5)
+			sx, sz = math.min(sx, w), math.min(sz, d)
+			local at = V(rng:NextNumber(a[1] + sx / 2, a[2] - sx / 2 + 0.01), y - h * 0.12, rng:NextNumber(a[3] + sz / 2, a[4] - sz / 2 + 0.01))
+			local cf = CF(at) * ANG(0, rng:NextNumber(-0.35, 0.35), 0)
+			Kit.ellipsoid(parent, "SnowDrift", cf, V(sx, h * 2, sz), SNOW, SnowMat, { CanCollide = false, CanQuery = false, CastShadow = false })
+			n += 1
+		end
+	end
+	return n
+end
+
 -- everything lit here, on or off. The store tree's own bulbs are Neon: remembered the first time they're seen
 function Frost.light(root: Instance, on: boolean)
 	for _, d in root:GetDescendants() do

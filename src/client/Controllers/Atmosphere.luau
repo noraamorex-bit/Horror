@@ -228,6 +228,9 @@ function Atmosphere.lightning(intensity: number, thunderDelay: number)
 	task.spawn(function()
 		for _ = 1, math.random(1, 3) do
 			flash.Brightness = 0.35 * intensity
+			if ctx.Moonlight then
+				ctx.Moonlight.flash(intensity) -- (v185: it comes in through the windows, with their bars)
+			end
 			Lighting.OutdoorAmbient = Color3.fromRGB(190, 200, 230)
 			Lighting.Brightness = 3
 			task.wait(0.05 + math.random() * 0.06)
@@ -383,13 +386,14 @@ function Atmosphere.start()
 			warmOn = mood
 			ctx.UI.tween(warmth, 1.2, cozy and {
 				-- (v174: a film grade: amber light, deep shadows, colours held back a little)
-				TintColor = Color3.fromRGB(255, 233, 206),
-				Saturation = 0.14,
-				Contrast = 0.12,
+				-- (v185: a touch more of it)
+				TintColor = Color3.fromRGB(255, 231, 202),
+				Saturation = 0.18,
+				Contrast = 0.15,
 				Brightness = 0.03,
 			} or {
 				-- (the dark house, and outside: cold and drained, the shadows a little deeper)
-				TintColor = Color3.fromRGB(232, 238, 255),
+				TintColor = Color3.fromRGB(224, 234, 255),
 				Saturation = -0.12,
 				Contrast = outage and 0.03 or 0.07,
 				Brightness = outage and 0.05 or 0,

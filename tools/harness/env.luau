@@ -327,13 +327,15 @@ services = {
 	TextChatService = stub("TextChatService"),
 	CollectionService = (function()
 		local tags = {}
+		local added, removed = {}, {} -- (v185: the signals fire, one per tag)
+		local function sig(t, tag) t[tag] = t[tag] or signal(); return t[tag] end
 		return {
-			AddTag = function(_, inst, tag) tags[tag] = tags[tag] or {}; table.insert(tags[tag], inst) end,
-			RemoveTag = function(_, inst, tag) local l = tags[tag]; if l then local i = table.find(l, inst); if i then table.remove(l, i) end end end,
+			AddTag = function(_, inst, tag) tags[tag] = tags[tag] or {}; table.insert(tags[tag], inst); sig(added, tag):Fire(inst) end,
+			RemoveTag = function(_, inst, tag) local l = tags[tag]; if l then local i = table.find(l, inst); if i then table.remove(l, i); sig(removed, tag):Fire(inst) end end end,
 			HasTag = function(_, inst, tag) return tags[tag] ~= nil and table.find(tags[tag], inst) ~= nil end,
 			GetTagged = function(_, tag) return table.clone(tags[tag] or {}) end,
-			GetInstanceAddedSignal = function() return signal() end,
-			GetInstanceRemovedSignal = function() return signal() end,
+			GetInstanceAddedSignal = function(_, tag) return sig(added, tag) end,
+			GetInstanceRemovedSignal = function(_, tag) return sig(removed, tag) end,
 		}
 	end)(),
 	Lighting = wrap(roblox.Instance.new("Folder")),

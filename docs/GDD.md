@@ -1459,3 +1459,20 @@ nobody opened one: a text list two taps deep in the lobby shop. No price changed
   that night ("He caught you 2 times. TASER"), before the Starter Pack and 2x Coins.
 - **Bought mid-night, yours mid-night** (`ShopService.giveNow`), VIP's items too.
 - The taser, rocket, goggles and flashlight in your hand are real models now (`Config.ItemModels`; the block ones are the fallback).
+
+## From paint to film (v185)
+The owner's reel shows one scene going from flat colour to film in twelve rendering steps. What each became here:
+
+| step | here |
+|---|---|
+| noise, normal maps, roughness | `World/Grain`: MaterialVariants (colour + bumps + shine) out of one Creator Store pack (13538302090), loaded in the background with `LoadAssetAsync`, copied into MaterialService as `Attic_<key>`, then named on the parts. `Grain.rule` decides who wears what (Parquet, Mahogany, OldBoards, OldBrick, Flagstone, Carpet, Clapboard); the part's colour multiplies the material's. A surface only changes once its material is there. The papers and the marble stay pictures. |
+| ambient occlusion | `World/Contact`: a soft round shade a hair above the floor under each piece of furniture (Roblox's own only runs at high quality) |
+| HDRI sky | a moonlit, cloudy skybox; the moon over the street. It's also what glass, wax and ice reflect |
+| soft shadows, light shafts, particles | client `Moonlight`: the windows are tagged by World/House (`MoonWindow`: In, At, W, H, FloorY); the nearest few on your floor get a cool light from outside (the frame and curtains cut it), a soft beam and slow dust. 42% with the power on, all of it after the blackout; lightning flashes through them. 3 lights with shadows on a computer, 2 without on a phone, 1 on a slow device; a light fades out before it moves to another window |
+| reflection | shine maps on the waxed floors; no real mirrors (Roblox has none) |
+| glow through leaves | cloth lampshades glow while their bulb is on (`PowerService` glow) |
+| motion blur | client `Lens`: starts at 170 degrees a second, 7 at most; not on phones or slow devices, off with the Shake setting |
+| grade | the lit house a touch warmer and richer, the dark a touch bluer, no darker |
+
+Also: low snow drifts on the lawns (`Frost.drifts`, the winter event only). Nothing here can be bumped into or seen by his senses. The stage dump
+wears the surfaces too (part `gr`, shades in `shades`; `GRAIN=0`: without), film2 draws them from `tools/assets/grain.json`. Tests: grain_test, client_test.

@@ -279,6 +279,7 @@ function Journey.flush(why: string?)
 		e.ArrClock = nil
 	end
 	n.Data.Why = why
+	n.Data.Grain = workspace:GetAttribute("Grain") -- (v185: how many real surfaces loaded on this server, of World/Grain's 7)
 	n.Data.Len = math.floor(os.clock() - n.Clock)
 	-- (v100) how he got about tonight: counts since the last night written on this server
 	local I = ctx.Intruder

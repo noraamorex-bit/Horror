@@ -43,6 +43,9 @@ function Surfaces.fix(p: Instance)
 	if not p:IsA("BasePart") then
 		return
 	end
+	if p:GetAttribute("Grain") then
+		return -- (v185: a real carpet, World/Grain)
+	end
 	if p.Material == Enum.Material.Fabric and not playerOwned(p) then
 		local m = p:FindFirstAncestorOfClass("Model")
 		p.Material = (isRug(p.Name) or (m and isRug(m.Name))) and Enum.Material.Carpet or Enum.Material.SmoothPlastic

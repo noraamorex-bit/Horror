@@ -431,6 +431,9 @@ def report_nights(nights):
             print(f"      wedged by room (v118+): {wedges}")
         if tot.get("Owner"):
             print(f"      v122+: a player's device had taken over his physics {tot['Owner'] / k:.1f}/night (put back on the server)")
+    grain = Counter(n.get("Grain") for n in started if n.get("Grain") is not None)
+    if grain:
+        print(f"      v185+: real surfaces loaded (of 7) -> nights: {dict(grain)}")
     # script errors (v82+): on players' devices (Perf.Err) and on the game servers (SErr)
     cerr, cwho, serr = Counter(), Counter(), Counter()
     for n in started:

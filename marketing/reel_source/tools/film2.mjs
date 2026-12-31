@@ -38,6 +38,17 @@ if (spec.props && world.parts) {
   for (const id of aids) { try { const m = fs.readFileSync(`${cache}/${id}.bin`, 'utf8').match(/<url>[^<]*?id=(\d+)/); if (m) imgOf[id] = m[1]; } catch (e) {} }
   fetchIds(Object.values(imgOf));
   for (const [id, img] of Object.entries(imgOf)) { const u = dataUrl(img); if (u) artImgs[id] = u; }
+  // (an empty Luau list comes out of the dump as {})
+  for (const k of ["texts", "shades"]) if (!Array.isArray(world[k])) world[k] = [];
+  // (v185) real surfaces (part `gr`, World/Grain): colour, bumps and shine, from tools/assets/grain.json; and the soft shade image
+  world.grain = {};
+  const grain = JSON.parse(fs.readFileSync('../../../tools/assets/grain.json', 'utf8'));
+  for (const k of new Set(world.parts.map(p => p.gr).filter(Boolean))) {
+    const g = grain[k]; if (!g) continue;
+    const ids = [g.color, g.normal, g.rough]; fetchIds(ids);
+    world.grain[k] = { studs: g.studs, maps: ids.map(dataUrl) };
+  }
+  if ((world.shades || []).length) { fetchIds(['867619398']); world.shadeImg = dataUrl('867619398'); }
   console.log('textures', Object.keys(texImgs).length, 'art', Object.keys(artImgs).length);
 }
 // (v112) the skinned creature: a creature file from tools/creature/skin_frames.luau ("skin") draws the
@@ -159,6 +170,7 @@ await page.evaluate(([world, cr, W, H, fx]) => {
     mesh.matrixAutoUpdate = false; place(mesh, p.c, gi);
     mesh.userData.pos = new T.Vector3(p.c[0], p.c[1], p.c[2]); mesh.userData.name = p.n;
     if ((p.tx || p.art) && gi.g === unitBox) { mesh.userData.tx = p.tx; mesh.userData.art = p.art; mesh.userData.af = p.af; mesh.userData.size = p.s; }
+    if (p.gr) { mesh.userData.gr = p.gr; mesh.userData.size = p.s; mesh.userData.wedge = gi.g !== unitBox; }
     scene.add(mesh);
   }
   // the creature
@@ -210,6 +222,36 @@ if (Object.keys(texImgs).length || Object.keys(artImgs).length) {
       o.material = arr;
     });
   }, [texImgs, artImgs]);
+}
+// (v185) the real surfaces and the soft shades under the furniture
+if (world.grain && (Object.keys(world.grain).length || world.shadeImg)) {
+  await page.evaluate(async ([grain, shades, shadeImg]) => {
+    const T = THREE, loader = new T.TextureLoader();
+    for (const k in grain) {
+      const g = grain[k]; g.t = [];
+      for (let i = 0; i < 3; i++) { if (!g.maps[i]) continue; const t = await loader.loadAsync(g.maps[i]); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (i === 0) t.colorSpace = T.SRGBColorSpace; g.t[i] = t; }
+    }
+    const cache = {};
+    window.S.traverse(o => {
+      const g = o.isMesh && o.userData.gr && grain[o.userData.gr]; if (!g || !g.t[0]) return;
+      const s = o.userData.size, col = (Array.isArray(o.material) ? o.material[0] : o.material).color;
+      const face = (w, h) => {
+        const key = [o.userData.gr, col.getHexString(), (w / g.studs).toFixed(2), (h / g.studs).toFixed(2)].join('|');
+        if (cache[key]) return cache[key];
+        const [c, n, r] = g.t.map(t => { if (!t) return null; const q = t.clone(); q.needsUpdate = true; q.repeat.set(w / g.studs, h / g.studs); return q; });
+        return (cache[key] = new T.MeshStandardMaterial({ map: c, normalMap: n || null, roughnessMap: r || null, roughness: 1, metalness: 0, color: col }));
+      };
+      if (o.userData.wedge) return;
+      o.material = [0, 1, 2, 3, 4, 5].map(i => i < 2 ? face(s[2], s[1]) : i < 4 ? face(s[0], s[2]) : face(s[0], s[1]));
+    });
+    if (shadeImg) {
+      const t = await loader.loadAsync(shadeImg);
+      for (const e of shades) {
+        const m = new T.Mesh(new T.PlaneGeometry(e.s[0], e.s[1]), new T.MeshBasicMaterial({ color: 0, alphaMap: null, map: t, transparent: true, opacity: 1 - e.tr, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.position.set(...e.p); m.userData.pos = m.position.clone(); m.userData.name = 'ContactShade'; m.updateMatrix(); window.S.add(m);
+      }
+    }
+  }, [world.grain, world.shades || [], world.shadeImg || null]);
 }
 if (skinData) {
   await page.evaluate(async (sd) => {

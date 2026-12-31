@@ -68,6 +68,13 @@ local ok, err = pcall(function()
 		H.load("Server/Lobby/LobbyServer").run(ctx)
 		root = H.unwrap(H.workspaceRoot):FindFirstChild("Lobby")
 	end
+	-- (v185) every surface material as if it had loaded (GRAIN=0: as if none had)
+	if process.env.GRAIN ~= "0" then
+		local Grain = H.load("Server/World/Grain")
+		local have = {}
+		for k in Grain.List do have[k] = true end
+		print("grain:", Grain.apply(H.wrap(root), have), "surfaces")
+	end
 	local R = H.roblox
 	local function keyOf(m)
 		local k = m:GetAttribute("PropKey")
@@ -158,6 +165,7 @@ local ok, err = pcall(function()
 				n = d.Name, sh = shape, s = { d.Size.X, d.Size.Y, d.Size.Z }, c = { d.CFrame:GetComponents() },
 				col = { math.floor(d.Color.R * 255), math.floor(d.Color.G * 255), math.floor(d.Color.B * 255) },
 				mat = d.Material.Name, tr = d.Transparency,
+				gr = d:GetAttribute("Grain"), -- (v185: a real surface, World/Grain: its maps are in tools/assets/grain.json)
 				art = d:GetAttribute("ArtDecal"), -- (a painting or poster: the decal World/Props puts on its front)
 				af = d:GetAttribute("ArtFace"), -- (the face it's on, if not Front)
 				m = mesh and { t = mesh.MeshType.Name, s = { mesh.Scale.X, mesh.Scale.Y, mesh.Scale.Z }, o = { mesh.Offset.X, mesh.Offset.Y, mesh.Offset.Z } } or nil,
@@ -198,6 +206,13 @@ local ok, err = pcall(function()
 			table.insert(lights, { p = { p.X, p.Y, p.Z }, col = { d.Color.R, d.Color.G, d.Color.B }, r = d.Range, b = d.Brightness })
 		end
 	end
+	-- (v185) the soft shades under the furniture
+	local shades = {}
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "ContactShade" then
+			table.insert(shades, { p = { d.CFrame.X, d.CFrame.Y + 0.01, d.CFrame.Z }, s = { d.Size.X, d.Size.Z }, tr = d:FindFirstChild("Shade").Transparency })
+		end
+	end
 	-- every model's pivot (Kit/Dress models: the front is local -Z), for tools/house_audit.py
 	local objs = {}
 	for _, d in root:GetDescendants() do
@@ -224,7 +239,8 @@ local ok, err = pcall(function()
 			end
 		end
 	end
-	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, holders = holders, objs = objs, qparts = qparts, texts = texts }))
+	fs.writeFile(out, serde.encode("json", { parts = parts, lights = lights, holders = holders, objs = objs, qparts = qparts, texts = texts, shades = shades }))
+	print("shades:", #shades)
 	print("stage:", #parts, "parts,", #holders, "placeholders ->", out)
 	for _, h in holders do print("  ", h.key, h.entry.Id, ("%.1f x %.1f x %.1f"):format(h.max[1] - h.min[1], h.max[2] - h.min[2], h.max[3] - h.min[3])) end
 end)

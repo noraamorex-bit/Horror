@@ -44,7 +44,7 @@ local ok, err = pcall(function()
 		rawset(t, k, r)
 		return r
 	end })
-	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
+	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Moonlight", "Lens", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
 	local mods = {}
 	for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 	for _, n in ORDER do if mods[n].init then mods[n].init(ctx) end end
@@ -214,6 +214,63 @@ local ok, err = pcall(function()
 		assert(mist and mist.Rate <= 3, "thinner mist: " .. tostring(mist and mist.Rate))
 		assert(e and e.Rate < r0, "thinner rain")
 		print("low perf mode ok")
+	end
+	-- v185 the moon through the windows: the near ones on this floor, one light each, brighter in the dark, lightning through them
+	do
+		local V3 = H.roblox.Vector3
+		local CS = S.CollectionService
+		local M = mods.Moonlight
+		local wins = {}
+		for i, e in { { V3.new(-14, 7.2, -30), V3.new(0, 0, 1), 1 }, { V3.new(-34, 7.2, -30), V3.new(0, 0, 1), 1 }, { V3.new(-40, 7.2, -22), V3.new(1, 0, 0), 1 }, { V3.new(-16, 21.2, -30), V3.new(0, 0, 1), 15 }, { V3.new(32, 7.2, 30), V3.new(0, 0, -1), 1 } } do
+			local m = H.Instance.new("Model", H.workspaceRoot)
+			m.Name = "MoonWin" .. i
+			m:SetAttribute("At", e[1]); m:SetAttribute("In", e[2]); m:SetAttribute("W", 6); m:SetAttribute("H", 5.5); m:SetAttribute("FloorY", e[3])
+			local w = M.window(m)
+			assert(w and w.Dir.Y < -0.4 and w.Dir:Dot(e[2]) > 0.5 and math.abs(w.Land.Y - e[3]) < 0.01, "in and down, to the floor")
+			table.insert(wins, w)
+		end
+		local cam = V3.new(-22, 5.5, -14)
+		local got = M.pick(wins, cam, V3.new(0, 0, -1), 3, {})
+		assert(#got == 3, "three near ones: " .. #got)
+		for _, w in got do assert(w ~= wins[4] and w ~= wins[5], "not upstairs, not the far side of the house") end
+		assert(#M.pick(wins, cam, V3.new(0, 0, -1), 1, {}) == 1, "a slow device: one")
+		assert(M.count() == (touch and 2 or 3), "lights by device")
+		player:SetAttribute("LowPerf", true)
+		assert(M.count() == 1, "slow: one")
+		player:SetAttribute("LowPerf", nil)
+		M.flash(1)
+		local rigs, _, bolt = M._state()
+		assert(#rigs == (touch and 2 or 3) and bolt == 1, "lightning comes in")
+		for _, r in rigs do assert(r.Spot.Shadows == not touch, "shadows on computers only") end
+		-- standing in the living room: the lights settle on its windows, and swell when the power dies
+		do
+			local cs = S.CollectionService
+			for i = 1, 5 do cs:AddTag(H.workspaceRoot:FindFirstChild("MoonWin" .. i), "MoonWindow") end
+			H.runDue()
+			local cam00 = H.camera
+			H.camera = { CFrame = H.roblox.CFrame.new() }
+			local cam0 = H.camera
+			local ws = H.workspaceRoot
+			local pow0 = ws:GetAttribute("Power")
+			cam0.CFrame = H.roblox.CFrame.new(-22, 5.5, -14)
+			assert(ctx.Rooms.isInside(cam0.CFrame.Position), "in the living room")
+			local clock0, T = H.clock, 1e6
+			H.clock = function() return T end
+			local function run(sec) for _ = 1, sec * 60 do T += 1 / 60; S.RunService.RenderStepped:Fire(1 / 60) end end
+			ws:SetAttribute("Power", true); run(4)
+			local function lit() local n, b = 0, 0; for _, r in rigs do if r.Spot.Enabled then n += 1; b += r.Spot.Brightness end end return n, b end
+			local n1, b1 = lit()
+			ws:SetAttribute("Power", false); run(4)
+			local n2, b2 = lit()
+			assert(n1 >= 1 and n2 == n1 and b2 > b1 * 1.8, ("moon: %d lit %.2f, dark %d %.2f"):format(n1, b1, n2, b2))
+			cam0.CFrame = H.roblox.CFrame.new(0, 5, -90); run(3)
+			assert(lit() == 0, "out in the street: none")
+			H.camera = cam00; ws:SetAttribute("Power", pow0); H.clock = clock0
+			print("moonlight settles", n1, b1, b2)
+		end
+		local L = mods.Lens
+		assert(L.amount(60) == 0 and L.amount(500) > 2 and L.amount(5000) <= 7, "an ordinary look stays sharp; never a smear you can't see through")
+		print("moonlight ok")
 	end
 	-- v183 New Year's Eve: the countdown (5 to 1, then the year, then gone) and the fireworks after midnight
 	do

@@ -49,6 +49,13 @@ local function setupLighting()
 	bloom.Threshold = 1.2
 	bloom.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
+	-- (v185) a real night sky: the moon behind torn clouds, over the street. It's what windows, polished floors and ice reflect
+	sky.SkyboxBk = "rbxassetid://116758234"
+	sky.SkyboxDn = "rbxassetid://116758314"
+	sky.SkyboxFt = "rbxassetid://116758367"
+	sky.SkyboxLf = "rbxassetid://116758446"
+	sky.SkyboxRt = "rbxassetid://116758478"
+	sky.SkyboxUp = "rbxassetid://116758496"
 	sky.StarCount = 0
 	sky.CelestialBodiesShown = false
 	sky.Parent = Lighting

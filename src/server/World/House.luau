@@ -4,6 +4,7 @@
 	Returns refs used by the interior and the director.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 
 local Textures = require(script.Parent.Textures)
@@ -118,6 +119,15 @@ function House.build(ctx, root: Instance)
 		elseif op.kind == "window" then
 			local model, glass = B.window(windowsFolder, op, { name = "Window_" .. op.id })
 			refs.Windows[op.id] = { Model = model, Glass = glass, Op = op }
+			if op.In then
+				-- (v185) for the moonlight that falls through it (client Moonlight): which way is in, how big, where the floor is
+				model:SetAttribute("In", op.In)
+				model:SetAttribute("At", op.Center + Vector3.new(0, op.h / 2, 0))
+				model:SetAttribute("W", op.w)
+				model:SetAttribute("H", op.h)
+				model:SetAttribute("FloorY", L.Y[floorName])
+				CollectionService:AddTag(model, "MoonWindow")
+			end
 			if op.open then
 				-- sash raised: the window is open to the storm
 				local closedCF = glass.CFrame
@@ -222,6 +232,7 @@ function House.build(ctx, root: Instance)
 			for _, op in ops do
 				op.Center = alongX and Vector3.new(op.at, y0 + (op.bottom or 0), fixed) or Vector3.new(fixed, y0 + (op.bottom or 0), op.at)
 				op.Thickness = 1
+				op.In = not spec.garage and (alongX and Vector3.new(0, 0, -outSign) or Vector3.new(-outSign, 0, 0)) or nil
 				handleOpening(op, spec.floor)
 			end
 		end
