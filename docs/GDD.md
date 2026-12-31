@@ -1477,11 +1477,13 @@ The owner's reel shows one scene going from flat colour to film in twelve render
 Also: low snow drifts on the lawns (`Frost.drifts`, the winter event only). Nothing here can be bumped into or seen by his senses. The stage dump
 wears the surfaces too (part `gr`, shades in `shades`; `GRAIN=0`: without), film2 draws them from `tools/assets/grain.json`. Tests: grain_test, client_test.
 
-## The night sky (v186)
-The owner's screenshot: "The sky is just fully dark". Roblox's Atmosphere paints its **Haze** over the whole sky, and at night that haze is black: at 2.6
-(lobby 2.8) the skybox never showed at all, whichever one it was. `World/NightSky` holds the sky and the air now: **Haze 0, always** (sky_test also
-looks for anyone setting it); the distance fades by Density alone (house 0.4, lobby 0.5), which doesn't touch the sky.
-- **Until 5 Jan**: moonlit clouds over snowy hills (Creator Store 8130035005). **After**: pale clouds over a low blue fog (94882066), with Roblox's own moon.
-- The street is a little lighter (Brightness 1.1, OutdoorAmbient 64,72,96) and the grade outside no longer pushes the dark to plain black.
-- Jumpscare Everyone brings the haze in for its second and a half, so the sky goes out behind him too.
+## The night sky (v187)
+The owner, twice: "The sky is just fully dark". v186 took the Atmosphere's haze away; the sky stayed black. The real cause: Roblox multiplies the sky's
+picture by the time of day, and near midnight that's almost nothing (boosted 18x, the screenshot had our clouds in it). `World/NightSky`:
+- **The engine's clock stands at noon (12.2)**, where the picture shows as it was painted: a night. The light makes the night: the sun is turned down to
+  moonlight (`Brightness` 0.18 in the house, 0.22 in the lobby), from where the moon stood at midnight. The HUD's clock is the game's own.
+- **No Atmosphere**: plain fog the colour of the picture's horizon (house 40-420 studs, lobby 30-290). It leaves the sky alone.
+- Outside, the client's grade undoes the contrast that pushed dark tones to black. sky_test fails if anything sets the clock, an Atmosphere or a fixed sun.
+- **Until 5 Jan**: moonlit clouds over snowy hills (Creator Store 8130035005). **After**: pale clouds over a low blue fog (94882066); the sun wears Roblox's moon there.
+- Jumpscare Everyone puts the clock to midnight for its second and a half, so the sky goes out behind him; the dawn ending starts its own clock at 5.8.
 - The ADMIN pill and its debug line moved to the top right corner, over JOURNAL / PHONE (they sat on the objective box).

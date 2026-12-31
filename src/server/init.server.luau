@@ -28,9 +28,10 @@ require(Shared.Winter).apply(ctx.Story)
 -- Atmosphere: a wet, dark November night
 local NightSky = require(script.World.NightSky)
 local function setupLighting()
-	-- (v186) the sky and the air: World/NightSky (never any Haze: at night it paints the whole sky black)
-	NightSky.air("House")
-	NightSky.sky(require(Shared.Winter).live())
+	-- (v187) the sky, the fog, the moonlight and the engine's clock: World/NightSky (the clock must stay at noon, or the sky goes black)
+	local winter = require(Shared.Winter).live()
+	NightSky.air("House", winter)
+	NightSky.sky(winter)
 	local cc = Lighting:FindFirstChild("Grade") or Instance.new("ColorCorrectionEffect")
 	cc.Name = "Grade";
 	(cc :: ColorCorrectionEffect).Saturation = -0.25;
@@ -43,9 +44,7 @@ local function setupLighting()
 	bloom.Size = 28
 	bloom.Threshold = 1.2
 	bloom.Parent = Lighting
-	-- moonlight high overhead, a cool outdoor fill, and interiors that stay dark without lamps
-	Lighting.ClockTime = 0.2
-	Lighting.Brightness = 1.1
+	-- a cool outdoor fill, and interiors that stay dark without lamps
 	Lighting.Ambient = Color3.fromRGB(16, 16, 22)
 	Lighting.OutdoorAmbient = Color3.fromRGB(64, 72, 96)
 	Lighting.EnvironmentDiffuseScale = 0.4

@@ -301,8 +301,7 @@ local function scareWorld(from: string, text: string?): boolean
 	local white = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4, Parent = gui })
 	-- the dark: the world's light drops away (put back after), a cold grade
 	local saved = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, ExposureCompensation = Lighting.ExposureCompensation }
-	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-	local savedAtmo = atmo and { Density = atmo.Density, Color = atmo.Color, Decay = atmo.Decay, Haze = atmo.Haze, Glare = atmo.Glare } or nil
+	local air = { Clock = Lighting.ClockTime, Start = Lighting.FogStart, End = Lighting.FogEnd, Color = Lighting.FogColor }
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "PrankGrade"
 	grade.Saturation = -0.5
@@ -313,13 +312,11 @@ local function scareWorld(from: string, text: string?): boolean
 		Lighting.Ambient = saved.Ambient:Lerp(Color3.new(0, 0, 0), k)
 		Lighting.OutdoorAmbient = saved.OutdoorAmbient:Lerp(Color3.new(0, 0, 0), k)
 		Lighting.ExposureCompensation = saved.ExposureCompensation - 1.2 * k
-		if atmo and savedAtmo then
-			atmo.Density = savedAtmo.Density + (0.62 - savedAtmo.Density) * k
-			atmo.Color = savedAtmo.Color:Lerp(Color3.new(0, 0, 0), k)
-			atmo.Decay = savedAtmo.Decay:Lerp(Color3.new(0, 0, 0), k)
-			-- (v186: haze at night paints the sky black: just what a scare needs, only while it lasts)
-			atmo.Glare, atmo.Haze = savedAtmo.Glare * (1 - k), savedAtmo.Haze + (2.6 - savedAtmo.Haze) * k
-		end
+		-- (v187: Roblox blacks the sky out at midnight: just what a scare needs, only while it lasts)
+		Lighting.ClockTime = k > 0.4 and 0.2 or air.Clock
+		Lighting.FogColor = air.Color:Lerp(Color3.new(0, 0, 0), k)
+		Lighting.FogStart = air.Start * (1 - k)
+		Lighting.FogEnd = air.End + (90 - air.End) * k
 	end
 	-- the camera holds still where you're looking (moved only by the shaking)
 	local oldType, oldFov = cam.CameraType, cam.FieldOfView
@@ -516,6 +513,7 @@ local function scareWorld(from: string, text: string?): boolean
 	end
 	darken(0)
 	Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.ExposureCompensation = saved.Brightness, saved.Ambient, saved.OutdoorAmbient, saved.ExposureCompensation
+	Lighting.ClockTime, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = air.Clock, air.Start, air.End, air.Color
 	for dd, v in hidden do
 		if dd.Parent then
 			dd.LocalTransparencyModifier = v

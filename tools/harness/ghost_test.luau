@@ -209,8 +209,9 @@ local ok, err = pcall(function()
 	local stopped = false
 	ctx.Heartbeat.isActive = function() return true end
 	ctx.Heartbeat.stop = function() stopped = true end
+	S.InHouse, S.Mode = true, "Hunt" -- (in some runs he caught them at the end of the rounds above, and was away)
 	S.State, S.Data = "Inspect", { Occupant = a, Spot = spot }
-	assert(I.lure(V(2, 15, 5)), "he leaves the spot for it")
+	assert(I.lure(V(2, 15, 5)), "he leaves the spot for it (" .. tostring(S.State) .. ")")
 	assert(stopped, "and the heartbeat's over")
 	-- the last run: no
 	S.FinalRun = T + 30

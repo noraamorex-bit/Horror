@@ -274,15 +274,13 @@ end
 
 local function setupLighting()
 	local Lighting = game:GetService("Lighting")
-	Lighting.ClockTime = 0.2 -- the moon high overhead
-	Lighting.Brightness = 1.2
 	Lighting.Ambient = Color3.fromRGB(34, 36, 46)
 	Lighting.OutdoorAmbient = Color3.fromRGB(72, 80, 104)
 	Lighting.EnvironmentDiffuseScale = 0.45
 	Lighting.EnvironmentSpecularScale = 0.8
 	Lighting.ExposureCompensation = 0.25
-	-- thick, cold air: past the street everything fades out, so the town never ends (v186: without Haze, which blacked out the sky)
-	require(script.Parent.Parent.World.NightSky).air("Lobby")
+	-- thick, cold air: past the street everything fades out, so the town never ends (the clock and the moonlight are in there too)
+	require(script.Parent.Parent.World.NightSky).air("Lobby", require(game:GetService("ReplicatedStorage").Shared.Winter).live())
 end
 
 local function build(root: Folder)

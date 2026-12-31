@@ -645,6 +645,7 @@ local ok, err = pcall(function()
 			local realWas = H.realModels
 			H.realModels = true
 			local lighting = H.services.Lighting
+			lighting.ClockTime, lighting.FogStart, lighting.FogEnd, lighting.FogColor = 12.2, 40, 420, roblox.Color3.fromRGB(42, 50, 62) -- (the night sky's: World/NightSky)
 			local b0 = lighting.Brightness
 			ctx.Prank._testSource = src
 			local hadCam = H.camera
@@ -673,6 +674,7 @@ local ok, err = pcall(function()
 			assert(ok2 and done, "the scare in the world: " .. tostring(done))
 			assert(ctx.Prank._him and not ctx.Prank._him.Parent, "he is gone after")
 			assert(lighting.Brightness == b0, "the light put back")
+			assert(math.abs(lighting.ClockTime - 12.2) < 0.01 and lighting.FogEnd == 420 and lighting.FogStart == 40, "the sky and the fog put back")
 			assert(not cam or cam.CameraType == type0, "the camera given back")
 			local g2 = H.unwrap(pg):FindFirstChild("Prank")
 			if g2 then g2:Destroy() end

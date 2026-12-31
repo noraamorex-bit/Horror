@@ -709,6 +709,7 @@ local function playCutscene(payload)
 		end
 		if shot.Dawn then
 			savedClock = savedClock or { Lighting.ClockTime, Lighting.Brightness }
+			Lighting.ClockTime = 5.8 -- (v187: the night's own clock stands at noon: World/NightSky)
 			local tw = game:GetService("TweenService"):Create(Lighting, TweenInfo.new(shot.Time + 1.5), { ClockTime = 6.6, Brightness = 1.2 })
 			tw:Play()
 		end

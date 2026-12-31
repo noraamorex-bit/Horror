@@ -232,7 +232,7 @@ function Atmosphere.lightning(intensity: number, thunderDelay: number)
 				ctx.Moonlight.flash(intensity) -- (v185: it comes in through the windows, with their bars)
 			end
 			Lighting.OutdoorAmbient = Color3.fromRGB(190, 200, 230)
-			Lighting.Brightness = 3
+			Lighting.Brightness = base.Brightness * 4
 			task.wait(0.05 + math.random() * 0.06)
 			flash.Brightness = 0.05
 			Lighting.OutdoorAmbient = base.Ambient :: Color3
@@ -396,7 +396,7 @@ function Atmosphere.start()
 				TintColor = Color3.fromRGB(224, 234, 255),
 				Saturation = -0.12,
 				-- (v186: 0.07 outside pushed the night sky and the street to plain black)
-				Contrast = outage and 0.03 or 0.02,
+				Contrast = outage and 0.03 or -0.07, -- (v187: outside it undoes the grade's contrast, which crushed the night sky to black)
 				Brightness = outage and 0.05 or 0.02,
 			})
 			ctx.UI.tween(Lighting, 1.2, { Ambient = cozy and WARM_AMBIENT or (outage and OUTAGE_AMBIENT or baseAmbient) })

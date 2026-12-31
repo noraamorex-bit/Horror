@@ -2,9 +2,12 @@
 --[[
 	World/NightSky — the sky over the street and the air between (v186, the owner's screenshot: "The sky is just fully dark").
 
-	Roblox's Atmosphere paints its Haze over the whole sky, and at night that haze is black: a haze of 2.6 hid the moon and the
-	clouds entirely. So the haze stays at 0 (sky_test keeps it there); the distance still fades by Density, which only
-	touches the world, not the sky. The skies are bright enough to survive the game's cold grade.
+	(v187, still black with the haze gone:) Roblox multiplies the sky's picture by the time of day, and near midnight that's almost
+	nothing: boosted 18x, the owner's screenshot had our clouds in it. So **the engine's clock stands at noon**, where the picture
+	shows as it was painted (a night), and the light is what makes it night: a sun turned down to moonlight, standing where the moon
+	stood at midnight. Never put ClockTime back to night. (The clock on the HUD is the game's own.)
+	The distance fades with plain fog (FogStart / FogEnd / FogColor), the colour of the picture's horizon: it leaves the sky alone,
+	where an Atmosphere hazes it. No Atmosphere at all (sky_test).
 	While it's winter: moonlit clouds over snowy hills. After it: pale clouds over a low blue fog the street fades into.
 ]]
 local Lighting = game:GetService("Lighting")
@@ -31,19 +34,28 @@ NightSky.Skies = {
 	},
 }
 
+-- the horizon in each picture, which the far end of the street fades into
+NightSky.Horizon = { Snow = Color3.fromRGB(42, 50, 62), Clouds = Color3.fromRGB(56, 78, 117) }
+
+NightSky.Clock = 12.2 -- (see above)
+
 NightSky.Air = {
 	-- the far houses soften, but you can see down the street
-	House = { Density = 0.4, Offset = 0.2, Haze = 0, Glare = 0, Color = Color3.fromRGB(104, 118, 142), Decay = Color3.fromRGB(62, 72, 92) },
+	House = { FogStart = 40, FogEnd = 420, Brightness = 0.18 },
 	-- thicker: past the street everything fades out, so the town never ends
-	Lobby = { Density = 0.5, Offset = 0.12, Haze = 0, Glare = 0, Color = Color3.fromRGB(112, 124, 146), Decay = Color3.fromRGB(70, 80, 100) },
+	Lobby = { FogStart = 30, FogEnd = 290, Brightness = 0.22 },
 }
 
-function NightSky.air(which: string)
-	local atmosphere: any = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	for k, v in (NightSky.Air :: any)[which] do
-		atmosphere[k] = v
+function NightSky.air(which: string, winter: boolean)
+	local old = Lighting:FindFirstChildOfClass("Atmosphere") -- (while there is one, Roblox ignores the fog)
+	if old then
+		old:Destroy()
 	end
-	atmosphere.Parent = Lighting
+	for k, v in (NightSky.Air :: any)[which] do
+		(Lighting :: any)[k] = v
+	end
+	Lighting.FogColor = winter and NightSky.Horizon.Snow or NightSky.Horizon.Clouds
+	Lighting.ClockTime = NightSky.Clock
 end
 
 function NightSky.sky(winter: boolean)
@@ -51,8 +63,10 @@ function NightSky.sky(winter: boolean)
 	for k, v in (winter and NightSky.Skies.Snow or NightSky.Skies.Clouds) :: any do
 		sky[k] = v
 	end
-	-- (the snowy sky has its moon in the picture; the other one gets Roblox's own)
+	-- (the snowy sky has its moon in the picture; in the other one the sun wears Roblox's moon)
 	sky.StarCount = 0
+	sky.SunTextureId = "rbxasset://sky/moon.jpg"
+	sky.SunAngularSize = 9
 	sky.CelestialBodiesShown = not winter
 	sky.Parent = Lighting
 end
