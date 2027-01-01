@@ -440,6 +440,7 @@ Config.Attic = {
 	DropGraceHard = 8,
 	RookieDrop = 8, -- (v182) both this much longer on a first night (Normal)
 	DrawAway = true, -- (v188) Normal: a crash across the house as the call drops, and he goes to look
+	DrawWait = 30, -- (v189) s it waits for him: most calls drop before he's in the house
 	OkaforWait = 60,
 	OkaforAfterPlug = 50, -- (v180) and this long after the booster's plugged in: he comes up, you hide, he goes, you call
 	-- (v155) the attic is no safe room: stay up there this long and he comes up the ladder after you (Hard x0.6)

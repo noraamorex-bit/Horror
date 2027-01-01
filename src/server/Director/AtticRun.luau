@@ -115,20 +115,48 @@ end
 	hid where the call was, a dead end he comes back to) On Normal something smashes at the far end of the house, the moment the
 	line goes dead, and he goes to look (Intruder.lure): the way to the hatch is clear, and the thought says so.
 ]]
-local function drawAway(): boolean
-	if workspace:GetAttribute("Difficulty") == "Hard" or cfg().DrawAway == false or not ctx.Haunt or not ctx.Haunt.spot then
-		return false
-	end
+local function drawNow(): boolean
 	local at = ctx.Haunt.spot(nil)
-	if not at then
+	if not at or not ctx.Intruder.lure(at) then
 		return false
 	end
 	ctx.Audio.playAt("PlateCrash", at + Vector3.new(0, 2, 0), { CaptionText = "[Something smashes, far off in the house]", CaptionRange = 400, Range = 140, Volume = 1 })
-	local went = ctx.Intruder.lure and ctx.Intruder.lure(at) or false
 	if ctx.Journey and ctx.Journey.team then
-		ctx.Journey.team(went and "DrawnAway" or "DrawBusy")
+		ctx.Journey.team("DrawnAway")
 	end
-	return went
+	return true
+end
+
+-- (v189, v188's logs: he was "busy" on 50 of 75 drops: most calls drop 24-36 s after the blackout and he only comes into the house at
+-- ~37 s, so it smashed with nobody there to hear it. Now it smashes the moment he can fall for it, up to DrawWait later.)
+-- Returns whether he went at once.
+local function drawAway(): boolean
+	if workspace:GetAttribute("Difficulty") == "Hard" or cfg().DrawAway == false or not ctx.Haunt or not ctx.Haunt.spot or not ctx.Intruder.lure then
+		return false
+	end
+	if drawNow() then
+		return true
+	end
+	local night = state
+	task.spawn(function()
+		local till = os.clock() + (cfg().DrawWait or 0)
+		while os.clock() < till do
+			task.wait(0.5)
+			if state ~= night or state.Fixed then
+				return -- (they've plugged it in already: he's coming up there)
+			end
+			if drawNow() then
+				if not workspace:GetAttribute("AtticHatchOpen") then
+					ctx.Director.think(nil, ctx.Story.Thoughts.BoosterNow)
+				end
+				return
+			end
+		end
+		if ctx.Journey and ctx.Journey.team then
+			ctx.Journey.team("DrawBusy")
+		end
+	end)
+	return false
 end
 
 -- PhoneService: a cell call has just got through (or, v157, been cut off partway). true = it dropped (the attic part begins)

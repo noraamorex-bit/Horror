@@ -790,6 +790,7 @@ Story.Thoughts = {
 	GuestStartLate = "Nobody's coming unless somebody calls for help.",
 	-- (v154) the attic: the call from the window drops, the booster, him on the ladder
 	BoosterDead = "Zero bars. The signal booster's in the attic. Somebody must have unplugged it.",
+	BoosterNow = "He's gone to look at that noise. The attic hatch. NOW.",
 	BoosterDeadGo = "Zero bars. The booster's in the attic. He's gone to look at that noise. GO.",
 	BoosterBack = "Green light. Full bars. Call. NOW.|phone",
 	OnTheLadder = "The ladder. Someone's climbing up. HIDE.|hide",

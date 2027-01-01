@@ -83,7 +83,8 @@ local function calm(): boolean
 	if player:GetAttribute("Hiding") or player:GetAttribute("Captured") or player:GetAttribute("Escaped") then
 		return false
 	end
-	if ctx.Thoughts and (ctx.Thoughts.Pace.blocked() or ctx.Thoughts.isShowing()) then
+	-- (v189: ctx.Pace; it asked Thoughts for it, which hasn't got one, so every peek of v188 died right here)
+	if ctx.Pace.blocked() or ctx.Thoughts.isShowing() then
 		return false
 	end
 	return not player:GetAttribute("PhoneOut")
@@ -276,7 +277,16 @@ local function watch(opts: any)
 			local near = Corners.near(list, eye, floorY)
 			local c, duck = Corners.pick(near, eye, look, floorY, params, { Ok = free })
 			if c then
-				report(Peeker.play(c, duck, mine, params))
+				-- (whatever goes wrong, he's never left standing there)
+				local ok, got = pcall(Peeker.play, c, duck, mine, params)
+				if not ok and showing then
+					showing:Destroy()
+					showing = nil
+				end
+				report(ok and got or "None")
+				if not ok then
+					error(got) -- (into the night log)
+				end
 				return
 			end
 		end

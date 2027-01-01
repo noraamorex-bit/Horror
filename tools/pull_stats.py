@@ -266,7 +266,8 @@ def report_nights(nights):
         # (v188) him looking round a corner at them (it replaced the room scares), and whether they noticed
         corner = Counter(ev[2] for r in group for ev in r[2].get("Ev") or [] if ev[1] == "Corner" and len(ev) > 2)
         if corner:
-            print(f"      looked round a corner at them: seen {corner.get('Seen', 0) / n:.2f}/player, missed {corner.get('Missed', 0) / n:.2f}")
+            print(f"      looked round a corner at them: seen {corner.get('Seen', 0) / n:.2f}/player, missed {corner.get('Missed', 0) / n:.2f}, "
+                  f"no corner fitted {corner.get('None', 0)}, no answer {corner.get('NoAnswer', 0)} (v189+: a broken device)")
         # (v175) the join window after a survived night
         comm = Counter(ev[2] for r in group for ev in r[2].get("Ev") or [] if ev[1] == "Comm" and len(ev) > 2)
         if comm:

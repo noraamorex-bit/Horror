@@ -37,6 +37,7 @@ local ok, err = pcall(function()
 	ctx.CreaturePose = H.load("RS/Shared/CreaturePose")
 	ctx.SkinPose = H.load("RS/Shared/SkinPose")
 	ctx.ActPose = H.load("RS/Shared/ActPose")
+	ctx.Corners = H.load("RS/Shared/Corners")
 	local sent = {}
 	local sentArgs = {}
 	ctx.Remotes = setmetatable({}, { __index = function(t, k)
@@ -44,7 +45,18 @@ local ok, err = pcall(function()
 		rawset(t, k, r)
 		return r
 	end })
-	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Moonlight", "Lens", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
+	local ORDER = { "UI", "Input", "Notice", "Social", "Thoughts", "Effects", "Foley", "Moonlight", "Lens", "Atmosphere", "NewYear", "Dread", "HouseVoice", "Movement", "Prompts", "HUD", "Monster", "Offers", "Prank", "Troll", "Starter", "Gear", "NightVision", "Documents", "Phone", "HidingCam", "Lobby", "Ending", "MobileControls", "Markers", "Acoustics", "Ambience", "Dialogue", "Spectate", "Creature", "Peeker", "Actions", "Intro", "Vote", "Friends", "Settings", "Admin", "TVVoice", "Voices", "Cutscene", "HeartbeatGame", "Puzzle", "Finale" }
+	-- (v189: Peeker wasn't in this list, and v188 went out with it dying on every device. Every controller the house starts has to be
+	-- here, or named below with the test that does run it)
+	do
+		local ELSEWHERE = { ChatDodge = "chatdodge_test", Community = "community_test", WeaponRoll = "weapon_test", Diagnostics = "", ChatTags = "" }
+		local boot = require("@lune/fs").readFile("../../src/client/init.client.luau")
+		local house = string.match(boot, "else (%b{})")
+		assert(house, "the house's list")
+		for n in string.gmatch(house, '"(%w+)"') do
+			assert(table.find(ORDER, n) or ELSEWHERE[n], n .. " starts in the house but no client test runs it")
+		end
+	end
 	local mods = {}
 	for _, n in ORDER do mods[n] = H.load("Client/Controllers/" .. n) end
 	for _, n in ORDER do if mods[n].init then mods[n].init(ctx) end end
@@ -1127,6 +1139,61 @@ local ok, err = pcall(function()
 		player:SetAttribute("Captured", nil)
 		rawset(player, "Character", oldChar)
 		print("actions ok")
+	end
+	-- v189 (v188 broke here): the peek from the server's word to the answer, through every real controller, with his real body
+	do
+		local RB = H.roblox
+		local V = RB.Vector3.new
+		local asset = RB.deserializeModel(require("@lune/fs").readFile("../../assets/Creature.rbxm"))[1]
+		local T0, clock0, sched0, ray0, cam0, real0 = os.clock(), H.clock, H.schedule, H.raycast, H.camera, H.realModels
+		H.clock, H.schedule, H.realModels = function() return T0 end, true, true
+		local began = T0
+		local char = H.Instance.new("Model")
+		local root = H.Instance.new("Part", char)
+		root.Name = "HumanoidRootPart"
+		root.CFrame = RB.CFrame.new(0, 3, 0)
+		local wasChar = player.Character
+		player.Character = char
+		H.camera = H.Instance.new("Camera")
+		H.camera.CFrame = RB.CFrame.new(0, 5.2, 0) -- (looking along -Z, where he'll be)
+		H.raycast = function(o, d) return d.Y < -3 and math.abs(d.X) < 0.01 and { Position = V(o.X, 0, o.Z) } or nil end
+		local c = { Id = "Test", FloorY = 0, Jamb = V(2, 0, -16), Along = V(1, 0, 0), Behind = V(0, 0, -1), Hidden = V(3.5, 0, -18), Out = V(1, 0, -18), Away = V(6, 0, -18) }
+		local near, pick = ctx.Corners.near, ctx.Corners.pick
+		ctx.Corners.near = function(l) return l end
+		ctx.Corners.pick = function(l) return l[1], 0 end
+		ctx.Prank._testSource = H.wrap(asset)
+		mods.Peeker._clock = function() return T0 end
+		mods.Peeker._frame = function() H.task.wait(0.05) return 0.05 end
+		for _, k in { "Hiding", "Captured", "Escaped", "PhoneOut" } do player:SetAttribute(k, nil) end
+		-- (the checks above left a result card and the vote up, and a thought: not in a night)
+		local card, vote, think = ctx.EndingUI.isShowing, ctx.VoteUI.isOpen, ctx.Thoughts.isShowing
+		ctx.EndingUI.isShowing, ctx.VoteUI.isOpen = function() return false end, function() return false end
+		ctx.Thoughts.isShowing = function() return T0 - began < 3 end -- (somebody's thinking for the first 3 s: he waits)
+		local errs, from, shown, lit = #H.errors, #sentArgs, 0, false
+		H.task.spawn(function() ctx.Remotes.Peeker.OnClientEvent:Fire({ Corners = { c }, For = 40 }) end)
+		local answer, blocked = nil, 0
+		for _ = 1, 50 * 20 do
+			T0 += 0.05
+			H.runDue()
+			if ctx.Pace.blocked() or ctx.Thoughts.isShowing() then blocked += 1 end
+			if mods.Peeker.isShowing() then
+				shown += 1
+				assert(T0 - began > 3, "not over a thought")
+				local him = H.unwrap(H.workspaceRoot):FindFirstChild("Peeker", true)
+				lit = lit or (him ~= nil and him:FindFirstChildWhichIsA("PointLight", true) ~= nil)
+			end
+			for i = from + 1, #sentArgs do if sentArgs[i][1] == "Peeker" then answer = sentArgs[i][2] end end
+			if answer then break end
+		end
+		for i = errs + 1, #H.errors do error("the peek: " .. tostring(H.errors[i])) end
+		assert(answer == "Seen", "he looked round the corner, and was seen: " .. tostring(answer) .. ", blocked " .. blocked)
+		assert(shown > 40 and lit, "there for a few seconds, with his light: " .. shown)
+		assert(not mods.Peeker.isShowing() and not H.unwrap(H.workspaceRoot):FindFirstChild("Peeker", true), "and then nobody")
+		ctx.EndingUI.isShowing, ctx.VoteUI.isOpen, ctx.Thoughts.isShowing = card, vote, think
+		ctx.Corners.near, ctx.Corners.pick, ctx.Prank._testSource = near, pick, nil
+		player.Character = wasChar
+		H.clock, H.schedule, H.raycast, H.camera, H.realModels = clock0, sched0, ray0, cam0, real0
+		print("peek ok", shown)
 	end
 	-- v183 HAUNT HIM: the button's there while the server says so, counts down, and only a ready press is sent
 	do

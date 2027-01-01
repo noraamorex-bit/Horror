@@ -1504,7 +1504,8 @@ present's lunge. Left: being caught, the closet he waits in, the door that's yan
 - **Where** (shared `Corners`): both sides of both jambs of every inside door and arch, 70 in the house. Your own device picks one in front of you
   where he'd be wholly hidden and his face would just clear the frame, and fits how far he leans to where you stand.
 - Server `Director/Peeks` (who and when), client `Peeker` (the peek itself; only you see him), gait `Peek` in SkinPose. The first time you think
-  "Somebody was standing there." Night log `Corner` Seen / Missed. Test `corner_test`.
+  "Somebody was standing there." Night log `Corner` Seen / Missed (v189: also None, no corner fitted, and NoAnswer). Tests `corner_test` and
+  client_test ("peek ok": from the server's word to the answer through the real controllers; v188 went out with it dead on every device).
 
 ## The night's words, in order (v188)
 The owner: "the dialogue and its flow is really messy... the line the character says makes no sense." `flow_test` plays a whole night and prints every
@@ -1523,4 +1524,5 @@ line with its time; it fails if two land on top of each other or act II's thread
 ## Out of the bathroom (v188)
 v184-187's logs: 223 of 528 captures were in the upstairs bathroom, most in the minute after the 911 call dropped there. On Normal, as the line goes
 dead something smashes at the far end of the house and he goes to look (`AtticRun` drawAway, `Config.Attic.DrawAway`); the thought says so and says go.
-Night log `DrawnAway` / `DrawBusy`.
+Night log `DrawnAway` / `DrawBusy`. **v189**: in v188 he was "busy" on 50 of 75 drops: most calls drop 24-36 s after the blackout and he only
+comes into the house at ~37 s. Now it smashes the moment he can fall for it, up to `DrawWait` 30 s later, and the thought then says "NOW".

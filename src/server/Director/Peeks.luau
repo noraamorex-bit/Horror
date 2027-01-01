@@ -98,6 +98,9 @@ function Peeks.tick(calm: () -> boolean)
 	if asked then
 		-- (no answer: they left, or went to hide)
 		if not asked.Player.Parent or now - asked.T > cfg.For + 25 then
+			if ctx.Journey and ctx.Journey.event and asked.Player.Parent then
+				ctx.Journey.event(asked.Player, "Corner", "NoAnswer") -- (v189: what v188's broken devices would have shown)
+			end
 			state.Asked = nil
 			state.Due = now + cfg.Retry * ts()
 		elseif ctx.Intruder.isHunting() and not fits(asked.Player, true) and now - asked.T < cfg.For then
@@ -127,7 +130,7 @@ function Peeks.answer(p: Player, what: any, scared: () -> ())
 	if what ~= "Seen" and what ~= "Missed" then
 		what = "None"
 	end
-	if ctx.Journey and ctx.Journey.event and what ~= "None" then
+	if ctx.Journey and ctx.Journey.event then
 		ctx.Journey.event(p, "Corner", what)
 	end
 	if what ~= "Seen" then

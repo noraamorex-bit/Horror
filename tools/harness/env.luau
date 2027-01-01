@@ -152,6 +152,14 @@ function EXTRA.SetTeleportData() end
 function EXTRA.MoveTo(self, pos) if M.onMoveTo then M.onMoveTo(self, pos) end end
 function EXTRA.LoadAnimation() return { Play = function() end, Stop = function() end, AdjustSpeed = function() end, Looped = true } end
 
+M.boneMoved = setmetatable({}, { __mode = "k" })
+local function boneWorld(b, moved: boolean)
+	local up = b.Parent
+	local base = up and ((up:IsA("Bone") and boneWorld(up, moved)) or (up:IsA("BasePart") and up.CFrame)) or roblox.CFrame.new()
+	local at = base * b.CFrame
+	return moved and M.boneMoved[b] and at * M.boneMoved[b] or at
+end
+
 local meta = {}
 meta.__index = function(p, k)
 	local real = realOf[p]
@@ -174,6 +182,13 @@ meta.__index = function(p, k)
 	end
 	if EXTRA[k] then return EXTRA[k] end
 	if k == "Position" and real:IsA("BasePart") then return real.CFrame.Position end
+	-- (v189) bones, as the engine works them out: where they rest, and where their Transform has put them
+	if real:IsA("Bone") then
+		if k == "Transform" then return M.boneMoved[real] or roblox.CFrame.new() end
+		if k == "WorldCFrame" then return boneWorld(real, false) end
+		if k == "WorldPosition" then return boneWorld(real, false).Position end
+		if k == "TransformedWorldCFrame" then return boneWorld(real, true) end
+	end
 	if k == "UserId" then return 1 end
 	if k == "IsPlaying" then return false end
 	if k == "DisplayName" then return real.Name end
@@ -183,6 +198,10 @@ meta.__index = function(p, k)
 end
 meta.__newindex = function(p, k, v)
 	local real = realOf[p]
+	if k == "Transform" and real:IsA("Bone") then
+		M.boneMoved[real] = v
+		return
+	end
 	if k == "Position" and real:IsA("BasePart") then
 		real.CFrame = roblox.CFrame.new(v)
 		return
